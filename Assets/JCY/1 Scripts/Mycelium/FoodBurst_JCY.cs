@@ -35,17 +35,12 @@ namespace JCY
             burst = GetComponent<BranchBurst_JCY>();
             effect = GetComponent<BurstEffect_JCY>();
             network.FoodTouched += OnFoodTouched;
-            burst.FoodTouched += Watch;
 
             // 능력을 얻기 전에 이미 감염되기 시작한 음식도 터지게 한다.
             foreach (KTH_Food food in FindObjectsByType<KTH_Food>(FindObjectsSortMode.None)) Watch(food);
         }
 
-        private void OnDestroy()
-        {
-            network.FoodTouched -= OnFoodTouched;
-            burst.FoodTouched -= Watch;
-        }
+        private void OnDestroy() => network.FoodTouched -= OnFoodTouched;
 
         private void OnFoodTouched(KTH_Food food, Vector2 position) => Watch(food);
 
@@ -70,6 +65,7 @@ namespace JCY
             effect.Puff(center, 70, 7f, radius, dustColor);
             effect.Ring(center, radius * 2.6f, 0.45f, dustColor);
             effect.Ring(center, radius * 1.8f, 0.3f, Color.white);
+            MyceliumSound_JCY.Play(MyceliumSfx_JCY.FoodBurst);
         }
     }
 }

@@ -5,6 +5,7 @@ namespace JCY
 {
     /// <summary>
     /// 균사 마디에서 포자를 날린다. 포자는 둥실둥실 떠다니다가 다른 가지에 닿으면 터지며 새 가지들을 퍼뜨린다.
+    /// 음식에 닿아도 터지며 그 음식을 감염시킨다. 이미 다 썩은 음식에는 반응하지 않는다.
     /// 터져 나온 가지도 떠 있던 다른 포자를 터뜨려 연쇄가 일어난다. 갓 나온 포자는 자리를 잡을 때까지 터지지 않는다.
     /// 포자 노드(NodeUpGrade_Spore_JCY)를 진화시키기 전에는 확률이 0이라 포자가 나오지 않는다.
     /// 노드가 자동으로 붙여 주므로 씬에 없어도 된다. 수치를 바꾸고 싶을 때만 균사 오브젝트에 미리 붙인다.
@@ -24,7 +25,7 @@ namespace JCY
         [SerializeField, Min(0.01f)] private float flightTime = 1.8f;
         [Tooltip("자리를 잡은 뒤 둥실둥실 떠다니는 폭.")]
         [SerializeField, Min(0f)] private float floatRange = 0.22f;
-        [Tooltip("가지가 이 거리 안에 들어오면 닿은 것으로 본다.")]
+        [Tooltip("가지나 음식이 이 거리 안에 들어오면 닿은 것으로 본다.")]
         [SerializeField, Min(0.01f)] private float touchRadius = 0.24f;
 
         [Header("터질 때")]
@@ -47,6 +48,7 @@ namespace JCY
             public Vector2 Home;     // 떠다니는 중심
             public Vector2 Position;
             public Vector2 TouchPoint;
+            public KTH_Food Food;    // 닿아서 터지게 한 음식. 가지에 닿았으면 null
             public float Age;
             public float Phase;
             public float Size;
@@ -129,6 +131,7 @@ namespace JCY
                 Size = Random.Range(0.75f, 1.1f)
             });
             effect.Puff(node.Position, 8, 1.6f, 0.05f, dustColor);
+            MyceliumSound_JCY.Play(MyceliumSfx_JCY.SporeRelease);
         }
 
         // 떠다니다가 저절로 닿지 않도록, 벽과 이미 자란 가지에서 떨어진 곳을 고른다. 없으면 포자를 내지 않는다.
@@ -166,6 +169,7 @@ namespace JCY
         {
             if (spore.Age < flightTime || spore.Age < spore.NextCheck) return;
             spore.NextCheck = spore.Age + TouchCheckInterval;
+            if (TryTouchFood(spore)) return;
             if (!network.TryFindGrabPoint(spore.Position, touchRadius, out Vector2 point)) return;
 
             if (burst.IsBurstNode(point))
@@ -178,6 +182,21 @@ namespace JCY
                 return;
             }
             StartSwelling(spore, point);
+        }
+
+        private bool TryTouchFood(Spore spore)
+        {
+            if (KTH_FoodManager.Instance == null) return false;
+            foreach (KTH_Food food in KTH_FoodManager.Instance.Foods)
+            {
+                if (food.IsFullyInfected) continue;
+                Vector2 point = food.ClosestPoint(spore.Position);
+                if (Vector2.Distance(point, spore.Position) > touchRadius || burst.IsBlocked(spore.Position, point)) continue;
+                spore.Food = food;
+                StartSwelling(spore, point);
+                return true;
+            }
+            return false;
         }
 
         // 포자나 음식이 터지며 나온 가지는 네트워크의 가지가 아니라서 따로 확인한다.
@@ -204,6 +223,8 @@ namespace JCY
             Vector2 center = spore.Position;
             Destroy(spore.Body.gameObject);
 
+            // 부풀어 오르는 사이에 쥐가 먹어 치웠으면 null이다.
+            if (spore.Food != null) network.InfectFood(spore.Food, spore.TouchPoint);
             burst.Connect(spore.TouchPoint, center);
             burst.AddNode(center);
             burst.Burst(center, burstCount, burstLength, 0f);
@@ -211,6 +232,7 @@ namespace JCY
             effect.Puff(center, 45, 6f, 0.1f, dustColor);
             effect.Ring(center, 1.1f, 0.35f, dustColor);
             effect.Ring(center, 0.55f, 0.2f, Color.white);
+            MyceliumSound_JCY.Play(MyceliumSfx_JCY.SporePop);
         }
 
         private void Draw(Spore spore)
