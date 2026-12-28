@@ -5,6 +5,7 @@ namespace HTY.Hud
 {
     /// <summary>
     /// 주문받은 요리 하나를 잠깐 보여 주는 메뉴판. Show로 띄우고 정해진 시간이 지나면 저절로 닫힌다.
+    /// 닫힐 때는 요리 그림이 주문 패널의 그림 자리에 겹치도록 날아가 작아지며 사라진다.
     /// 재료를 누르면 레시피 북이 그 재료 쪽으로 열리고, 책을 닫으면 메뉴판으로 돌아온다. 책을 보는 동안에는 시간이 멈춘다.
     /// 레시피 북에 아직 등록되지 않은 재료는 ???로 보이고 눌리지 않는다.
     /// </summary>
@@ -14,6 +15,7 @@ namespace HTY.Hud
         const string HiddenClass = "hidden";
         const int MaxIngredients = 4;
         const float CornerSize = 92f; // 모서리 장식이 가장자리를 따라 덮는 길이
+        const float FadeTime = 0.2f; // 도착한 뒤 주문 패널에 자리를 내주며 사라지는 시간
         const float NeededHeight = 770f; // 메뉴판이 위아래 여백까지 화면에 들어오는 데 필요한 높이
 
         static readonly Color Gold = new Color32(0xcd, 0xa6, 0x5c, 0xff);
@@ -23,6 +25,9 @@ namespace HTY.Hud
         static readonly Color GoldDim = new Color32(0x7a, 0x5e, 0x34, 0xff);
         static readonly Color Edge = new Color32(0x3a, 0x26, 0x12, 0xff);
 
+        [Tooltip("닫힌 메뉴판이 주문 패널까지 날아가는 시간 (초)")]
+        [SerializeField, Min(0.05f)] float flyTime = 0.55f;
+
         FoodBook_HTY book;
         VisualElement root, backdrop, card, image, ingredients;
         Label nameLabel, descriptionLabel, timeLabel;
@@ -30,14 +35,23 @@ namespace HTY.Hud
         float timeLeft;
         bool returnFromBook;
 
-        public bool IsOpen => root != null && !backdrop.ClassListContains(HiddenClass);
+        VisualElement flyTarget;
+        bool closing;
+        float closeTime;     // 닫히기 시작한 뒤 흐른 시간
+        float fitScale = 1f; // 화면 높이에 맞춘 메뉴판 크기
+        float flyScale;      // 도착했을 때의 크기
+        Vector2 flyOffset;   // 도착할 때까지 움직이는 거리
+        Color dimColor;      // 뒤쪽을 덮은 어두운 색
 
-        /// <summary>메뉴판을 보고 있거나, 메뉴판에서 연 레시피 북을 보고 있는 동안 true.</summary>
-        public bool IsShowing => IsOpen || returnFromBook;
+        public bool IsOpen => root != null && !closing && !backdrop.ClassListContains(HiddenClass);
 
-        /// <summary>요리를 seconds초 동안 보여 준다.</summary>
-        public void Show(DishSO_HTY newDish, float seconds)
+        /// <summary>메뉴판을 보고 있거나, 메뉴판에서 연 레시피 북을 보고 있거나, 메뉴판이 날아가는 동안 true.</summary>
+        public bool IsShowing => IsOpen || returnFromBook || (closing && closeTime < flyTime);
+
+        /// <summary>요리를 seconds초 동안 보여 준다. target을 주면 닫힐 때 요리 그림이 그 자리로 날아간다.</summary>
+        public void Show(DishSO_HTY newDish, float seconds, VisualElement target = null)
         {
+            flyTarget = target;
             dish = newDish;
             timeLeft = seconds;
             Open();
@@ -45,11 +59,57 @@ namespace HTY.Hud
 
         void Open()
         {
+            Hide(); // 앞의 메뉴판이 아직 사라지는 중이면 바로 끝낸다.
             Refresh();
             backdrop.RemoveFromClassList(HiddenClass);
         }
 
-        public void Close() => backdrop.AddToClassList(HiddenClass);
+        public void Close()
+        {
+            if (!IsOpen) return;
+            if (!TryStartFlying()) Hide();
+        }
+
+        // 화면에서 치우고, 날아가며 바꾼 모습을 처음으로 되돌린다.
+        void Hide()
+        {
+            backdrop.AddToClassList(HiddenClass);
+            if (!closing) return;
+            closing = false;
+            backdrop.style.backgroundColor = dimColor;
+            card.style.translate = new Translate(0f, 0f); // StyleKeyword.Null로는 옮긴 위치가 지워지지 않는다.
+            card.style.opacity = 1f;
+            card.style.scale = new Scale(Vector2.one * fitScale);
+        }
+
+        bool TryStartFlying()
+        {
+            // 목적지가 화면에 없으면(숨겨져 있으면) 크기가 없다.
+            if (flyTarget == null || !(flyTarget.worldBound.width > 0f) || !(image.worldBound.width > 0f)) return false;
+
+            float shrink = flyTarget.worldBound.width / image.worldBound.width;
+            Vector2 center = card.worldBound.center;
+            flyScale = fitScale * shrink;
+            flyOffset = flyTarget.worldBound.center - center - (image.worldBound.center - center) * shrink;
+            dimColor = backdrop.resolvedStyle.backgroundColor;
+            closeTime = 0f;
+            closing = true;
+            return true;
+        }
+
+        void Fly()
+        {
+            closeTime += Time.deltaTime;
+            float progress = Mathf.SmoothStep(0f, 1f, closeTime / flyTime);
+            card.style.translate = new Translate(flyOffset.x * progress, flyOffset.y * progress);
+            card.style.scale = new Scale(Vector2.one * Mathf.Lerp(fitScale, flyScale, progress));
+            card.style.opacity = 1f - Mathf.Clamp01((closeTime - flyTime) / FadeTime);
+
+            Color dim = dimColor;
+            dim.a *= 1f - progress;
+            backdrop.style.backgroundColor = dim;
+            if (closeTime >= flyTime + FadeTime) Hide();
+        }
 
         void OnEnable()
         {
@@ -77,11 +137,13 @@ namespace HTY.Hud
             book.Closed -= OnBookClosed;
             book.KnownFoodsChanged -= OnKnownFoodsChanged;
             returnFromBook = false;
+            closing = false;
             root = null;
         }
 
         void Update()
         {
+            if (closing) Fly();
             if (!IsOpen) return;
             timeLeft -= Time.deltaTime;
             RefreshTime();
@@ -92,8 +154,9 @@ namespace HTY.Hud
 
         void OpenIngredient(string id)
         {
+            if (!IsOpen) return;
             returnFromBook = true;
-            Close();
+            Hide(); // 책을 닫으면 돌아오므로 날려 보내지 않는다.
             book.Open(id);
         }
 
@@ -153,7 +216,9 @@ namespace HTY.Hud
         // 옆으로 긴 화면에서는 세로가 모자라므로 메뉴판을 줄인다.
         void FitToScreen(float height)
         {
-            if (height > 0f) card.style.scale = new Scale(Vector2.one * Mathf.Min(1f, height / NeededHeight));
+            if (!(height > 0f)) return;
+            fitScale = Mathf.Min(1f, height / NeededHeight);
+            if (!closing) card.style.scale = new Scale(Vector2.one * fitScale);
         }
 
         // 속지의 금색 테두리 두 줄. 네 모서리는 안쪽으로 오목하게 파인다.

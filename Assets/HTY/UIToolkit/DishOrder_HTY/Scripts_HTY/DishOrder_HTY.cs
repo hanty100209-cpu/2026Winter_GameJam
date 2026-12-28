@@ -18,6 +18,9 @@ namespace HTY.Hud
     public class DishOrder_HTY : MonoBehaviour
     {
         const string HiddenClass = "hidden";
+        const string AwayClass = "order--away"; // 자리는 잡고 있지만 보이지 않는다
+        const string PopClass = "order--pop";
+        const long PopTime = 120; // 패널이 커졌다가 돌아오기까지의 시간 (밀리초)
         const string UrgentClass = "order--urgent";
         const string LossClass = "order__result--loss";
         const string DayShownClass = "day--shown";
@@ -90,8 +93,9 @@ namespace HTY.Hud
                 OrderCount++;
                 ShowOrder();
 
-                if (menuTime > 0f) menuBoard.Show(Current, menuTime);
+                if (menuTime > 0f) menuBoard.Show(Current, menuTime, image);
                 while (menuBoard.IsShowing) yield return null;
+                RevealCard();
 
                 for (; TimeLeft > 0f; TimeLeft -= Time.deltaTime)
                 {
@@ -270,8 +274,16 @@ namespace HTY.Hud
             image.style.backgroundImage = new StyleBackground(Current.Image);
             timer.RemoveFromClassList(HiddenClass);
             resultLabel.AddToClassList(HiddenClass);
+            card.AddToClassList(AwayClass); // 메뉴판이 날아와 닿으면 나타난다.
             card.RemoveFromClassList(HiddenClass);
             RefreshIngredients();
+        }
+
+        void RevealCard()
+        {
+            card.RemoveFromClassList(AwayClass);
+            card.AddToClassList(PopClass);
+            card.schedule.Execute(() => card.RemoveFromClassList(PopClass)).ExecuteLater(PopTime);
         }
 
         // 레시피 북에 아직 없는 재료는 메뉴판처럼 물음표로 보여 준다.

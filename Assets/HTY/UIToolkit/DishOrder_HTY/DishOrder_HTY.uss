@@ -1,5 +1,7 @@
 /* 색은 GameHud_HTY.uss의 변수를 쓴다 */
-.order { position: absolute; left: 14px; top: 86px; width: 300px; padding: 10px; }
+.order { position: absolute; left: 14px; top: 86px; width: 300px; padding: 10px; transition: opacity 0.15s, scale 0.12s; }
+.order--away { opacity: 0; transition-duration: 0s; }
+.order--pop { scale: 1.06; }
 .order__row { flex-direction: row; }
 
 .order__image {
