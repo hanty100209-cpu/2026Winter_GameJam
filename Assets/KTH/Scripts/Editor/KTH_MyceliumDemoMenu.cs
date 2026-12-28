@@ -6,20 +6,18 @@ using UnityEngine;
 /// <summary>KTH 메뉴. 균사 테스트용 오브젝트를 만들고, 음식 매니저와 설정 SO와 벽 레이어를 연결한다.</summary>
 public static class KTH_MyceliumDemoMenu
 {
+    private const string RewardCsvPath = "Assets/KTH/Data/KTH_FoodRewards.csv";
     private const string SettingsFolder = "Assets/KTH/So";
     private const string TagManagerPath = "ProjectSettings/TagManager.asset";
     private const string WallLayerName = "Wall";
     private const int FirstUserLayer = 6;
 
-    /// <summary>현재 씬에 음식 매니저가 없으면 만들고, 비어 있는 설정 SO와 벽 레이어를 채운다. 여러 번 눌러도 안전하다.</summary>
+    /// <summary>현재 씬에 음식·재화 매니저가 없으면 만들고, 비어 있는 보상 CSV, 설정 SO와 벽 레이어를 채운다. 여러 번 눌러도 안전하다.</summary>
     [MenuItem("KTH/매니저와 설정 연결하기")]
     public static void Connect()
     {
-        if (Object.FindFirstObjectByType<KTH_FoodManager>() == null)
-        {
-            var manager = new GameObject("KTH_FoodManager", typeof(KTH_FoodManager));
-            Undo.RegisterCreatedObjectUndo(manager, "음식 매니저 만들기");
-        }
+        FillRewardCsv(FindOrCreateManager<KTH_FoodManager>());
+        FindOrCreateManager<KTH_CurrencyManager>();
 
         int wallLayer = GetOrCreateWallLayer();
         MoveOldWalls(wallLayer);
@@ -31,6 +29,26 @@ public static class KTH_MyceliumDemoMenu
 
         AssetDatabase.SaveAssets();
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+    }
+
+    private static T FindOrCreateManager<T>() where T : MonoBehaviour
+    {
+        var manager = Object.FindFirstObjectByType<T>();
+        if (manager != null) return manager;
+        var go = new GameObject(typeof(T).Name);
+        Undo.RegisterCreatedObjectUndo(go, $"{typeof(T).Name} 만들기");
+        return go.AddComponent<T>();
+    }
+
+    private static void FillRewardCsv(KTH_FoodManager manager)
+    {
+        var serialized = new SerializedObject(manager);
+        SerializedProperty property = serialized.FindProperty("rewardCsv");
+        if (property.objectReferenceValue != null) return;
+        var csv = AssetDatabase.LoadAssetAtPath<TextAsset>(RewardCsvPath);
+        if (csv == null) Debug.LogError($"{RewardCsvPath}를 찾지 못했습니다. KTH_FoodManager의 Reward Csv에 직접 넣어 주세요.", manager);
+        property.objectReferenceValue = csv;
+        serialized.ApplyModifiedProperties();
     }
 
     /// <summary>settings 칸이 빈 컴포넌트에만 SO를 넣는다.</summary>

@@ -12,21 +12,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: acc37c7bc94ddc04b9577c923d4fd481, type: 3}
   m_Name: KTH_MyceliumSettings
   m_EditorClassIdentifier: Assembly-CSharp::KTH_MyceliumSettings
-  growSpeed: 3
+  growSpeed: 4
   stepLength: {x: 0.11, y: 0.19}
   wobble: 0.25
   mainThickness: 2
   nodePixelSize: 5
-  branchChance: 0.17
-  maxBranchDepth: 3
+  branchChance: 0.2
+  maxBranchDepth: 5
   continueChance: {x: 0.2, y: 0.6}
   continueDecay: 0.7
   continueLength: 2
   continueSpread: 45
+  sproutLength: 1.5
   wallLayers:
     serializedVersion: 2
     m_Bits: 64
   backExcludeAngle: 40
   wallExcludeAngle: 12
-  maxBounces: 6
+  bounceLengthScale: 0.5
   wallGap: 0.05

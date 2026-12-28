@@ -6,8 +6,10 @@ using Random = UnityEngine.Random;
 /// <summary>
 /// 균사의 성장과 충돌을 담당한다.
 /// - 음식: 닿은 지점을 감염시키고 계속 자란다.
-/// - 벽: 온 방향과 부딪친 방향을 뺀 나머지 중 무작위 방향으로 꺾인다.
+/// - 벽: 온 방향과 부딪친 방향을 뺀 나머지 중 무작위 방향으로 꺾인다. 꺾임 능력이 없으면 멈춘다.
 /// - 줄기 끝: 마디가 생기고, 마디의 확률에 따라 앞으로 더 뻗는다.
+/// - 싹틔움: 줄기가 끝날 때 확률로 짧은 줄기가 하나 더 자란다.
+/// - 자동 성장: 줄기의 맨 끝이 벽에 막힐 때까지 천천히 계속 자란다.
 /// 수치 강화는 Stats에 업그레이드를 적용하고, 새 기능은 아래 이벤트에 연결해서 붙인다.
 /// </summary>
 public class KTH_MyceliumNetwork : MonoBehaviour
@@ -23,6 +25,7 @@ public class KTH_MyceliumNetwork : MonoBehaviour
         public int depth;       // 0 = 줄기, 1 이상 = 곁가지
         public int generation;  // 자동으로 이어 자란 횟수
         public int bounces;
+        public bool isSprout;
         public KTH_Food food;   // 지금 지나는 중인 음식 (연속 감염 방지)
     }
 
@@ -42,10 +45,14 @@ public class KTH_MyceliumNetwork : MonoBehaviour
     [SerializeField] private KTH_MyceliumUpgrade[] startingUpgrades;
 
     private const int RedirectAttempts = 24;
+    private const float AutoGrowStep = 0.06f;
+    private const float SproutAngle = 50f;       // 열린 곳에서 싹이 벌어지는 각도
+    private const float StuckSproutAngle = 120f; // 벽에 막힌 끝에서는 옆으로도 나올 수 있게 넓힌다
 
     private readonly List<KTH_MyceliumNode> nodes = new List<KTH_MyceliumNode>();
     private readonly List<Segment> segments = new List<Segment>();
     private readonly List<Tip> tips = new List<Tip>();
+    private readonly List<Tip> stemEnds = new List<Tip>(); // 다 자라서 멈춘 줄기 끝. 자동 성장이 이어서 키운다.
     private readonly List<RaycastHit2D> hits = new List<RaycastHit2D>();
 
     /// <summary>마디가 새로 생겼을 때.</summary>
@@ -56,6 +63,12 @@ public class KTH_MyceliumNetwork : MonoBehaviour
 
     /// <summary>균사가 벽이나 캔버스 테두리에 부딪쳤을 때 (위치, 벽면의 바깥 방향).</summary>
     public event Action<Vector2, Vector2> WallHit;
+
+    /// <summary>싹이 텄을 때 (위치).</summary>
+    public event Action<Vector2> Sprouted;
+
+    /// <summary>싹이 한 점 자랄 때마다 (자란 끝의 위치).</summary>
+    public event Action<Vector2> SproutGrew;
 
     /// <summary>업그레이드가 반영된 능력치.</summary>
     public KTH_MyceliumStats Stats { get; } = new KTH_MyceliumStats();
@@ -102,6 +115,12 @@ public class KTH_MyceliumNetwork : MonoBehaviour
 
     private void Update()
     {
+        GrowStems();
+        GrowStemEnds();
+    }
+
+    private void GrowStems()
+    {
         float growth = Mathf.Min(Time.deltaTime, 0.1f) * Stats.Get(KTH_MyceliumStat.GrowSpeed, settings.GrowSpeed);
         for (int i = tips.Count - 1; i >= 0; i--)
         {
@@ -117,11 +136,32 @@ public class KTH_MyceliumNetwork : MonoBehaviour
         }
     }
 
+    /// <summary>자동 성장 능력이 있으면 멈춘 줄기 끝을 천천히 키운다.</summary>
+    private void GrowStemEnds()
+    {
+        float growth = Mathf.Min(Time.deltaTime, 0.1f) * Stats.Get(KTH_MyceliumStat.AutoGrowSpeed, 0f);
+        if (growth <= 0f) return;
+
+        for (int i = stemEnds.Count - 1; i >= 0; i--)
+        {
+            Tip end = stemEnds[i];
+            end.budget += growth;
+
+            bool alive = true;
+            while (alive && end.budget >= AutoGrowStep) alive = Advance(end, AutoGrowStep, false);
+            if (alive) continue;
+
+            stemEnds.RemoveAt(i);
+            AddNode(end.position, end.generation);
+        }
+    }
+
     /// <summary>해당 위치에서 균사를 발사한다. 마디가 아닌 가지 중간이면 마디를 새로 만든다.</summary>
     public void Shoot(Vector2 origin, Vector2 direction, float length)
     {
         if (length <= 0f || direction == Vector2.zero) return;
         if (!nodes.Exists(node => node.Position == origin)) AddNode(origin, 0);
+        stemEnds.RemoveAll(end => end.position == origin); // 여기서 이어 쏘면 더는 끝이 아니다.
         AddTip(origin, Mathf.Atan2(direction.y, direction.x), length, 0, 0, null);
     }
 
@@ -160,6 +200,14 @@ public class KTH_MyceliumNetwork : MonoBehaviour
     private bool Step(Tip tip)
     {
         float length = Mathf.Min(Random.Range(settings.StepLength.x, settings.StepLength.y), tip.remaining);
+        bool canGrow = Advance(tip, length, true);
+        if (tip.isSprout) SproutGrew?.Invoke(tip.position);
+        return canGrow && tip.remaining > 0.01f;
+    }
+
+    /// <summary>length만큼 나아가며 선을 긋는다. 벽에 막혀 더 갈 수 없으면 false.</summary>
+    private bool Advance(Tip tip, float length, bool canBranch)
+    {
         tip.drift = tip.drift * 0.75f + Random.Range(-settings.Wobble, settings.Wobble);
         Vector2 direction = ToDirection(tip.heading + tip.drift);
 
@@ -174,17 +222,17 @@ public class KTH_MyceliumNetwork : MonoBehaviour
         if (hitWall)
         {
             WallHit?.Invoke(next, normal);
-            if (++tip.bounces > Stats.GetInt(KTH_MyceliumStat.Bounces, settings.MaxBounces)) return false;
+            if (++tip.bounces > Stats.GetInt(KTH_MyceliumStat.Bounces, 0)) return false;
             if (!TryRedirect(next, direction, normal, out float newHeading)) return false;
             tip.heading = newHeading;
             tip.remaining *= settings.BounceLengthScale;
             tip.drift = 0f;
         }
-        else
+        else if (canBranch)
         {
             TryBranch(tip);
         }
-        return tip.remaining > 0.01f;
+        return true;
     }
 
     /// <summary>진행 경로를 검사하며 음식은 감염시키고, 벽을 만나면 그 앞에서 멈춘다.</summary>
@@ -257,12 +305,43 @@ public class KTH_MyceliumNetwork : MonoBehaviour
     {
         KTH_MyceliumNode node = AddNode(tip.position, tip.generation);
         bool stuck = tip.remaining > 0.01f; // 길이가 남았는데 끝났다면 벽에 갇힌 것
-        if (stuck || Random.value >= node.ContinueChance) return;
+        bool sprouted = TrySprout(tip, stuck);
+        if (stuck) return;
+        if (Random.value >= node.ContinueChance)
+        {
+            if (!sprouted) AddStemEnd(tip);
+            return;
+        }
 
         float spread = settings.ContinueSpread * Mathf.Deg2Rad;
         float length = Stats.Get(KTH_MyceliumStat.ContinueLength, settings.ContinueLength)
             * Mathf.Pow(settings.BounceLengthScale, tip.bounces); // 튕긴 줄기는 이어 자랄 때도 짧게
         AddTip(tip.position, tip.heading + Random.Range(-spread, spread), length, 0, tip.generation + 1, tip.food);
+    }
+
+    /// <summary>싹틔움 확률로 줄기 끝에서 짧은 줄기를 하나 더 틔운다. 싹에서 또 싹이 트지는 않는다.</summary>
+    private bool TrySprout(Tip tip, bool stuck)
+    {
+        if (tip.isSprout || Random.value >= Stats.Get(KTH_MyceliumStat.SproutChance, 0f)) return false;
+
+        float angle = (stuck ? StuckSproutAngle : SproutAngle) * Mathf.Deg2Rad;
+        for (int i = 0; i < RedirectAttempts; i++)
+        {
+            float heading = tip.heading + Random.Range(-angle, angle);
+            if (FindWall(tip.position, ToDirection(heading), settings.StepLength.y * 2f, out _, out _)) continue;
+
+            AddTip(tip.position, heading, settings.SproutLength, 0, tip.generation + 1, tip.food).isSprout = true;
+            Sprouted?.Invoke(tip.position);
+            return true;
+        }
+        return false;
+    }
+
+    private void AddStemEnd(Tip tip)
+    {
+        tip.remaining = float.PositiveInfinity; // 벽에 막힐 때까지 자란다.
+        tip.budget = 0f;
+        stemEnds.Add(tip);
     }
 
     private KTH_MyceliumNode AddNode(Vector2 position, int generation)
@@ -276,9 +355,9 @@ public class KTH_MyceliumNetwork : MonoBehaviour
         return node;
     }
 
-    private void AddTip(Vector2 position, float heading, float length, int depth, int generation, KTH_Food food)
+    private Tip AddTip(Vector2 position, float heading, float length, int depth, int generation, KTH_Food food)
     {
-        tips.Add(new Tip
+        var tip = new Tip
         {
             position = position,
             heading = heading,
@@ -286,7 +365,9 @@ public class KTH_MyceliumNetwork : MonoBehaviour
             depth = depth,
             generation = generation,
             food = food
-        });
+        };
+        tips.Add(tip);
+        return tip;
     }
 
     private void AddSegment(Vector2 from, Vector2 to, int depth)
