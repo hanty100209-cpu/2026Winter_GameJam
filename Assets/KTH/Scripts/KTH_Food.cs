@@ -5,8 +5,11 @@ using UnityEngine.Events;
 [RequireComponent(typeof(SpriteRenderer))]
 public class KTH_Food : MonoBehaviour
 {
+    [Tooltip("KTH_FoodRewards.csv의 음식ID. 완전히 감염되면 이 줄에 적힌 재화를 준다")]
+    [SerializeField] private string foodId = "Default";
+
     [Header("감염")]
-    [Tooltip("한 번 닿았을 때 정해지는 감염 반지름 (최소, 최대)")]
+    [Tooltip("한 번 닿았을 때 빠르게 퍼지는 감염 반지름 (최소, 최대). 그 뒤로는 천천히 계속 번진다")]
     [SerializeField] private Vector2 infectionRange = new Vector2(0.4f, 0.9f);
 
     [Header("이벤트")]
@@ -27,6 +30,7 @@ public class KTH_Food : MonoBehaviour
     private SpriteRenderer spriteRenderer;
     private MaterialPropertyBlock block;
     private KTH_FoodManager manager;
+    private KTH_FoodReward reward;
     private Matrix4x4 lastMatrix;
     private int spotCount;
     private int sampleCount;
@@ -56,6 +60,7 @@ public class KTH_Food : MonoBehaviour
 
     private void Start()
     {
+        reward = manager.GetReward(foodId, this);
         CreateSamples();
         ApplyToRenderer();
     }
@@ -65,9 +70,10 @@ public class KTH_Food : MonoBehaviour
         bool changed = GrowSpots();
         if (changed) UpdateInfectionRatio();
         if (changed || lastMatrix != transform.localToWorldMatrix) ApplyToRenderer();
+        if (IsFullyInfected) GiveCurrency(reward.nutritionPerSecond * Time.deltaTime, reward.moisturePerSecond * Time.deltaTime);
     }
 
-    /// <summary>닿은 지점을 감염시킨다. 감염 범위는 이때 정해지며, rangeScale로 넓힐 수 있다.</summary>
+    /// <summary>닿은 지점을 감염시킨다. 빠르게 퍼지는 범위는 이때 정해지며, rangeScale로 넓힐 수 있다.</summary>
     public void Infect(Vector2 worldPoint, float rangeScale = 1f)
     {
         if (IsFullyInfected) return;
@@ -89,18 +95,21 @@ public class KTH_Food : MonoBehaviour
         if (spotCount == 1) onFirstInfected.Invoke();
     }
 
+    // 정해진 범위까지는 빠르게, 그 뒤로는 완전히 감염될 때까지 천천히 번진다.
     private bool GrowSpots()
     {
-        if (IsFullyInfected) return false;
+        if (IsFullyInfected || spotCount == 0) return false;
 
         float growth = manager.GetSpreadSpeed(ContactCount) * Time.deltaTime;
+        float creep = manager.GetCreepSpeed(ContactCount) * Time.deltaTime;
         float rangeScale = manager.GetRangeScale(ContactCount);
         bool changed = false;
         for (int i = 0; i < spotCount; i++)
         {
             float target = targetRadii[i] * rangeScale;
-            if (spots[i].z >= target) continue;
-            spots[i].z = Mathf.MoveTowards(spots[i].z, target, growth);
+            float radius = spots[i].z < target ? Mathf.Min(spots[i].z + growth, target) : spots[i].z + creep;
+            if (radius == spots[i].z) continue;
+            spots[i].z = radius;
             changed = true;
         }
         return changed;
@@ -117,7 +126,16 @@ public class KTH_Food : MonoBehaviour
 
         InfectionRatio = 1f;
         IsFullyInfected = true;
+        GiveCurrency(reward.nutrition, reward.moisture);
         onFullyInfected.Invoke();
+    }
+
+    private static void GiveCurrency(float nutrition, float moisture)
+    {
+        KTH_CurrencyManager currency = KTH_CurrencyManager.Instance;
+        if (currency == null) return;
+        currency.Add(KTH_Currency.Nutrition, nutrition);
+        currency.Add(KTH_Currency.Moisture, moisture);
     }
 
     private bool IsCovered(Vector2 point)

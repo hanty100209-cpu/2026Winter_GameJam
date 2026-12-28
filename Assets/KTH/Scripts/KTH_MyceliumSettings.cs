@@ -26,14 +26,17 @@ public class KTH_MyceliumSettings : ScriptableObject
     [Tooltip("이어 자랄 때 앞 방향에서 벌어질 수 있는 각도")]
     [SerializeField, Range(0f, 90f)] private float continueSpread = 45f;
 
-    [Header("벽 충돌")]
+    [Header("싹틔움 (노드를 사야 생긴다)")]
+    [Tooltip("싹이 자라는 길이")]
+    [SerializeField, Min(0.1f)] private float sproutLength = 1.5f;
+
+    [Header("벽 충돌 (꺾임 노드를 사기 전에는 벽에서 멈춘다)")]
     [Tooltip("벽으로 취급할 레이어. 여러 개를 고를 수 있다")]
     [SerializeField] private LayerMask wallLayers;
     [Tooltip("온 방향에서 이 각도 안쪽으로는 자라지 않는다")]
     [SerializeField, Range(0f, 60f)] private float backExcludeAngle = 40f;
     [Tooltip("벽면에서 최소 이 각도만큼 떨어져 자란다")]
     [SerializeField, Range(0f, 40f)] private float wallExcludeAngle = 12f;
-    [SerializeField, Min(0)] private int maxBounces = 6;
     [Tooltip("튕길 때마다 남은 길이에 곱하는 값. 작을수록 튕긴 뒤 짧게 뻗는다")]
     [SerializeField, Range(0f, 1f)] private float bounceLengthScale = 0.5f;
     [SerializeField, Min(0.01f)] private float wallGap = 0.05f;
@@ -52,7 +55,7 @@ public class KTH_MyceliumSettings : ScriptableObject
     public LayerMask WallLayers => wallLayers;
     public float BackExcludeAngle => backExcludeAngle;
     public float WallExcludeAngle => wallExcludeAngle;
-    public int MaxBounces => maxBounces;
+    public float SproutLength => sproutLength;
     public float BounceLengthScale => bounceLengthScale;
     public float WallGap => wallGap;
 

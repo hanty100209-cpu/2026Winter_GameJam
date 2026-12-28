@@ -26,6 +26,10 @@ public class KTH_MyceliumShooter : MonoBehaviour
     /// <summary>업그레이드가 반영된 사거리.</summary>
     private float MaxLength => network.Stats.Get(KTH_MyceliumStat.ShootLength, settings.MaxLength);
 
+    /// <summary>지금 조준한 길이로 쏠 때 쓰는 수분.</summary>
+    private int MoistureCost => Mathf.CeilToInt(length * network.Stats.Get(KTH_MyceliumStat.MoistureCost, settings.MoisturePerLength));
+    private bool CanPay => KTH_CurrencyManager.Instance.Get(KTH_Currency.Moisture) >= MoistureCost;
+
     private bool aiming;
     private Vector2 origin;
     private Vector2 pressPoint;
@@ -43,6 +47,11 @@ public class KTH_MyceliumShooter : MonoBehaviour
         if (settings == null)
         {
             Debug.LogError($"{name}: KTH_ShooterSettings가 비어 있습니다. 메뉴 KTH > 매니저와 설정 연결하기를 실행하세요.", this);
+            enabled = false;
+        }
+        if (KTH_CurrencyManager.Instance == null)
+        {
+            Debug.LogError($"{name}: 씬에 KTH_CurrencyManager가 없어 균사를 쏠 수 없습니다. 메뉴 KTH > 매니저와 설정 연결하기를 실행하세요.", this);
             enabled = false;
         }
         if (targetCamera == null) targetCamera = Camera.main;
@@ -86,10 +95,17 @@ public class KTH_MyceliumShooter : MonoBehaviour
         {
             aiming = false;
             HideLines();
-            if (length >= settings.MinLength) network.Shoot(origin, direction, length);
+            TryShoot();
             return;
         }
         DrawAim();
+    }
+
+    /// <summary>수분을 내고 쏜다. 너무 짧게 당겼거나 수분이 모자라면 쏘지 않는다.</summary>
+    private void TryShoot()
+    {
+        if (length < settings.MinLength) return;
+        if (KTH_CurrencyManager.Instance.TrySpend(KTH_Currency.Moisture, MoistureCost)) network.Shoot(origin, direction, length);
     }
 
     private void UpdateAim(Vector2 mouse)
@@ -104,15 +120,16 @@ public class KTH_MyceliumShooter : MonoBehaviour
         DrawCircle(origin, MaxLength, settings.RangeColor);
         if (length < settings.MinLength) return;
 
+        Color color = CanPay ? settings.ArrowColor : settings.BlockedColor;
         Vector2 end = origin + direction * length;
         SetPoint(shaft, 0, origin);
         SetPoint(shaft, 1, end);
-        Show(shaft, settings.ArrowColor);
+        Show(shaft, color);
 
         SetPoint(head, 0, end + Rotate(direction, 150f) * settings.ArrowHeadSize);
         SetPoint(head, 1, end);
         SetPoint(head, 2, end + Rotate(direction, -150f) * settings.ArrowHeadSize);
-        Show(head, settings.ArrowColor);
+        Show(head, color);
     }
 
     private void DrawCircle(Vector2 center, float radius, Color color)
