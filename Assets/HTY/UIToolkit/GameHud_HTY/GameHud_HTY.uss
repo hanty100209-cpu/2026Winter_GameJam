@@ -1,0 +1,172 @@
+:root {
+    --hud-bg: rgba(22, 34, 38, 0.95);
+    --hud-bg-hover: rgb(38, 56, 61);
+    --hud-outline: rgb(11, 20, 24);
+    --hud-line: rgb(62, 80, 82);
+    --hud-text: rgb(244, 239, 220);
+    --hud-text-dim: rgb(168, 182, 180);
+    --hud-survivors: rgb(240, 173, 78);
+    --hud-moisture: rgb(111, 184, 214);
+    --hud-mutated: rgb(169, 220, 130);
+}
+
+.hud {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+    color: var(--hud-text);
+    font-size: 16px;
+}
+
+.hud Label { margin: 0; padding: 0; }
+.hidden { display: none; }
+
+/* 공통 패널 */
+.panel {
+    background-color: var(--hud-bg);
+    border-width: 2px;
+    border-color: var(--hud-outline);
+    border-radius: 0;
+}
+
+.panel-header {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom-width: 2px;
+    border-bottom-color: var(--hud-line);
+}
+
+.panel-title { font-size: 18px; -unity-font-style: bold; color: var(--hud-text); }
+
+.small-button {
+    min-width: 64px;
+    height: 32px;
+    margin: 0;
+    padding: 0 12px;
+    color: var(--hud-text);
+    background-color: var(--hud-bg);
+    border-width: 2px;
+    border-color: var(--hud-line);
+    border-radius: 0;
+    font-size: 15px;
+}
+
+.small-button:hover { background-color: var(--hud-bg-hover); }
+.small-button:active { background-color: var(--hud-outline); }
+
+/* 목표 */
+.objective-area { position: absolute; left: 14px; top: 14px; align-items: flex-start; }
+
+.objective {
+    margin: 0;
+    padding: 6px 10px;
+    align-items: flex-start;
+    -unity-text-align: middle-left;
+}
+
+.objective:hover { background-color: var(--hud-bg-hover); }
+.objective:active { background-color: var(--hud-outline); }
+.objective__title { font-size: 17px; -unity-font-style: bold; color: var(--hud-text); }
+.objective__hint { font-size: 15px; color: var(--hud-text-dim); }
+
+.achieved { width: 320px; margin-top: 6px; padding: 12px; }
+.achieved__count { color: var(--hud-mutated); -unity-font-style: bold; }
+.achieved__list { max-height: 360px; }
+.achieved__empty { color: var(--hud-text-dim); }
+.achieved__item { flex-direction: row; align-items: center; min-height: 32px; }
+
+.achieved__check {
+    width: 18px; height: 14px;
+    margin-right: 10px;
+    flex-shrink: 0;
+    background-image: url("Icons_HTY/Check_HTY.png");
+}
+
+.achieved__name { flex-shrink: 1; white-space: normal; color: var(--hud-text); }
+
+/* 생존 인간 수, 수분, 변이된 음식 */
+.status-area { position: absolute; left: 0; right: 0; top: 0; align-items: center; }
+
+.status {
+    flex-direction: row;
+    align-items: center;
+    height: 42px;
+    padding: 0 20px;
+    background-color: var(--hud-bg);
+    border-width: 2px;
+    border-top-width: 0;
+    border-color: var(--hud-outline);
+}
+
+.status__label { font-size: 16px; color: var(--hud-text-dim); }
+.hud .status__label--next { margin-left: 28px; }
+.status__value { font-size: 20px; -unity-font-style: bold; }
+.hud .status__value { margin-left: 8px; }
+.status__value--survivors { color: var(--hud-survivors); }
+.status__value--moisture { color: var(--hud-moisture); }
+.status__value--mutated { color: var(--hud-mutated); }
+
+/* 둥근 버튼 */
+.round-button {
+    position: absolute;
+    width: 62px; height: 62px;
+    margin: 0; padding: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--hud-bg);
+    border-width: 2px;
+    border-color: var(--hud-outline);
+    border-radius: 31px;
+}
+
+.round-button:hover { background-color: var(--hud-bg-hover); }
+.round-button:active { background-color: var(--hud-outline); }
+.round-button--top-right { right: 10px; top: 14px; }
+.round-button--bottom-left { left: 12px; bottom: 14px; }
+.round-button--bottom-right { right: 10px; bottom: 14px; }
+
+.round-button__ring {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+    border-width: 2px;
+    border-color: var(--hud-line);
+    border-radius: 29px;
+}
+
+.icon { width: 36px; height: 36px; }
+.icon--node { width: 30px; height: 30px; background-image: url("Icons_HTY/Node_HTY.png"); }
+.icon--mushroom { background-image: url("Icons_HTY/Mushroom_HTY.png"); }
+.icon--gear { width: 33.75px; height: 33.75px; background-image: url("Icons_HTY/Gear_HTY.png"); }
+
+.alert-dot {
+    position: absolute;
+    right: -2px; top: -2px;
+    width: 15px; height: 15px;
+    background-color: var(--hud-mutated);
+    border-width: 2px;
+    border-color: var(--hud-outline);
+    border-radius: 8px;
+}
+
+/* 설정 */
+.settings { position: absolute; right: 10px; bottom: 86px; width: 340px; padding: 12px; }
+.settings__row { flex-direction: row; align-items: center; height: 42px; }
+.settings__label { width: 90px; flex-grow: 1; color: var(--hud-text); }
+.settings__slider { width: 160px; height: 24px; margin: 0; }
+.settings__slider .unity-base-field__input { height: 24px; margin: 0; }
+.settings__slider .unity-base-slider__drag-container { height: 24px; }
+.settings__value { width: 40px; -unity-text-align: middle-right; color: var(--hud-text-dim); }
+
+.settings__slider .unity-base-slider__tracker {
+    height: 6px; margin-top: 0; top: 9px;
+    background-color: var(--hud-line);
+    border-width: 0; border-radius: 0;
+}
+
+.settings__slider .unity-base-slider__dragger {
+    width: 12px; height: 20px; margin-top: 0; top: 2px;
+    background-color: var(--hud-text);
+    border-width: 0; border-radius: 0;
+}
