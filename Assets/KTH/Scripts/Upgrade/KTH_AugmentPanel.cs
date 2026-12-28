@@ -72,6 +72,7 @@ public class KTH_AugmentPanel : MonoBehaviour
 
     private void OnEnable()
     {
+        Time.timeScale = 0f; // 창이 떠 있는 동안 게임을 멈춘다. 창의 애니메이션은 SetUpdate(true)라 계속 움직인다
         if (KTH_CurrencyManager.Instance != null) KTH_CurrencyManager.Instance.Changed += OnCurrencyChanged;
         isClosing = false;
         FitContent();
@@ -81,6 +82,7 @@ public class KTH_AugmentPanel : MonoBehaviour
 
     private void OnDisable()
     {
+        Time.timeScale = 1f;
         reveal?.Kill();
         if (KTH_CurrencyManager.Instance != null) KTH_CurrencyManager.Instance.Changed -= OnCurrencyChanged;
     }
