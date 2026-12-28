@@ -1,0 +1,201 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using Random = UnityEngine.Random;
+
+namespace JCY
+{
+    /// <summary>
+    /// 한 점에서 가지를 사방으로 터뜨린다. 포자와 음식 폭발이 함께 쓴다.
+    /// 균사 캔버스에 직접 그리고 음식도 감염시키지만, KTH_MyceliumNetwork가 키우는 가지와는 따로 자란다.
+    /// 터진 가지의 끝에는 마디가 생겨서 플레이어가 잡아당길 수 있다.
+    /// 필요한 능력이 자동으로 붙여 주므로 씬에 없어도 된다.
+    /// </summary>
+    [RequireComponent(typeof(KTH_MyceliumNetwork))]
+    public class BranchBurst_JCY : MonoBehaviour
+    {
+        private const int MaxDepth = 2;
+        private const float WallGap = 0.05f;
+
+        // 앞이 막히면 이 각도(라디안)만큼 비켜 본다.
+        private static readonly float[] DetourAngles = { 0.5f, -0.5f, 1f, -1f };
+
+        private class Tip
+        {
+            public Vector2 Position;
+            public float Heading;
+            public float Drift;
+            public float Remaining;
+            public float Budget;
+            public float Delay;
+            public int Depth;
+            public KTH_Food Food; // 지금 지나는 중인 음식 (연속 감염 방지)
+        }
+
+        [Tooltip("1초에 자라는 길이. 손으로 쏜 가지보다 빨라야 터지는 느낌이 난다.")]
+        [SerializeField, Min(0.1f)] private float growSpeed = 9f;
+        [Tooltip("가지마다 이 시간(초) 안에서 조금씩 어긋나게 튀어나온다.")]
+        [SerializeField, Min(0f)] private float stagger = 0.22f;
+        [SerializeField] private Vector2 stepLength = new Vector2(0.11f, 0.19f);
+        [SerializeField, Range(0f, 1f)] private float wobble = 0.25f;
+        [SerializeField, Range(0f, 1f)] private float twigChance = 0.17f;
+        [SerializeField, Min(1)] private int nodePixelSize = 5;
+        [Tooltip("벽으로 취급할 레이어. KTH_MyceliumSettings의 Wall Layers와 맞춘다.")]
+        [SerializeField] private LayerMask wallLayers = 1 << 6;
+
+        private readonly List<Tip> tips = new List<Tip>();
+        private readonly List<RaycastHit2D> hits = new List<RaycastHit2D>();
+        private readonly HashSet<Vector2> nodePositions = new HashSet<Vector2>();
+        private KTH_MyceliumNetwork network;
+        private KTH_MyceliumCanvas canvas;
+
+        /// <summary>터진 가지가 한 점 자랄 때마다 (이전 위치, 새 위치).</summary>
+        public event Action<Vector2, Vector2> Grew;
+
+        /// <summary>터진 가지가 음식에 닿았을 때.</summary>
+        public event Action<KTH_Food> FoodTouched;
+
+        /// <summary>터지며 생긴 마디인지.</summary>
+        public bool IsBurstNode(Vector2 position) => nodePositions.Contains(position);
+
+        /// <summary>
+        /// center에서 startRadius만큼 떨어진 둘레에서 가지 count개를 바깥으로 터뜨린다.
+        /// </summary>
+        public void Burst(Vector2 center, int count, Vector2 lengthRange, float startRadius, KTH_Food source = null)
+        {
+            float turn = Mathf.PI * 2f / count;
+            float firstHeading = Random.Range(0f, Mathf.PI * 2f);
+            for (int i = 0; i < count; i++)
+            {
+                float heading = firstHeading + turn * i + Random.Range(-0.25f, 0.25f);
+                Vector2 start = center + ToDirection(heading) * startRadius;
+                if (startRadius > 0f && IsBlocked(center, start)) continue;
+
+                tips.Add(new Tip
+                {
+                    Position = start,
+                    Heading = heading,
+                    Remaining = Random.Range(lengthRange.x, lengthRange.y),
+                    Delay = Random.value * stagger,
+                    Food = source
+                });
+            }
+        }
+
+        /// <summary>잡아당길 수 있는 마디를 만든다. 여기서는 포자가 나오지 않는다.</summary>
+        public void AddNode(Vector2 position)
+        {
+            nodePositions.Add(position);
+            canvas.DrawNode(position, nodePixelSize);
+
+            // 네트워크가 마디를 찾을 때 쓰는 목록에 함께 넣어야 잡아당길 수 있다.
+            if (network.Nodes is List<KTH_MyceliumNode> nodes) nodes.Add(new KTH_MyceliumNode(position, 0f));
+        }
+
+        /// <summary>두 점을 가지로 잇는다.</summary>
+        public void Connect(Vector2 from, Vector2 to) => canvas.DrawSegment(from, to, 0, Thickness);
+
+        /// <summary>두 점 사이가 벽이나 캔버스 테두리로 막혀 있는지.</summary>
+        public bool IsBlocked(Vector2 from, Vector2 to)
+        {
+            return canvas.TryHitBorder(from, to, WallGap, out _, out _) || Physics2D.Linecast(from, to, wallLayers);
+        }
+
+        private int Thickness => Mathf.Max(1, network.Stats.GetInt(KTH_MyceliumStat.Thickness, 2));
+
+        private void Awake()
+        {
+            network = GetComponent<KTH_MyceliumNetwork>();
+            canvas = GetComponentInChildren<KTH_MyceliumCanvas>();
+            if (canvas == null) canvas = FindFirstObjectByType<KTH_MyceliumCanvas>();
+        }
+
+        private void Update()
+        {
+            float deltaTime = Mathf.Min(Time.deltaTime, 0.1f);
+
+            // 자라는 도중에 새 가지가 목록 뒤에 붙으므로 뒤에서부터 돈다.
+            for (int i = tips.Count - 1; i >= 0; i--)
+            {
+                Tip tip = tips[i];
+                tip.Delay -= deltaTime;
+                if (tip.Delay > 0f) continue;
+
+                tip.Budget += deltaTime * growSpeed;
+                bool alive = true;
+                while (alive && tip.Budget > 0f) alive = Step(tip);
+                if (alive) continue;
+
+                tips.RemoveAt(i);
+                if (tip.Depth == 0) AddNode(tip.Position);
+            }
+        }
+
+        /// <summary>한 점만큼 자란다. 더 자랄 수 없으면 false.</summary>
+        private bool Step(Tip tip)
+        {
+            float step = Mathf.Min(Random.Range(stepLength.x, stepLength.y), tip.Remaining);
+            tip.Drift = tip.Drift * 0.75f + Random.Range(-wobble, wobble);
+            if (!TryFindNext(tip, step, out Vector2 next)) return false;
+
+            Vector2 previous = tip.Position;
+            InfectFood(tip, next);
+            canvas.DrawSegment(previous, next, tip.Depth, tip.Depth == 0 ? Thickness : 1);
+            tip.Position = next;
+            tip.Remaining -= step;
+            tip.Budget -= step;
+            Grew?.Invoke(previous, next);
+
+            if (tip.Depth < MaxDepth && tip.Remaining > stepLength.y * 2f && Random.value < twigChance) AddTwig(tip);
+            return tip.Remaining > 0.01f;
+        }
+
+        private bool TryFindNext(Tip tip, float step, out Vector2 next)
+        {
+            float heading = tip.Heading + tip.Drift;
+            next = tip.Position + ToDirection(heading) * step;
+            if (!IsBlocked(tip.Position, next)) return true;
+
+            foreach (float angle in DetourAngles)
+            {
+                next = tip.Position + ToDirection(heading + angle) * step;
+                if (IsBlocked(tip.Position, next)) continue;
+                tip.Heading = heading + angle;
+                tip.Drift = 0f;
+                return true;
+            }
+            return false;
+        }
+
+        private void InfectFood(Tip tip, Vector2 next)
+        {
+            KTH_Food touching = null;
+            Physics2D.Linecast(tip.Position, next, ContactFilter2D.noFilter, hits);
+            foreach (RaycastHit2D hit in hits)
+            {
+                KTH_Food food = hit.collider.GetComponentInParent<KTH_Food>();
+                if (food == null) continue;
+                touching = food;
+                if (food == tip.Food) continue;
+                food.Infect(hit.point, network.Stats.Get(KTH_MyceliumStat.InfectionRange, 1f));
+                FoodTouched?.Invoke(food);
+            }
+            tip.Food = touching;
+        }
+
+        private void AddTwig(Tip tip)
+        {
+            float side = Random.value < 0.5f ? -1f : 1f;
+            tips.Add(new Tip
+            {
+                Position = tip.Position,
+                Heading = tip.Heading + tip.Drift + side * Random.Range(0.4f, 0.95f),
+                Remaining = tip.Remaining * Random.Range(0.3f, 0.75f),
+                Depth = tip.Depth + 1,
+                Food = tip.Food
+            });
+        }
+
+        private static Vector2 ToDirection(float radians) => new Vector2(Mathf.Cos(radians), Mathf.Sin(radians));
+    }
+}
