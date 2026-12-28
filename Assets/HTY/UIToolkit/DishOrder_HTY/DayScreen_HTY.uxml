@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="DishOrder_HTY.uss" />
+
+    <!-- 일차가 바뀌는 동안 화면을 덮는다 -->
+    <ui:VisualElement name="day-screen" class="day" picking-mode="Ignore">
+        <ui:Label name="day-title" class="day__title" picking-mode="Ignore" />
+        <ui:Label name="day-text" class="day__text" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

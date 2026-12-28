@@ -1,6 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Template name="FoodBook" src="../FoodBook_HTY/FoodBook_HTY.uxml" />
     <ui:Template name="MenuBoard" src="../MenuBoard_HTY/MenuBoard_HTY.uxml" />
+    <ui:Template name="DayScreen" src="../DishOrder_HTY/DayScreen_HTY.uxml" />
     <ui:Template name="DishOrder" src="../DishOrder_HTY/DishOrder_HTY.uxml" />
     <Style src="GameHud_HTY.uss" />
     <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
@@ -85,5 +86,6 @@
         <!-- 화면을 덮는 창 (맨 위에 그려지도록 마지막에 둔다) -->
         <ui:Instance template="FoodBook" name="food-book" class="hud" picking-mode="Ignore" />
         <ui:Instance template="MenuBoard" name="menu-board" class="hud" picking-mode="Ignore" />
+        <ui:Instance template="DayScreen" name="day" class="hud" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

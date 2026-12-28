@@ -37,6 +37,8 @@ namespace HTY.Hud
         [SerializeField, Min(0)] int moisture;
         [SerializeField, Min(0)] int mutatedFood;
         [SerializeField] bool nodeAlert = true;
+        [Tooltip("생존 인간 수가 줄 때 숫자가 차르륵 내려가는 시간(초). 0이면 바로 바뀐다")]
+        [SerializeField, Min(0f)] float survivorsRollTime = 1f;
 
         [Header("목표 (위에서부터 차례로 진행)")]
         [SerializeField] List<Objective_HTY> objectives = new List<Objective_HTY>();
@@ -53,6 +55,9 @@ namespace HTY.Hud
         Button soundButton, fullscreenButton;
         bool soundOn;
         float masterVolume;
+        // 화면에 보이는 생존 인간 수. 실제 값(survivors)은 바로 바뀌고 이 숫자만 천천히 따라간다.
+        int shownSurvivors, rollFrom, rollTo;
+        float rollElapsed;
 
         /// <summary>영양.</summary>
         public int Nutrition
@@ -142,6 +147,7 @@ namespace HTY.Hud
             // Screen.fullScreen은 다음 프레임에 바뀌므로 표시는 Update에서 맞춘다.
             fullscreenButton.clicked += () => Screen.fullScreen = !Screen.fullScreen;
 
+            shownSurvivors = rollTo = survivors;
             ApplySound();
             RefreshStatus();
             RefreshObjectives();
@@ -157,6 +163,30 @@ namespace HTY.Hud
         {
             string text = Screen.fullScreen ? "켬" : "끔";
             if (fullscreenButton.text != text) fullscreenButton.text = text;
+            RollSurvivors();
+        }
+
+        // 줄어들 때만 숫자를 하나씩 훑으며 내려간다. 처음엔 빠르고 끝으로 갈수록 느려진다.
+        void RollSurvivors()
+        {
+            if (shownSurvivors == survivors) return;
+            if (rollTo != survivors)
+            {
+                rollFrom = shownSurvivors;
+                rollTo = survivors;
+                rollElapsed = 0f;
+            }
+            rollElapsed += Time.unscaledDeltaTime;
+            if (survivors > shownSurvivors || rollElapsed >= survivorsRollTime)
+            {
+                shownSurvivors = survivors;
+            }
+            else
+            {
+                float left = 1f - rollElapsed / survivorsRollTime;
+                shownSurvivors = rollTo + Mathf.CeilToInt((rollFrom - rollTo) * left * left);
+            }
+            survivorsLabel.text = shownSurvivors.ToString();
         }
 
         // 플레이 중에 Inspector 값을 바꿔도 화면에 바로 보이게 한다.
@@ -207,7 +237,7 @@ namespace HTY.Hud
         {
             if (root == null) return;
             nutritionLabel.text = nutrition.ToString();
-            survivorsLabel.text = survivors.ToString();
+            survivorsLabel.text = shownSurvivors.ToString();
             moistureLabel.text = moisture.ToString();
             mutatedFoodLabel.text = mutatedFood.ToString();
             nodeAlertDot.EnableInClassList(HiddenClass, !nodeAlert);

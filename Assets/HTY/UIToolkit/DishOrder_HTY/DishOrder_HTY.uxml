@@ -6,7 +6,7 @@
         <ui:VisualElement class="order__row">
             <ui:VisualElement name="order-image" class="order__image" />
             <ui:VisualElement class="order__info">
-                <ui:Label text="이번 요리" class="order__caption" />
+                <ui:Label name="order-caption" class="order__caption" />
                 <ui:Label name="order-name" class="order__name" />
                 <ui:VisualElement name="order-ingredients" class="order__ingredients" />
             </ui:VisualElement>

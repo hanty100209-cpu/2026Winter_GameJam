@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using HTY.Fridge;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Random = UnityEngine.Random;
@@ -9,19 +10,30 @@ using Random = UnityEngine.Random;
 namespace HTY.Hud
 {
     /// <summary>
-    /// 사람들이 주문하는 요리. 무작위 요리를 메뉴판으로 잠깐 보여 준 뒤 제한 시간을 재고, 시간이 끝나면 냉장고에서 그 재료를 가져간다.
-    /// 가져간 재료가 변이(완전 감염)되어 있으면 감염도만큼 생존 인간 수가 줄고, 0이 되면 끝난다.
+    /// 사람들이 주문하는 요리. 무작위 요리를 메뉴판으로 잠깐 보여 준 뒤 제한 시간을 재고, 시간이 끝나면 사람이 냉장고에서 그 재료를 꺼내 간다.
+    /// 꺼내 간 재료가 변이(완전 감염)되어 있으면 감염도만큼 생존 인간 수가 줄고, 0이 되면 끝난다.
+    /// 재료의 자리는 고정이고, 다음 주문 전에 사람이 새 재료를 같은 자리에 다시 채운다.
+    /// 주문을 정해진 수만큼 받으면 하루가 끝난다. 다음 날에는 균사와 음식이 처음으로 돌아가고 찍은 특성만 남는다.
     /// </summary>
     public class DishOrder_HTY : MonoBehaviour
     {
         const string HiddenClass = "hidden";
         const string UrgentClass = "order--urgent";
         const string LossClass = "order__result--loss";
-        const float TakeSeconds = 0.4f;
+        const string DayShownClass = "day--shown";
+        const float DayFadeTime = 0.5f; // DishOrder_HTY.uss의 .day transition과 같아야 한다
+        const float HandDelay = 0.25f; // 여러 재료를 옮길 때 손 사이의 간격
 
         [SerializeField] GameHud_HTY hud;
         [Tooltip("이 목록에서 무작위로 고른다. 냉장고에 재료가 하나도 없는 요리는 나오지 않는다")]
         [SerializeField] MenuList_HTY menuList;
+        [SerializeField] KthLink_HTY link;
+
+        [Header("일차")]
+        [Tooltip("하루에 받는 주문 수. 다 받으면 다음 날로 넘어간다")]
+        [SerializeField, Min(1)] int ordersPerDay = 5;
+        [Tooltip("하루가 끝났다는 화면과 다음 날 화면을 각각 보여 주는 시간 (초)")]
+        [SerializeField, Min(0.5f)] float dayScreenTime = 2.5f;
 
         [Header("시간 (초)")]
         [Tooltip("주문이 들어왔을 때 메뉴판을 보여 주는 시간. 메뉴판이 닫힌 뒤에 제한 시간이 흐른다. 0이면 메뉴판을 띄우지 않는다")]
@@ -30,19 +42,25 @@ namespace HTY.Hud
         [SerializeField, Min(1f)] float timeLimit = 60f;
         [Tooltip("이만큼 남으면 빨갛게 표시한다")]
         [SerializeField, Min(0f)] float urgentTime = 10f;
-        [Tooltip("결과를 보여 주고 다음 요리가 나올 때까지의 시간")]
+        [Tooltip("결과를 보여 주고 사람이 재료를 다시 채우러 올 때까지의 시간")]
         [SerializeField, Min(0f)] float restTime = 4f;
 
         [Header("재료")]
-        [Tooltip("켜면 가져간 재료가 다음 요리가 나올 때 같은 자리에 새것으로 채워진다")]
+        [Tooltip("켜면 다음 주문 전에 사람이 가져간 재료를 같은 자리에 새것으로 채운다")]
         [SerializeField] bool refill = true;
+        [SerializeField] FridgeHand_HTY hand = new FridgeHand_HTY();
 
-        readonly List<KTH_Food> refills = new List<KTH_Food>(); // 꺼 둔 새 재료. 다음 요리 때 켠다.
+        readonly List<KTH_Food> refills = new List<KTH_Food>(); // 꺼 둔 새 재료. 다음 주문 전에 채운다.
         FoodBook_HTY book;
         MenuBoard_HTY menuBoard;
-        VisualElement card, image, ingredients, timer, fill, endPanel;
-        Label nameLabel, timeLabel, resultLabel;
+        VisualElement card, image, ingredients, timer, fill, endPanel, dayScreen;
+        Label captionLabel, nameLabel, timeLabel, resultLabel, dayTitle, dayText;
+        Coroutine taking;
 
+        /// <summary>며칠째인지. 1부터 시작한다.</summary>
+        public int Day { get; private set; } = 1;
+        /// <summary>오늘 받은 주문 수.</summary>
+        public int OrderCount { get; private set; }
         /// <summary>지금 주문된 요리. 주문이 없으면 null.</summary>
         public DishSO_HTY Current { get; private set; }
         public float TimeLeft { get; private set; }
@@ -59,9 +77,8 @@ namespace HTY.Hud
             book.KnownFoodsChanged += RefreshIngredients;
 
             DishSO_HTY last = null;
-            while (!IsEnded)
+            while (true)
             {
-                Refill();
                 Current = PickDish(last);
                 if (Current == null)
                 {
@@ -70,6 +87,7 @@ namespace HTY.Hud
                     continue;
                 }
                 last = Current;
+                OrderCount++;
                 ShowOrder();
 
                 if (menuTime > 0f) menuBoard.Show(Current, menuTime);
@@ -84,8 +102,14 @@ namespace HTY.Hud
 
                 Serve(Current);
                 Current = null;
-                if (hud.Survivors == 0) End();
-                else yield return new WaitForSeconds(restTime);
+                if (hud.Survivors == 0)
+                {
+                    End();
+                    break;
+                }
+                yield return new WaitForSeconds(restTime);
+                yield return taking;
+                yield return OrderCount < ordersPerDay ? Refill() : StartNextDay();
             }
         }
 
@@ -103,6 +127,10 @@ namespace HTY.Hud
             timer = root.Q("order-timer");
             fill = root.Q("order-fill");
             endPanel = root.Q("order-end");
+            dayScreen = root.Q("day-screen");
+            dayTitle = root.Q<Label>("day-title");
+            dayText = root.Q<Label>("day-text");
+            captionLabel = root.Q<Label>("order-caption");
             nameLabel = root.Q<Label>("order-name");
             timeLabel = root.Q<Label>("order-time");
             resultLabel = root.Q<Label>("order-result");
@@ -124,6 +152,7 @@ namespace HTY.Hud
             List<KTH_Food> foods = FindFoods();
             var mutated = new List<string>();
             int infection = 0;
+            var taken = new List<KTH_Food>();
             foreach (IngredientSO_HTY ingredient in dish.Ingredients)
             {
                 if (ingredient == null) continue;
@@ -136,37 +165,90 @@ namespace HTY.Hud
                     mutated.Add(ingredient.DisplayName);
                     infection += ingredient.Infection;
                 }
-                StartCoroutine(TakeAway(food));
+                taken.Add(food);
             }
+            taking = StartCoroutine(TakeAway(taken));
 
             int lost = Mathf.Min(infection, hud.Survivors);
             hud.Survivors -= lost;
             ShowResult(mutated, lost);
         }
 
-        IEnumerator TakeAway(KTH_Food food)
+        IEnumerator TakeAway(List<KTH_Food> foods)
         {
             if (refill)
             {
-                // 감염 상태는 복사되지 않으므로 깨끗한 새 재료가 된다.
-                KTH_Food fresh = Instantiate(food, food.transform.parent);
-                fresh.name = food.name;
-                fresh.gameObject.SetActive(false);
-                refills.Add(fresh);
+                foreach (KTH_Food food in foods) refills.Add(CreateFresh(food));
             }
-
-            foreach (Collider2D foodCollider in food.GetComponentsInChildren<Collider2D>()) foodCollider.enabled = false;
-            Vector3 scale = food.transform.localScale;
-            for (float t = 0f; t < 1f && food != null; t += Time.deltaTime / TakeSeconds)
+            var hands = new List<Coroutine>();
+            foreach (KTH_Food food in foods)
             {
-                food.transform.localScale = scale * (1f - t);
-                yield return null;
+                hands.Add(StartCoroutine(hand.Take(food)));
+                yield return new WaitForSeconds(HandDelay);
             }
-            if (food != null) Destroy(food.gameObject);
+            foreach (Coroutine take in hands) yield return take;
         }
 
-        void Refill()
+        // 감염 상태는 복사되지 않으므로 깨끗한 새 재료가 된다.
+        static KTH_Food CreateFresh(KTH_Food food)
         {
+            KTH_Food fresh = Instantiate(food, food.transform.parent);
+            fresh.name = food.name;
+            fresh.gameObject.SetActive(false);
+            return fresh;
+        }
+
+        IEnumerator Refill()
+        {
+            if (refills.Count == 0) yield break;
+            resultLabel.RemoveFromClassList(LossClass);
+            resultLabel.text = "사람이 냉장고를 다시 채우는 중…";
+
+            var placing = new List<Coroutine>();
+            foreach (KTH_Food food in refills)
+            {
+                placing.Add(StartCoroutine(hand.Place(food)));
+                yield return new WaitForSeconds(HandDelay);
+            }
+            refills.Clear();
+            foreach (Coroutine place in placing) yield return place;
+        }
+
+        /// <summary>화면을 덮은 동안 냉장고를 처음 상태로 돌리고 다음 날로 넘어간다.</summary>
+        IEnumerator StartNextDay()
+        {
+            dayTitle.text = $"{Day}일차 끝";
+            dayText.text = "사람이 냉장고를 청소합니다\n균사는 사라지고 찍은 특성만 남습니다";
+            dayScreen.pickingMode = PickingMode.Position; // 덮여 있는 동안 뒤쪽이 눌리지 않게 한다.
+            dayScreen.AddToClassList(DayShownClass);
+            yield return new WaitForSeconds(DayFadeTime);
+
+            card.AddToClassList(HiddenClass);
+            ResetFoods();
+            link.StartNewDay();
+            if (Camera.main.TryGetComponent(out FridgeCamera_HTY fridgeCamera)) fridgeCamera.ResetView();
+            yield return new WaitForSeconds(dayScreenTime);
+
+            Day++;
+            OrderCount = 0;
+            dayTitle.text = $"{Day}일차";
+            dayText.text = $"생존 인간 {hud.Survivors}명";
+            yield return new WaitForSeconds(dayScreenTime);
+
+            dayScreen.RemoveFromClassList(DayShownClass);
+            yield return new WaitForSeconds(DayFadeTime);
+            dayScreen.pickingMode = PickingMode.Ignore;
+        }
+
+        // 가져간 재료를 채우고, 감염된 음식은 모두 새것으로 바꾼다.
+        void ResetFoods()
+        {
+            foreach (KTH_Food food in FindFoods())
+            {
+                if (!food.IsInfected) continue;
+                refills.Add(CreateFresh(food));
+                Destroy(food.gameObject);
+            }
             foreach (KTH_Food food in refills) food.gameObject.SetActive(true);
             refills.Clear();
         }
@@ -183,6 +265,7 @@ namespace HTY.Hud
         {
             TimeLeft = timeLimit;
             RefreshTimer();
+            captionLabel.text = $"{Day}일차 · 주문 {OrderCount}/{ordersPerDay}";
             nameLabel.text = Current.DisplayName;
             image.style.backgroundImage = new StyleBackground(Current.Image);
             timer.RemoveFromClassList(HiddenClass);
