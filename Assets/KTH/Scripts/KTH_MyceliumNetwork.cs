@@ -64,11 +64,14 @@ public class KTH_MyceliumNetwork : MonoBehaviour
     /// <summary>마디가 새로 생겼을 때.</summary>
     public event Action<KTH_MyceliumNode> NodeCreated;
 
-    /// <summary>균사가 음식에 닿았을 때 (음식, 닿은 위치).</summary>
+    /// <summary>균사, 포자, 감염된 NPC가 음식에 닿았을 때 (음식, 닿은 위치).</summary>
     public event Action<KTH_Food, Vector2> FoodTouched;
 
     /// <summary>균사가 벽이나 캔버스 테두리에 부딪쳤을 때 (위치, 벽면의 바깥 방향).</summary>
     public event Action<Vector2, Vector2> WallHit;
+
+    /// <summary>균사를 쐈을 때 (위치).</summary>
+    public event Action<Vector2> Shot;
 
     /// <summary>폭발적 성장이 시작됐을 때 (위치).</summary>
     public event Action<Vector2> BurstStarted;
@@ -180,6 +183,7 @@ public class KTH_MyceliumNetwork : MonoBehaviour
         if (!nodes.Exists(node => node.Position == origin)) AddNode(origin, 0);
         stemEnds.RemoveAll(end => end.position == origin); // 여기서 이어 쏘면 더는 끝이 아니다.
         Tip tip = AddTip(origin, Mathf.Atan2(direction.y, direction.x), length, 0, 0, null);
+        Shot?.Invoke(origin);
         if (Random.value >= Stats.Get(KTH_MyceliumStat.BurstChance, 0f)) return;
 
         tip.remaining *= settings.BurstLengthScale;
@@ -198,6 +202,13 @@ public class KTH_MyceliumNetwork : MonoBehaviour
             // 곁가지로 취급해서, 끝나도 마디나 포자가 또 생기지 않는다.
             AddTip(center, heading, length * Random.Range(0.65f, 1f), 1, 0, null).speedScale = settings.BurstSpeedScale;
         }
+    }
+
+    /// <summary>능력이 반영된 범위로 음식을 감염시키고 알린다. 포자나 NPC가 옮기는 감염도 이것을 불러야 HUD와 레시피 북에 기록된다.</summary>
+    public void InfectFood(KTH_Food food, Vector2 point)
+    {
+        food.Infect(point, Stats.Get(KTH_MyceliumStat.InfectionRange, 1f));
+        FoodTouched?.Invoke(food, point);
     }
 
     /// <summary>from에서 to로 가는 길이 벽에 막히는지 검사한다. end는 막힌 곳이나 to이다.</summary>
@@ -318,8 +329,7 @@ public class KTH_MyceliumNetwork : MonoBehaviour
             touching = food;
             tip.lastFood = food;
             if (food == tip.food) continue;
-            food.Infect(hit.point, Stats.Get(KTH_MyceliumStat.InfectionRange, 1f));
-            FoodTouched?.Invoke(food, hit.point);
+            InfectFood(food, hit.point);
         }
         tip.food = touching;
         return blocked;

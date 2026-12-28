@@ -42,6 +42,12 @@ namespace JCY
         [Tooltip("벽으로 취급할 레이어. KTH_MyceliumSettings의 Wall Layers와 맞춘다.")]
         [SerializeField] private LayerMask wallLayers = 1 << 6;
 
+        [Header("터진 자리에 몰리는 균사")]
+        [Tooltip("긴 가지 하나마다 터진 자리 둘레에 돋는 짧은 실의 수. 0이면 긴 가지만 나온다.")]
+        [SerializeField, Min(0)] private int coreThreadsPerBranch = 4;
+        [Tooltip("짧은 실의 길이. 가장 긴 가지에 대한 비율이다. 최소, 최대.")]
+        [SerializeField] private Vector2 coreLength = new Vector2(0.12f, 0.45f);
+
         private readonly List<Tip> tips = new List<Tip>();
         private readonly List<RaycastHit2D> hits = new List<RaycastHit2D>();
         private readonly HashSet<Vector2> nodePositions = new HashSet<Vector2>();
@@ -51,8 +57,8 @@ namespace JCY
         /// <summary>터진 가지가 한 점 자랄 때마다 (이전 위치, 새 위치).</summary>
         public event Action<Vector2, Vector2> Grew;
 
-        /// <summary>터진 가지가 음식에 닿았을 때.</summary>
-        public event Action<KTH_Food> FoodTouched;
+        /// <summary>지금 터져 나가는 가지가 있는지.</summary>
+        public bool IsGrowing => tips.Count > 0;
 
         /// <summary>터지며 생긴 마디인지.</summary>
         public bool IsBurstNode(Vector2 position) => nodePositions.Contains(position);
@@ -76,6 +82,29 @@ namespace JCY
                     Heading = heading,
                     Remaining = Random.Range(lengthRange.x, lengthRange.y),
                     Delay = Random.value * stagger,
+                    Food = source
+                });
+            }
+            AddCore(center, count * coreThreadsPerBranch, lengthRange.y, startRadius, source);
+        }
+
+        /// <summary>터진 자리에 짧고 가는 실을 빽빽하게 돋운다. 가운데일수록 촘촘하고, 끝에 마디는 생기지 않는다.</summary>
+        private void AddCore(Vector2 center, int count, float maxLength, float startRadius, KTH_Food source)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                float heading = (i + Random.value) * Mathf.PI * 2f / count;
+                Vector2 start = center + ToDirection(heading) * startRadius;
+                if (startRadius > 0f && IsBlocked(center, start)) continue;
+
+                tips.Add(new Tip
+                {
+                    Position = start,
+                    Heading = heading,
+                    // 제곱해서 대부분은 짧고 몇 가닥만 길게 만든다.
+                    Remaining = maxLength * Mathf.Lerp(coreLength.x, coreLength.y, Random.value * Random.value),
+                    Delay = Random.value * stagger * 0.5f, // 긴 가지보다 먼저 돋아 눈길을 모은다
+                    Depth = 1,
                     Food = source
                 });
             }
@@ -175,8 +204,7 @@ namespace JCY
                 if (food == null) continue;
                 touching = food;
                 if (food == tip.Food) continue;
-                food.Infect(hit.point, network.Stats.Get(KTH_MyceliumStat.InfectionRange, 1f));
-                FoodTouched?.Invoke(food);
+                network.InfectFood(food, hit.point);
             }
             tip.Food = touching;
         }

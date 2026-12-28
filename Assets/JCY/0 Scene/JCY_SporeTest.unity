@@ -698,6 +698,64 @@ MonoBehaviour:
   sporeChance: 1
   startWithFoodBurst: 1
   foodBranchCount: 9
+  startWithNpcInfection: 1
+--- !u!1001 &800408778
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 6042748975257076684, guid: a420af057ba191a45a61e254b3badcef, type: 3}
+      propertyPath: m_Name
+      value: Rat_Mycelium
+      objectReference: {fileID: 0}
+    - target: {fileID: 6383844233039419766, guid: a420af057ba191a45a61e254b3badcef, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 6.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 6383844233039419766, guid: a420af057ba191a45a61e254b3badcef, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6383844233039419766, guid: a420af057ba191a45a61e254b3badcef, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.05
+      objectReference: {fileID: 0}
+    - target: {fileID: 6383844233039419766, guid: a420af057ba191a45a61e254b3badcef, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: -0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 6383844233039419766, guid: a420af057ba191a45a61e254b3badcef, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 6383844233039419766, guid: a420af057ba191a45a61e254b3badcef, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 6383844233039419766, guid: a420af057ba191a45a61e254b3badcef, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 6383844233039419766, guid: a420af057ba191a45a61e254b3badcef, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6383844233039419766, guid: a420af057ba191a45a61e254b3badcef, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6383844233039419766, guid: a420af057ba191a45a61e254b3badcef, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a420af057ba191a45a61e254b3badcef, type: 3}
 --- !u!1001 &917222615
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1805,3 +1863,4 @@ SceneRoots:
   - {fileID: 289136428}
   - {fileID: 917222615}
   - {fileID: 228998765}
+  - {fileID: 800408778}

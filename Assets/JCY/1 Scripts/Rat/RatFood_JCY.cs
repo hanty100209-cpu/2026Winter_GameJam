@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace JCY
 {
-    /// <summary>쥐가 먹을 수 있는 음식. 음식 오브젝트에 붙이면 쥐가 찾아와서 먹는다. 먹힐 때마다 작아지다가 사라진다.</summary>
+    /// <summary>쥐가 먹을 수 있는 음식. 음식 오브젝트에 붙이면 쥐가 찾아와서 먹는다. 먹힐 때마다 작아지다가 사라진다. KTH_Food에는 쥐가 알아서 붙인다.</summary>
     [DisallowMultipleComponent]
     public class RatFood_JCY : MonoBehaviour
     {
@@ -30,6 +30,17 @@ namespace JCY
         public float HalfWidth => foodRenderer != null ? foodRenderer.bounds.extents.x : 0f;
 
         public bool IsFinished => bitesLeft <= 0;
+
+        /// <summary>균사가 감염시키는 KTH 음식이면 그 컴포넌트. 아니면 null.</summary>
+        public KTH_Food Infection { get; private set; }
+
+        /// <summary>화면(XY)에서 가운데부터 direction 쪽 가장자리까지의 대략적인 거리.</summary>
+        public float GetScreenRadius(Vector2 direction)
+        {
+            if (foodRenderer == null) return 0f;
+            Vector3 extents = foodRenderer.bounds.extents;
+            return 1f / new Vector2(direction.x / Mathf.Max(extents.x, 0.01f), direction.y / Mathf.Max(extents.y, 0.01f)).magnitude;
+        }
 
         /// <summary>한 음식을 여러 쥐가 동시에 노리지 않게 맡아 둔다. 이미 다른 쥐가 맡았으면 false.</summary>
         public bool TryReserve(Rat_JCY rat)
@@ -64,6 +75,7 @@ namespace JCY
         private void Awake()
         {
             foodRenderer = GetComponentInChildren<Renderer>();
+            Infection = GetComponent<KTH_Food>();
             fullScale = transform.localScale;
             bitesLeft = bites;
         }

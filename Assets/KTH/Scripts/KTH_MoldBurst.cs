@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 /// <summary>
 /// 곰팡이가 한 점에서 팡 터지는 효과. 근처 음식을 감염시키고 사방으로 균사를 뻗는다.
@@ -35,6 +37,15 @@ public class KTH_MoldBurst : MonoBehaviour
     private ParticleSystem particles;
     private Material material;
     private Sprite sporeSprite;
+
+    /// <summary>포자가 날아가기 시작했을 때 (위치).</summary>
+    public event Action<Vector2> SporeLaunched;
+
+    /// <summary>포자가 터졌을 때 (위치).</summary>
+    public event Action<Vector2> SporeExploded;
+
+    /// <summary>다 썩은 음식에서 곰팡이가 터졌을 때 (위치).</summary>
+    public event Action<Vector2> Bloomed;
 
     private KTH_MyceliumSettings Settings => network.Settings;
 
@@ -72,6 +83,7 @@ public class KTH_MoldBurst : MonoBehaviour
             Destroy(spore.transform.gameObject);
             spores.RemoveAt(i);
             Explode(position, network.Stats.Get(KTH_MyceliumStat.SporePower, Settings.SporeRadius), Settings.SporeThreads);
+            SporeExploded?.Invoke(position);
         }
     }
 
@@ -80,14 +92,13 @@ public class KTH_MoldBurst : MonoBehaviour
     {
         if (foods != null)
         {
-            float infectionRange = network.Stats.Get(KTH_MyceliumStat.InfectionRange, 1f);
             // 감염 이벤트에서 음식이 꺼지면 목록이 줄어들 수 있으므로 뒤에서부터 센다.
             for (int i = foods.Foods.Count - 1; i >= 0; i--)
             {
                 KTH_Food food = foods.Foods[i];
                 Vector2 point = food.ClosestPoint(center);
                 if (Vector2.Distance(point, center) > radius || network.IsBlocked(center, point, out _)) continue;
-                food.Infect(point, infectionRange);
+                network.InfectFood(food, point);
             }
         }
         network.Scatter(center, threads, radius);
@@ -107,7 +118,11 @@ public class KTH_MoldBurst : MonoBehaviour
         float foodRadius = food.Radius; // 음식이 커도 밖으로 터져 나가도록 가장자리부터 잰다
         DOTween.Sequence()
             .Append(target.DOScale(scale * SwellScale, SwellDuration).SetEase(Ease.InBack))
-            .AppendCallback(() => Explode(target.position, foodRadius + network.Stats.Get(KTH_MyceliumStat.BloomRange, Settings.BloomRadius), Settings.BloomThreads))
+            .AppendCallback(() =>
+            {
+                Explode(target.position, foodRadius + network.Stats.Get(KTH_MyceliumStat.BloomRange, Settings.BloomRadius), Settings.BloomThreads);
+                Bloomed?.Invoke(target.position);
+            })
             .Append(target.DOScale(scale, SettleDuration).SetEase(Ease.OutElastic))
             .SetLink(food.gameObject);
     }
@@ -133,6 +148,7 @@ public class KTH_MoldBurst : MonoBehaviour
             remaining = Random.Range(Settings.SporeDistance.x, Settings.SporeDistance.y),
             startFood = FindFoodAt(position)
         });
+        SporeLaunched?.Invoke(position);
     }
 
     /// <summary>앞쪽으로 날리되, 벽에 막혀 있으면 점점 넓은 각도에서 열린 방향을 찾는다.</summary>
