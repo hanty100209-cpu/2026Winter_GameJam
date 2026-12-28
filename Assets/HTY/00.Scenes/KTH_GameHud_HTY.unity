@@ -257,6 +257,57 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!1 &146847598
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 146847600}
+  - component: {fileID: 146847599}
+  m_Layer: 0
+  m_Name: DishOrder_HTY
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &146847599
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 146847598}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eec9521ff21740b40a210d49daf53e58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.DishOrder_HTY
+  hud: {fileID: 315611999}
+  menuList: {fileID: 11400000, guid: f9b8bc1db93a75f4caea0772e934fe0f, type: 2}
+  menuTime: 5
+  timeLimit: 10
+  urgentTime: 10
+  restTime: 4
+  refill: 1
+--- !u!4 &146847600
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 146847598}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &198376719
 GameObject:
   m_ObjectHideFlags: 0
@@ -547,10 +598,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 666ef876b7e7c7e4990b3e5bfa669165, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::KTH_FoodManager
-  spreadSpeed: 0.5
-  creepSpeed: 0.05
   fullInfectionRatio: 0.95
-  speedPerContact: 0.3
   rangePerContact: 0.15
   maxContacts: 10
   rewardCsv: {fileID: 4900000, guid: 91770e7eca8446f9b405fb90151dcb89, type: 3}
@@ -661,6 +709,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 5630613700347981375, guid: bbcac3fb5060947429a6c0a1a784a6f6, type: 3}
+      propertyPath: survivors
+      value: 50
+      objectReference: {fileID: 0}
     - target: {fileID: 6161078933901378224, guid: bbcac3fb5060947429a6c0a1a784a6f6, type: 3}
       propertyPath: m_Name
       value: GameHud_HTY
@@ -732,6 +784,120 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4db6d276a2b091740b30fb6168d42bf0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.GameHud_HTY
+--- !u!1001 &469319136
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1000000000000000001, guid: 71f1a1dd51c54d8e09ff12c9c066558a, type: 3}
+      propertyPath: m_Name
+      value: KTH_Food_Bread
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: 71f1a1dd51c54d8e09ff12c9c066558a, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -2.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: 71f1a1dd51c54d8e09ff12c9c066558a, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.6
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: 71f1a1dd51c54d8e09ff12c9c066558a, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: 71f1a1dd51c54d8e09ff12c9c066558a, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: 71f1a1dd51c54d8e09ff12c9c066558a, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: 71f1a1dd51c54d8e09ff12c9c066558a, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: 71f1a1dd51c54d8e09ff12c9c066558a, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: 71f1a1dd51c54d8e09ff12c9c066558a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: 71f1a1dd51c54d8e09ff12c9c066558a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: 71f1a1dd51c54d8e09ff12c9c066558a, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 71f1a1dd51c54d8e09ff12c9c066558a, type: 3}
+--- !u!1001 &690332126
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1000000000000000001, guid: 908f27316ed6f4e7c648d9b040ca801f, type: 3}
+      propertyPath: m_Name
+      value: KTH_Food_Watermelon
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: 908f27316ed6f4e7c648d9b040ca801f, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -3
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: 908f27316ed6f4e7c648d9b040ca801f, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.7
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: 908f27316ed6f4e7c648d9b040ca801f, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: 908f27316ed6f4e7c648d9b040ca801f, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: 908f27316ed6f4e7c648d9b040ca801f, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: 908f27316ed6f4e7c648d9b040ca801f, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: 908f27316ed6f4e7c648d9b040ca801f, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: 908f27316ed6f4e7c648d9b040ca801f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: 908f27316ed6f4e7c648d9b040ca801f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: 908f27316ed6f4e7c648d9b040ca801f, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 908f27316ed6f4e7c648d9b040ca801f, type: 3}
 --- !u!1001 &721330859
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1583,6 +1749,63 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1330644438
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1000000000000000001, guid: f917c7404fed8a4030204ce0548c7446, type: 3}
+      propertyPath: m_Name
+      value: KTH_Food_Milk
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: f917c7404fed8a4030204ce0548c7446, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 4.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: f917c7404fed8a4030204ce0548c7446, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: f917c7404fed8a4030204ce0548c7446, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: f917c7404fed8a4030204ce0548c7446, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: f917c7404fed8a4030204ce0548c7446, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: f917c7404fed8a4030204ce0548c7446, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: f917c7404fed8a4030204ce0548c7446, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: f917c7404fed8a4030204ce0548c7446, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: f917c7404fed8a4030204ce0548c7446, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1000000000000000002, guid: f917c7404fed8a4030204ce0548c7446, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: f917c7404fed8a4030204ce0548c7446, type: 3}
 --- !u!1 &1663356174
 GameObject:
   m_ObjectHideFlags: 0
@@ -1987,3 +2210,7 @@ SceneRoots:
   - {fileID: 315611997}
   - {fileID: 947255545}
   - {fileID: 721330859}
+  - {fileID: 146847600}
+  - {fileID: 469319136}
+  - {fileID: 690332126}
+  - {fileID: 1330644438}

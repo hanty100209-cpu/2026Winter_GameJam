@@ -1,11 +1,11 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace HTY.Hud
 {
     /// <summary>
-    /// 메뉴판. 재료를 누르면 레시피 북이 그 재료 쪽으로 열리고, 책을 닫으면 보던 메뉴로 돌아온다.
+    /// 주문받은 요리 하나를 잠깐 보여 주는 메뉴판. Show로 띄우고 정해진 시간이 지나면 저절로 닫힌다.
+    /// 재료를 누르면 레시피 북이 그 재료 쪽으로 열리고, 책을 닫으면 메뉴판으로 돌아온다. 책을 보는 동안에는 시간이 멈춘다.
     /// 레시피 북에 아직 등록되지 않은 재료는 ???로 보이고 눌리지 않는다.
     /// </summary>
     [RequireComponent(typeof(FoodBook_HTY))]
@@ -23,27 +23,27 @@ namespace HTY.Hud
         static readonly Color GoldDim = new Color32(0x7a, 0x5e, 0x34, 0xff);
         static readonly Color Edge = new Color32(0x3a, 0x26, 0x12, 0xff);
 
-        [SerializeField] MenuList_HTY menuList;
-
         FoodBook_HTY book;
         VisualElement root, backdrop, card, image, ingredients;
-        Label nameLabel, descriptionLabel, pageLabel;
-        Button prevButton, nextButton;
-        int page;
+        Label nameLabel, descriptionLabel, timeLabel;
+        DishSO_HTY dish;
+        float timeLeft;
         bool returnFromBook;
 
         public bool IsOpen => root != null && !backdrop.ClassListContains(HiddenClass);
 
-        /// <summary>메뉴판을 열고 그 요리를 펼친다.</summary>
-        public void Open(string dishId)
+        /// <summary>메뉴판을 보고 있거나, 메뉴판에서 연 레시피 북을 보고 있는 동안 true.</summary>
+        public bool IsShowing => IsOpen || returnFromBook;
+
+        /// <summary>요리를 seconds초 동안 보여 준다.</summary>
+        public void Show(DishSO_HTY newDish, float seconds)
         {
-            int index = menuList.dishes.FindIndex(dish => dish != null && dish.Id == dishId);
-            if (index >= 0) page = index;
-            else Debug.LogWarning($"메뉴판에 요리 '{dishId}'가 없습니다.", this);
+            dish = newDish;
+            timeLeft = seconds;
             Open();
         }
 
-        public void Open()
+        void Open()
         {
             Refresh();
             backdrop.RemoveFromClassList(HiddenClass);
@@ -61,14 +61,9 @@ namespace HTY.Hud
             ingredients = root.Q("menu-ingredients");
             nameLabel = root.Q<Label>("menu-name");
             descriptionLabel = root.Q<Label>("menu-description");
-            pageLabel = root.Q<Label>("menu-page");
-            prevButton = root.Q<Button>("menu-prev");
-            nextButton = root.Q<Button>("menu-next");
+            timeLabel = root.Q<Label>("menu-time");
 
-            root.Q<Button>("menu-button").clicked += Open;
             root.Q<Button>("menu-close").clicked += Close;
-            prevButton.clicked += () => Turn(-1);
-            nextButton.clicked += () => Turn(1);
             backdrop.RegisterCallback<ClickEvent>(e => { if (e.target == backdrop) Close(); });
             backdrop.RegisterCallback<GeometryChangedEvent>(e => FitToScreen(e.newRect.height));
             root.Q("menu-corners").generateVisualContent += DrawCover;
@@ -85,11 +80,15 @@ namespace HTY.Hud
             root = null;
         }
 
-        void Turn(int step)
+        void Update()
         {
-            page += step;
-            Refresh();
+            if (!IsOpen) return;
+            timeLeft -= Time.deltaTime;
+            RefreshTime();
+            if (timeLeft <= 0f) Close();
         }
+
+        void RefreshTime() => timeLabel.text = $"{Mathf.Max(0, Mathf.CeilToInt(timeLeft))}초 뒤 닫힘";
 
         void OpenIngredient(string id)
         {
@@ -113,20 +112,11 @@ namespace HTY.Hud
 
         void Refresh()
         {
-            List<DishSO_HTY> dishes = menuList.dishes;
-            page = Mathf.Clamp(page, 0, Mathf.Max(0, dishes.Count - 1));
-            prevButton.SetEnabled(page > 0);
-            nextButton.SetEnabled(page < dishes.Count - 1);
+            RefreshTime();
+            nameLabel.text = dish.DisplayName;
+            descriptionLabel.text = dish.Description;
+            image.style.backgroundImage = new StyleBackground(dish.Image);
             ingredients.Clear();
-            if (dishes.Count == 0) return;
-            pageLabel.text = $"{page + 1} / {dishes.Count}";
-
-            DishSO_HTY dish = dishes[page];
-            nameLabel.text = dish != null ? dish.DisplayName : "";
-            descriptionLabel.text = dish != null ? dish.Description : "";
-            image.style.backgroundImage = new StyleBackground(dish != null ? dish.Image : null);
-            if (dish == null) return;
-
             foreach (IngredientSO_HTY ingredient in dish.Ingredients)
             {
                 if (ingredient == null) continue;

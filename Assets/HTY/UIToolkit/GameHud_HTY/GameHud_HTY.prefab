@@ -118,4 +118,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e56b298253936334d99085caae339f5d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.MenuBoard_HTY
-  menuList: {fileID: 11400000, guid: f9b8bc1db93a75f4caea0772e934fe0f, type: 2}

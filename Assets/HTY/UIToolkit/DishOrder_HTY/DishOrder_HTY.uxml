@@ -1,0 +1,30 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="DishOrder_HTY.uss" />
+
+    <!-- 왼쪽 위, 목표 아래: 지금 주문된 요리와 남은 시간 -->
+    <ui:VisualElement name="order-card" class="panel order hidden">
+        <ui:VisualElement class="order__row">
+            <ui:VisualElement name="order-image" class="order__image" />
+            <ui:VisualElement class="order__info">
+                <ui:Label text="이번 요리" class="order__caption" />
+                <ui:Label name="order-name" class="order__name" />
+                <ui:VisualElement name="order-ingredients" class="order__ingredients" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="order-timer" class="order__timer">
+            <ui:VisualElement class="order__track">
+                <ui:VisualElement name="order-fill" class="order__fill" />
+            </ui:VisualElement>
+            <ui:Label name="order-time" class="order__time" />
+        </ui:VisualElement>
+        <ui:Label name="order-result" class="order__result hidden" />
+    </ui:VisualElement>
+
+    <!-- 생존 인간 수가 0이 되었을 때 -->
+    <ui:VisualElement class="end-area" picking-mode="Ignore">
+        <ui:VisualElement name="order-end" class="panel end hidden" picking-mode="Ignore">
+            <ui:Label text="끝" class="end__title" picking-mode="Ignore" />
+            <ui:Label text="살아남은 인간이 없습니다" class="end__text" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

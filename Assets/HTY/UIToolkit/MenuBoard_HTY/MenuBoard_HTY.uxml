@@ -1,7 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="MenuBoard_HTY.uss" />
 
-    <!-- 어두운 바깥쪽을 누르면 메뉴판이 닫힌다. 여는 버튼은 GameHud_HTY.uxml에 있다 -->
+    <!-- 주문이 들어오면 DishOrder_HTY가 띄운다. 시간이 지나거나 어두운 바깥쪽을 누르면 닫힌다 -->
     <ui:VisualElement name="menu-backdrop" class="menu-backdrop hidden">
         <ui:VisualElement name="menu-card" class="menu-card">
             <ui:VisualElement class="menu-sheet">
@@ -29,14 +29,12 @@
                 </ui:VisualElement>
                 <!-- 재료 칸은 MenuBoard_HTY.cs가 채운다 -->
                 <ui:VisualElement name="menu-ingredients" class="ingredients" />
-                <ui:Label name="menu-page" class="menu-page" />
+                <ui:Label name="menu-time" class="menu-time" />
             </ui:VisualElement>
             <!-- 바느질 선과 금색 모서리 장식은 MenuBoard_HTY.cs가 그린다 -->
             <ui:VisualElement name="menu-corners" class="menu-corners" picking-mode="Ignore" />
 
-            <ui:Button name="menu-prev" text="◀" class="menu-side menu-side--prev" focusable="false" />
-            <ui:Button name="menu-next" text="▶" class="menu-side menu-side--next" focusable="false" />
-            <ui:Button name="menu-close" text="닫기" class="menu-side menu-side--close" focusable="false" />
+            <ui:Button name="menu-close" text="닫기" class="menu-close" focusable="false" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
