@@ -88,6 +88,9 @@ namespace HTY.Hud
             set { nodeAlert = value; RefreshStatus(); }
         }
 
+        /// <summary>화면을 덮는 창이 열렸을 때 true로 하면 재화와 오른쪽 위 버튼만 남는다.</summary>
+        public void SetCompact(bool compact) => root?.Q("hud").EnableInClassList("hud--compact", compact);
+
         public Objective_HTY CurrentObjective => objectives.Find(o => !o.achieved);
 
         public void AddObjective(string title, string hint)

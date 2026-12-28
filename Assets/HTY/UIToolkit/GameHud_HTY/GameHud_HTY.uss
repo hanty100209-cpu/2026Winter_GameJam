@@ -21,6 +21,13 @@
 .hud Label { margin: 0; padding: 0; }
 .hidden { display: none; }
 
+/* 증강 창처럼 화면을 덮는 창이 열렸을 때: 재화와 오른쪽 위 버튼만 남긴다 */
+.hud--compact #objective-area,
+.hud--compact #mushroom-button,
+.hud--compact #book-button,
+.hud--compact #settings-button,
+.hud--compact #settings-panel { display: none; }
+
 /* 공통 패널 */
 .panel {
     background-color: var(--hud-bg);
