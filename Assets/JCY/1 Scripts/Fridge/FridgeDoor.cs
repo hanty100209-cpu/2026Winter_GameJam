@@ -30,6 +30,9 @@ namespace JCY
 
         public bool IsOpen { get; private set; }
 
+        /// <summary>마우스 클릭으로 여닫을 수 있는지. 꺼도 Open과 Close는 그대로 동작한다.</summary>
+        public bool IsClickable { get; set; } = true;
+
         public void Open() => SetOpen(true);
         public void Close() => SetOpen(false);
         public void Toggle() => SetOpen(!IsOpen);
@@ -42,7 +45,7 @@ namespace JCY
 
         private void Update()
         {
-            if (WasClicked()) Toggle();
+            if (IsClickable && WasClicked()) Toggle();
         }
 
         private void SetOpen(bool open)

@@ -42,8 +42,8 @@ namespace JCY
         [Tooltip("켜면 시작 버튼을 누를 때까지 기다린다. 끄면 플레이하자마자 안쪽을 비춘다.")]
         [SerializeField] private bool waitForStartButton = true;
 
-        [Tooltip("시작 단계. 0은 부스러기 크기, 3은 선반 한 칸, 4는 냉장고 전체.")]
-        [SerializeField, Range(0, LastStage)] private int startStage = 3;
+        [Tooltip("처음에 보이는 시야. 0이 가장 좁다. 0은 부스러기 크기, 3은 선반 한 칸, 4는 냉장고 전체.")]
+        [SerializeField, Range(0, LastStage)] private int firstStage = 0;
 
         [Tooltip("시작할 때 바라볼 곳. 기본값은 맨 위 선반의 가운데.")]
         [SerializeField] private Vector2 homePoint = new Vector2(0f, 1.607f);
@@ -90,7 +90,11 @@ namespace JCY
             ActivateFridgeCamera();
             MoveToLevel(Stage + 1, GetHomeCenter(ViewHeights[Stage + 1]), introDuration, introEase);
             isRevealing = true;
-            if (door != null) door.Open();
+            if (door != null)
+            {
+                door.IsClickable = true;
+                door.Open();
+            }
         }
 
         /// <summary>다음 단계의 시야를 연다. 게임 목표를 이뤘을 때 부른다.</summary>
@@ -131,7 +135,10 @@ namespace JCY
             // 시작하기 전에는 꺼 두어 씬에 놓인 구도를 그대로 보여 준다.
             fridgeCamera.gameObject.SetActive(false);
 
-            Stage = startStage;
+            Stage = firstStage;
+
+            // 타이틀 화면에서는 클릭해도 문이 열리지 않게 한다.
+            if (door != null) door.IsClickable = !waitForStartButton;
         }
 
         private void Start()
