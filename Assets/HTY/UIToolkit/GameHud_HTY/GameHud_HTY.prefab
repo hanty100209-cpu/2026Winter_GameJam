@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 8718785391035313124}
   - component: {fileID: 2932447907562287729}
   - component: {fileID: 5630613700347981375}
+  - component: {fileID: 8844368978483706234}
   m_Layer: 0
   m_Name: GameHud_HTY
   m_TagString: Untagged
@@ -69,6 +70,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.GameHud_HTY
   font: {fileID: 0}
+  nutrition: 670
   survivors: 12
   moisture: 881
   mutatedFood: 19
@@ -92,3 +94,17 @@ MonoBehaviour:
   onMushroomButton:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &8844368978483706234
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6161078933901378224}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 025c4550da3ea054aa234e3e9a46546b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.FoodBook_HTY
+  foodList: {fileID: 11400000, guid: 57bb15620d04ea74d94484f09d4d21ea, type: 2}
+  unknownImage: {fileID: 2800000, guid: d2503b635c218d44bae8ac7b619759c0, type: 3}

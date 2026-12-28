@@ -1,0 +1,154 @@
+:root {
+    --book-cover: rgb(92, 55, 38);
+    --book-cover-edge: rgb(43, 26, 20);
+    --book-paper: rgb(236, 224, 192);
+    --book-paper-shade: rgb(214, 198, 160);
+    --book-ink: rgb(59, 42, 32);
+    --book-ink-dim: rgb(122, 98, 76);
+    --book-nutrition: rgb(160, 104, 16);
+    --book-analysis: rgb(72, 122, 48);
+    --book-moisture: rgb(38, 108, 146);
+    --book-infection: rgb(176, 48, 42);
+}
+
+/* 여는 버튼. 크기와 모양은 HUD의 둥근 버튼(round-button)을 그대로 쓴다 */
+.book-button { right: 84px; bottom: 14px; }
+.book-button__icon { width: 36px; height: 36px; background-image: url("Images_HTY/Book_HTY.png"); }
+
+.book-backdrop {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(8, 14, 17, 0.72);
+}
+
+.book-backdrop.hidden { display: none; }
+
+.book {
+    flex-direction: row;
+    width: 940px; height: 580px;
+    padding: 12px;
+    background-color: var(--book-cover);
+    border-width: 4px;
+    border-color: var(--book-cover-edge);
+    color: var(--book-ink);
+}
+
+.page { flex-grow: 1; flex-basis: 0; padding: 20px 32px 16px 32px; background-color: var(--book-paper); }
+.page--left { align-items: center; }
+
+.spine {
+    position: absolute;
+    left: 50%; top: 12px; bottom: 12px;
+    width: 16px; margin-left: -8px;
+    background-color: var(--book-paper-shade);
+    border-left-width: 2px; border-right-width: 2px;
+    border-color: rgb(192, 172, 132);
+}
+
+.page__header { font-size: 16px; color: var(--book-ink-dim); }
+.page__top { flex-direction: row; justify-content: space-between; align-items: center; height: 32px; margin-bottom: 14px; }
+.page--left > .page__header { height: 32px; -unity-text-align: middle-center; }
+
+.page__footer {
+    position: absolute;
+    left: 32px; right: 32px; bottom: 16px;
+    height: 32px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.page-number { font-size: 16px; color: var(--book-ink-dim); }
+
+.book-link {
+    height: 32px;
+    margin: 0; padding: 0 12px;
+    font-size: 16px;
+    color: var(--book-ink);
+    background-color: var(--book-paper);
+    border-width: 2px;
+    border-color: var(--book-ink-dim);
+    border-radius: 0;
+}
+
+.book-link:hover { background-color: var(--book-paper-shade); }
+.book-link:active { background-color: rgb(192, 172, 132); }
+
+/* 왼쪽 면 */
+.photo {
+    width: 252px; height: 252px;
+    margin-top: 20px;
+    align-items: center;
+    justify-content: center;
+    background-color: rgb(250, 243, 222);
+    border-width: 3px;
+    border-color: var(--book-ink-dim);
+}
+
+.photo__image { width: 198px; height: 198px; }
+.photo__image--unknown { width: 96px; height: 132px; }
+
+.food-name { font-size: 32px; -unity-font-style: bold; }
+.food-grade { font-size: 20px; color: rgb(176, 118, 32); }
+
+/* 오른쪽 면 */
+.gains { flex-direction: row; margin-bottom: 8px; }
+
+.gain {
+    flex-grow: 1; flex-basis: 0;
+    align-items: center;
+    padding: 6px 0;
+    background-color: rgb(250, 243, 222);
+    border-width: 2px;
+    border-color: var(--book-paper-shade);
+}
+
+.gain--next { margin-left: 12px; }
+
+/* 낮음, 보통, 높음: 도형이 1개, 2개, 3개 채워진다 */
+.level { flex-direction: row; align-items: center; height: 36px; }
+.shapes { flex-direction: row; }
+
+.shape {
+    width: 22.5px; height: 27px;
+    margin-right: 5px;
+    -unity-background-image-tint-color: var(--book-paper-shade);
+}
+
+.shape--nutrition { background-image: url("Images_HTY/Seed_HTY.png"); }
+.shape--moisture { background-image: url("Images_HTY/Drop_HTY.png"); }
+.shape--nutrition.shape--filled { -unity-background-image-tint-color: var(--book-nutrition); }
+.shape--moisture.shape--filled { -unity-background-image-tint-color: var(--book-moisture); }
+.level__text { font-size: 20px; -unity-font-style: bold; }
+.hud .level__text { margin-left: 5px; }
+
+.fact {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    height: 40px;
+}
+
+.fact__label { font-size: 18px; -unity-font-style: bold; }
+.hud .fact__label--description {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top-width: 2px;
+    border-top-color: var(--book-paper-shade);
+}
+.fact__value { font-size: 28px; -unity-font-style: bold; }
+.fact__value--nutrition { color: var(--book-nutrition); }
+.fact__value--analysis { color: var(--book-analysis); }
+.fact__value--moisture { color: var(--book-moisture); }
+.fact__value--infection { color: var(--book-infection); }
+
+.bar { height: 14px; background-color: var(--book-paper-shade); border-width: 2px; border-color: var(--book-ink-dim); }
+.bar__fill { height: 100%; width: 0; }
+.bar__fill--infection { background-color: var(--book-infection); }
+.bar__fill--analysis { background-color: var(--book-analysis); }
+.hud .note { margin-top: 6px; font-size: 16px; color: var(--book-ink-dim); }
+.hud .description { margin-top: 4px; font-size: 18px; white-space: normal; }
+.hud .food-name { margin-top: 20px; }
+.hud .food-grade { margin-top: 4px; }

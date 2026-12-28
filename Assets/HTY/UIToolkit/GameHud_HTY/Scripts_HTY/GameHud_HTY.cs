@@ -16,7 +16,7 @@ namespace HTY.Hud
     }
 
     /// <summary>
-    /// 게임 화면 HUD. 게임 쪽에서는 Survivors, Moisture, MutatedFood에 값을 넣고
+    /// 게임 화면 HUD. 게임 쪽에서는 Nutrition, Moisture, Survivors, MutatedFood에 값을 넣고
     /// 목표를 이뤘을 때 CompleteCurrentObjective()를 부르면 된다.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
@@ -31,6 +31,7 @@ namespace HTY.Hud
         [SerializeField] Font font;
 
         [Header("상태")]
+        [SerializeField, Min(0)] int nutrition;
         [SerializeField, Min(0)] int survivors;
         [SerializeField, Min(0)] int moisture;
         [SerializeField, Min(0)] int mutatedFood;
@@ -43,13 +44,22 @@ namespace HTY.Hud
         public UnityEvent onNodeButton = new UnityEvent();
         public UnityEvent onMushroomButton = new UnityEvent();
 
-        FontAsset osFont;
+        // 씬을 다시 불러와도 계속 쓴다. HUD가 꺼질 때 없애면 글자를 그리던 중에 오류가 난다.
+        static FontAsset osFont;
+
         VisualElement root, achievedPanel, settingsPanel, nodeAlertDot;
-        Label survivorsLabel, moistureLabel, mutatedFoodLabel, objectiveTitle, objectiveHint, achievedCount, achievedEmpty, volumeLabel;
+        Label nutritionLabel, survivorsLabel, moistureLabel, mutatedFoodLabel, objectiveTitle, objectiveHint, achievedCount, achievedEmpty, volumeLabel;
         ScrollView achievedList;
         Button soundButton, fullscreenButton;
         bool soundOn;
         float volume;
+
+        /// <summary>영양.</summary>
+        public int Nutrition
+        {
+            get => nutrition;
+            set { nutrition = Mathf.Max(0, value); RefreshStatus(); }
+        }
 
         /// <summary>생존 인간 수.</summary>
         public int Survivors
@@ -99,6 +109,7 @@ namespace HTY.Hud
             root = GetComponent<UIDocument>().rootVisualElement;
             ApplyFont();
 
+            nutritionLabel = root.Q<Label>("nutrition-value");
             survivorsLabel = root.Q<Label>("survivors-value");
             moistureLabel = root.Q<Label>("moisture-value");
             mutatedFoodLabel = root.Q<Label>("mutated-food-value");
@@ -138,7 +149,6 @@ namespace HTY.Hud
         {
             root = null;
             PlayerPrefs.Save();
-            if (osFont != null) Destroy(osFont);
         }
 
         void Update()
@@ -164,11 +174,10 @@ namespace HTY.Hud
             }
             foreach (string family in FallbackFonts)
             {
+                if (osFont != null) break;
                 osFont = FontAsset.CreateFontAsset(family, "Regular");
-                if (osFont == null) continue;
-                root.style.unityFontDefinition = FontDefinition.FromSDFFont(osFont);
-                return;
             }
+            if (osFont != null) root.style.unityFontDefinition = FontDefinition.FromSDFFont(osFont);
         }
 
         void ApplySound()
@@ -183,6 +192,7 @@ namespace HTY.Hud
         void RefreshStatus()
         {
             if (root == null) return;
+            nutritionLabel.text = nutrition.ToString();
             survivorsLabel.text = survivors.ToString();
             moistureLabel.text = moisture.ToString();
             mutatedFoodLabel.text = mutatedFood.ToString();
