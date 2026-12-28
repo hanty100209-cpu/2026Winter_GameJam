@@ -30,7 +30,7 @@ public class KTH_AugmentNodeView : MonoBehaviour
         fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
 
         icon.sprite = node.icon;
-        icon.enabled = node.icon != null;
+        icon.enabled = node.icon != null && !node.IsEmpty;
         button.onClick.AddListener(() => onClick(node));
     }
 

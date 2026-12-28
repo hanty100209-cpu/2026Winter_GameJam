@@ -11,6 +11,8 @@ public class KTH_AugmentLines : MaskableGraphic
         public Vector2 from;
         public Vector2 to;
         public Color color;
+        public float progress;   // 0이면 안 보이고 1이면 끝까지 이어진다
+        public bool growFromEnd; // 켜면 to에서 from 쪽으로 자란다
     }
 
     [Tooltip("선이 휘는 정도")]
@@ -36,6 +38,7 @@ public class KTH_AugmentLines : MaskableGraphic
 
     private void AddLine(VertexHelper helper, Line line, float side)
     {
+        if (line.progress <= 0f) return;
         Vector2 direction = line.to - line.from;
         Vector2 normal = new Vector2(-direction.y, direction.x);
         int steps = Mathf.Max(1, Mathf.CeilToInt(direction.magnitude / pixelSize * 2f));
@@ -44,6 +47,7 @@ public class KTH_AugmentLines : MaskableGraphic
         for (int i = 0; i <= steps; i++)
         {
             float t = (float)i / steps;
+            if ((line.growFromEnd ? 1f - t : t) > line.progress) continue;
             Vector2 point = line.from + direction * t + normal * (Mathf.Sin(t * Mathf.PI) * bend * side);
             Vector2Int cell = Vector2Int.FloorToInt(point / pixelSize);
             if (cell == previous) continue;

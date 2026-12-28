@@ -46,9 +46,9 @@ MonoBehaviour:
     ability:
       rid: 5570730180157374465
   - id: branch
-    position: {x: 250, y: 240}
+    position: {x: 422.25055, y: 100.7497}
     parentIds:
-    - root
+    - 47c3b0103e9e4a2c95a315156f2f5661
     displayName: "\uC794\uAC00\uC9C0"
     description: "\uC904\uAE30\uAC00 \uC790\uB77C\uB294 \uBAA8\uB4E0 \uACF3\uC5D0\uC11C
       \uC794\uAC00\uC9C0\uAC00 \uB3CB\uB294\uB2E4."
@@ -153,6 +153,21 @@ MonoBehaviour:
     priceGrowth: 1.5
     ability:
       rid: 5570730178806284351
+  - id: 47c3b0103e9e4a2c95a315156f2f5661
+    position: {x: 132.47545, y: 106.40494}
+    parentIds:
+    - root
+    displayName: "\uAC10\uC5FC"
+    description: 
+    icon: {fileID: 0}
+    price: 10
+    size: 110
+    unlockedAtStart: 0
+    type: 2
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: -2
   references:
     version: 2
     RefIds:
