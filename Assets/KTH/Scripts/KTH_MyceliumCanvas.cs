@@ -1,0 +1,178 @@
+using UnityEngine;
+
+/// <summary>
+/// 균사가 그려지는 텍스처. 시작점과 추가점을 잇는 선분을 한 장의 마스크 텍스처에 덧그린다.
+/// 마스크 값은 가지 단계(굵은 줄기 = 1, 잔가지일수록 작음)이고, 실제 색은 셰이더가 입힌다.
+/// </summary>
+[RequireComponent(typeof(SpriteRenderer))]
+public class KTH_MyceliumCanvas : MonoBehaviour
+{
+    [Header("캔버스 (월드 단위)")]
+    [SerializeField] private Vector2 size = new Vector2(20f, 11f);
+    [Tooltip("1유닛당 픽셀 수. 낮을수록 도트가 굵어진다.")]
+    [SerializeField, Min(1)] private int pixelsPerUnit = 32;
+    [SerializeField] private int sortingOrder = 10;
+    [SerializeField, HideInInspector] private Shader shader;
+
+    // 가지 단계별 마스크 값. KTH_Mycelium.shader의 색 구분 기준과 맞춘 값이다.
+    private static readonly byte[] DepthValues = { 255, 170, 85 };
+
+    private Texture2D texture;
+    private Sprite sprite;
+    private Material material;
+    private byte[] pixels;
+    private int width;
+    private int height;
+    private bool dirty;
+
+    private void Reset()
+    {
+        shader = Shader.Find("KTH/Mycelium");
+    }
+
+    private void Awake()
+    {
+        int maxSize = SystemInfo.maxTextureSize;
+        width = Mathf.Clamp(Mathf.RoundToInt(size.x * pixelsPerUnit), 1, maxSize);
+        height = Mathf.Clamp(Mathf.RoundToInt(size.y * pixelsPerUnit), 1, maxSize);
+        size = new Vector2(width, height) / pixelsPerUnit;
+        pixels = new byte[width * height];
+
+        texture = new Texture2D(width, height, TextureFormat.R8, false, true)
+        {
+            name = "KTH_MyceliumMask",
+            filterMode = FilterMode.Point,
+            wrapMode = TextureWrapMode.Clamp
+        };
+        sprite = Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f),
+            pixelsPerUnit, 0, SpriteMeshType.FullRect);
+        material = new Material(shader != null ? shader : Shader.Find("KTH/Mycelium"));
+
+        var spriteRenderer = GetComponent<SpriteRenderer>();
+        spriteRenderer.sprite = sprite;
+        spriteRenderer.sharedMaterial = material;
+        spriteRenderer.sortingOrder = sortingOrder;
+
+        Clear();
+        Upload();
+    }
+
+    private void LateUpdate()
+    {
+        // 한 프레임에 선분을 아무리 많이 그려도 GPU 업로드는 한 번만 한다.
+        if (dirty) Upload();
+    }
+
+    private void OnDestroy()
+    {
+        Destroy(sprite);
+        Destroy(texture);
+        Destroy(material);
+    }
+
+    public void Clear()
+    {
+        System.Array.Clear(pixels, 0, pixels.Length);
+        dirty = true;
+    }
+
+    /// <summary>두 점을 잇는 선분을 덧그린다. depth 0이 줄기, 클수록 잔가지.</summary>
+    public void DrawSegment(Vector2 from, Vector2 to, int depth, int thickness)
+    {
+        byte value = DepthValues[Mathf.Clamp(depth, 0, DepthValues.Length - 1)];
+        Vector2Int a = WorldToPixel(from);
+        Vector2Int b = WorldToPixel(to);
+
+        // 브레젠험 직선
+        int dx = Mathf.Abs(b.x - a.x), dy = -Mathf.Abs(b.y - a.y);
+        int sx = a.x < b.x ? 1 : -1, sy = a.y < b.y ? 1 : -1;
+        int error = dx + dy;
+        while (true)
+        {
+            Stamp(a.x, a.y, thickness, value);
+            if (a == b) break;
+            int doubled = error * 2;
+            if (doubled >= dy) { error += dy; a.x += sx; }
+            if (doubled <= dx) { error += dx; a.y += sy; }
+        }
+    }
+
+    /// <summary>잡아당길 수 있는 마디를 찍는다.</summary>
+    public void DrawNode(Vector2 position, int pixelSize)
+    {
+        Vector2Int p = WorldToPixel(position);
+        Stamp(p.x - pixelSize / 2, p.y - pixelSize / 2, pixelSize, DepthValues[0]);
+    }
+
+    /// <summary>from에서 to로 갈 때 캔버스 테두리에 닿는지 검사한다. 테두리도 벽으로 취급한다.</summary>
+    public bool TryHitBorder(Vector2 from, Vector2 to, float margin, out Vector2 point, out Vector2 normal)
+    {
+        Vector2 center = transform.position;
+        Vector2 half = size * 0.5f - Vector2.one * margin;
+        Vector2 a = from - center, b = to - center;
+        float nearest = float.MaxValue;
+        normal = Vector2.zero;
+
+        if (Mathf.Abs(b.x) > half.x)
+        {
+            float side = Mathf.Sign(b.x);
+            nearest = CrossTime(a.x, b.x, side * half.x);
+            normal = new Vector2(-side, 0f);
+        }
+        if (Mathf.Abs(b.y) > half.y)
+        {
+            float side = Mathf.Sign(b.y);
+            float time = CrossTime(a.y, b.y, side * half.y);
+            if (time < nearest)
+            {
+                nearest = time;
+                normal = new Vector2(0f, -side);
+            }
+        }
+
+        bool hit = nearest <= 1f;
+        point = hit ? Vector2.Lerp(from, to, nearest) : to;
+        return hit;
+    }
+
+    private static float CrossTime(float from, float to, float border)
+    {
+        float distance = to - from;
+        return Mathf.Approximately(distance, 0f) ? 0f : Mathf.Clamp01((border - from) / distance);
+    }
+
+    private Vector2Int WorldToPixel(Vector2 world)
+    {
+        Vector2 local = world - (Vector2)transform.position + size * 0.5f;
+        return Vector2Int.FloorToInt(local * pixelsPerUnit);
+    }
+
+    private void Stamp(int startX, int startY, int thickness, byte value)
+    {
+        int endX = Mathf.Min(startX + thickness, width);
+        int endY = Mathf.Min(startY + thickness, height);
+        for (int y = Mathf.Max(startY, 0); y < endY; y++)
+        {
+            for (int x = Mathf.Max(startX, 0); x < endX; x++)
+            {
+                int index = y * width + x;
+                // 잔가지가 줄기 위를 지나가도 줄기 색이 지워지지 않게 큰 값을 남긴다.
+                if (pixels[index] < value) pixels[index] = value;
+            }
+        }
+        dirty = true;
+    }
+
+    private void Upload()
+    {
+        texture.SetPixelData(pixels, 0);
+        texture.Apply(false);
+        dirty = false;
+    }
+
+    private void OnDrawGizmos()
+    {
+        Gizmos.color = new Color(0.7f, 0.9f, 0.6f, 0.6f);
+        Gizmos.DrawWireCube(transform.position, size);
+    }
+}

@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acc37c7bc94ddc04b9577c923d4fd481, type: 3}
+  m_Name: KTH_MyceliumSettings
+  m_EditorClassIdentifier: Assembly-CSharp::KTH_MyceliumSettings
+  growSpeed: 3
+  stepLength: {x: 0.11, y: 0.19}
+  wobble: 0.25
+  mainThickness: 2
+  nodePixelSize: 5
+  branchChance: 0.17
+  maxBranchDepth: 3
+  continueChance: {x: 0.2, y: 0.6}
+  continueDecay: 0.7
+  continueLength: 2
+  continueSpread: 45
+  wallLayers:
+    serializedVersion: 2
+    m_Bits: 64
+  backExcludeAngle: 40
+  wallExcludeAngle: 12
+  maxBounces: 6
+  wallGap: 0.05
