@@ -42,12 +42,6 @@
             <ui:VisualElement name="node-alert" class="alert-dot" picking-mode="Ignore" />
         </ui:Button>
 
-        <!-- 왼쪽 아래: 버섯 버튼 -->
-        <ui:Button name="mushroom-button" class="round-button round-button--bottom-left" focusable="false">
-            <ui:VisualElement class="round-button__ring" picking-mode="Ignore" />
-            <ui:VisualElement class="icon icon--mushroom" picking-mode="Ignore" />
-        </ui:Button>
-
         <!-- 오른쪽 아래: 설정 -->
         <ui:VisualElement name="settings-panel" class="panel settings hidden">
             <ui:VisualElement class="panel-header">

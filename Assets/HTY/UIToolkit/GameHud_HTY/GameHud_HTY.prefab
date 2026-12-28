@@ -91,9 +91,6 @@ MonoBehaviour:
   onNodeButton:
     m_PersistentCalls:
       m_Calls: []
-  onMushroomButton:
-    m_PersistentCalls:
-      m_Calls: []
 --- !u!114 &8844368978483706234
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -23,7 +23,6 @@
 
 /* 증강 창처럼 화면을 덮는 창이 열렸을 때: 재화와 오른쪽 위 버튼만 남긴다 */
 .hud--compact #objective-area,
-.hud--compact #mushroom-button,
 .hud--compact #book-button,
 .hud--compact #settings-button,
 .hud--compact #settings-panel { display: none; }
@@ -144,7 +143,6 @@
 .round-button:hover { background-color: var(--hud-bg-hover); }
 .round-button:active { background-color: var(--hud-outline); }
 .round-button--top-right { right: 10px; top: 14px; }
-.round-button--bottom-left { left: 12px; bottom: 14px; }
 .round-button--bottom-right { right: 10px; bottom: 14px; }
 
 .round-button__ring {
@@ -157,7 +155,6 @@
 
 .icon { width: 36px; height: 36px; }
 .icon--node { width: 30px; height: 30px; background-image: url("Icons_HTY/Node_HTY.png"); }
-.icon--mushroom { background-image: url("Icons_HTY/Mushroom_HTY.png"); }
 .icon--gear { width: 33.75px; height: 33.75px; background-image: url("Icons_HTY/Gear_HTY.png"); }
 
 .alert-dot {

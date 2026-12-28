@@ -43,7 +43,6 @@ namespace HTY.Hud
 
         [Header("버튼을 눌렀을 때")]
         public UnityEvent onNodeButton = new UnityEvent();
-        public UnityEvent onMushroomButton = new UnityEvent();
 
         // 씬을 다시 불러와도 계속 쓴다. HUD가 꺼질 때 없애면 글자를 그리던 중에 오류가 난다.
         static FontAsset osFont;
@@ -132,7 +131,6 @@ namespace HTY.Hud
             root.Q<Button>("settings-button").clicked += () => settingsPanel.ToggleInClassList(HiddenClass);
             root.Q<Button>("settings-close").clicked += () => settingsPanel.AddToClassList(HiddenClass);
             root.Q<Button>("node-button").clicked += () => onNodeButton.Invoke();
-            root.Q<Button>("mushroom-button").clicked += () => onMushroomButton.Invoke();
 
             soundOn = PlayerPrefs.GetInt(SoundKey, 1) == 1;
             masterVolume = PlayerPrefs.GetFloat(VolumeKey, 100f);
