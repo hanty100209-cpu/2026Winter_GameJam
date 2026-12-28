@@ -5,6 +5,7 @@
     --hud-line: rgb(62, 80, 82);
     --hud-text: rgb(244, 239, 220);
     --hud-text-dim: rgb(168, 182, 180);
+    --hud-nutrition: rgb(236, 210, 104);
     --hud-survivors: rgb(240, 173, 78);
     --hud-moisture: rgb(111, 184, 214);
     --hud-mutated: rgb(169, 220, 130);
@@ -86,7 +87,7 @@
 
 .achieved__name { flex-shrink: 1; white-space: normal; color: var(--hud-text); }
 
-/* 생존 인간 수, 수분, 변이된 음식 */
+/* 재화와 생존 인간 수 */
 .status-area { position: absolute; left: 0; right: 0; top: 0; align-items: center; }
 
 .status {
@@ -100,10 +101,22 @@
     border-color: var(--hud-outline);
 }
 
+.survivors {
+    flex-direction: row;
+    align-items: center;
+    height: 36px;
+    margin-top: 8px;
+    padding: 0 16px;
+    background-color: var(--hud-bg);
+    border-width: 2px;
+    border-color: var(--hud-outline);
+}
+
 .status__label { font-size: 16px; color: var(--hud-text-dim); }
 .hud .status__label--next { margin-left: 28px; }
 .status__value { font-size: 20px; -unity-font-style: bold; }
 .hud .status__value { margin-left: 8px; }
+.status__value--nutrition { color: var(--hud-nutrition); }
 .status__value--survivors { color: var(--hud-survivors); }
 .status__value--moisture { color: var(--hud-moisture); }
 .status__value--mutated { color: var(--hud-mutated); }

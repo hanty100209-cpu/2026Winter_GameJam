@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="FoodBook" src="../FoodBook_HTY/FoodBook_HTY.uxml" />
     <Style src="GameHud_HTY.uss" />
     <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
 
@@ -18,15 +19,19 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- 가운데 위: 생존 인간 수, 수분, 변이된 음식 -->
+        <!-- 가운데 위: 재화(영양, 수분, 변이된 음식), 그 아래 따로 떨어진 생존 인간 수 -->
         <ui:VisualElement class="status-area" picking-mode="Ignore">
             <ui:VisualElement class="status" picking-mode="Ignore">
-                <ui:Label text="생존 인간 수" class="status__label" />
-                <ui:Label name="survivors-value" text="0" class="status__value status__value--survivors" />
+                <ui:Label text="영양" class="status__label" />
+                <ui:Label name="nutrition-value" text="0" class="status__value status__value--nutrition" />
                 <ui:Label text="수분" class="status__label status__label--next" />
                 <ui:Label name="moisture-value" text="0" class="status__value status__value--moisture" />
                 <ui:Label text="변이된 음식" class="status__label status__label--next" />
                 <ui:Label name="mutated-food-value" text="0" class="status__value status__value--mutated" />
+            </ui:VisualElement>
+            <ui:VisualElement class="survivors" picking-mode="Ignore">
+                <ui:Label text="생존 인간 수" class="status__label" />
+                <ui:Label name="survivors-value" text="0" class="status__value status__value--survivors" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -67,5 +72,8 @@
             <ui:VisualElement class="round-button__ring" picking-mode="Ignore" />
             <ui:VisualElement class="icon icon--gear" picking-mode="Ignore" />
         </ui:Button>
+
+        <!-- 음식 레시피 북 (맨 위에 그려지도록 마지막에 둔다) -->
+        <ui:Instance template="FoodBook" name="food-book" class="hud" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>
