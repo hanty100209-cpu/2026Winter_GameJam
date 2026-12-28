@@ -72,6 +72,7 @@ public class KTH_MyceliumNetwork : MonoBehaviour
 
     /// <summary>업그레이드가 반영된 능력치.</summary>
     public KTH_MyceliumStats Stats { get; } = new KTH_MyceliumStats();
+    public KTH_MyceliumSettings Settings => settings;
     public IReadOnlyList<KTH_MyceliumNode> Nodes => nodes;
     public bool IsGrowing => tips.Count > 0;
 
@@ -104,12 +105,12 @@ public class KTH_MyceliumNetwork : MonoBehaviour
     {
         if (startPoints == null || startPoints.Length == 0)
         {
-            AddNode(transform.position, 0);
+            AddStartNode(transform.position);
             return;
         }
         foreach (Transform point in startPoints)
         {
-            if (point != null) AddNode(point.position, 0);
+            if (point != null) AddStartNode(point.position);
         }
     }
 
@@ -344,13 +345,19 @@ public class KTH_MyceliumNetwork : MonoBehaviour
         stemEnds.Add(tip);
     }
 
+    // 처음에는 줄기가 없으므로 어디서 시작하는지 보이게 점을 찍는다. 다른 마디는 줄기만 보인다.
+    private void AddStartNode(Vector2 position)
+    {
+        AddNode(position, 0);
+        canvas.DrawDot(position, settings.NodePixelSize);
+    }
+
     private KTH_MyceliumNode AddNode(Vector2 position, int generation)
     {
         float baseChance = Random.Range(settings.ContinueChance.x, settings.ContinueChance.y);
         float chance = Stats.Get(KTH_MyceliumStat.ContinueChance, baseChance) * Mathf.Pow(settings.ContinueDecay, generation);
         var node = new KTH_MyceliumNode(position, Mathf.Clamp01(chance));
         nodes.Add(node);
-        canvas.DrawNode(position, settings.NodePixelSize);
         NodeCreated?.Invoke(node);
         return node;
     }

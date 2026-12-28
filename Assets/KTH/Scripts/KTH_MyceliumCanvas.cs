@@ -97,11 +97,20 @@ public class KTH_MyceliumCanvas : MonoBehaviour
         }
     }
 
-    /// <summary>잡아당길 수 있는 마디를 찍는다.</summary>
-    public void DrawNode(Vector2 position, int pixelSize)
+    /// <summary>둥근 점을 찍는다.</summary>
+    public void DrawDot(Vector2 position, int diameter)
     {
         Vector2Int p = WorldToPixel(position);
-        Stamp(p.x - pixelSize / 2, p.y - pixelSize / 2, pixelSize, DepthValues[0]);
+        float center = (diameter - 1) * 0.5f;
+        for (int y = 0; y < diameter; y++)
+        {
+            for (int x = 0; x < diameter; x++)
+            {
+                float dx = x - center, dy = y - center;
+                if (dx * dx + dy * dy > diameter * diameter * 0.25f) continue;
+                Stamp(p.x - diameter / 2 + x, p.y - diameter / 2 + y, 1, DepthValues[0]);
+            }
+        }
     }
 
     /// <summary>from에서 to로 갈 때 캔버스 테두리에 닿는지 검사한다. 테두리도 벽으로 취급한다.</summary>
