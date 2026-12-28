@@ -1,0 +1,27 @@
+음식 참고 사진 출처와 사용 조건
+크기를 줄여 저장했습니다. CC BY, CC BY-SA 사진은 쓸 때 작가를 표시해야 합니다.
+
+01_딸기_1 | Fruits-360 (Mihai Oltean) | CC BY-SA 4.0 | https://github.com/fruits-360/fruits-360-original-size (Strawberry 3/r0_0.jpg)
+01_딸기_2 | Fruits-360 (Mihai Oltean) | CC BY-SA 4.0 | https://github.com/fruits-360/fruits-360-original-size (Strawberry 3/r0_76.jpg)
+01_딸기_3 | Fruits-360 (Mihai Oltean) | CC BY-SA 4.0 | https://github.com/fruits-360/fruits-360-original-size (Strawberry 3/r0_152.jpg)
+02_식빵_1 |  Микола Василечко  | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:%D0%A5%D0%BB%D1%96%D0%B1_-_20251105_103809.jpg
+02_식빵_2 | 午後紅茶 | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Shokupan.jpg
+02_식빵_3 | lazy fri13th | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:%E4%B9%83%E3%81%8C%E7%BE%8E_%E9%A3%9F%E3%83%91%E3%83%B3_(46743612265).jpg
+03_달걀_1 | Leo219 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:A_brown_chicken_egg_on_white_background.png
+03_달걀_2 | Thomas R. Schwarz | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:AT-Eierkennzeichnung.jpg
+03_달걀_3 | Lanntaron | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:2_primeros_huevos_isa_brown_(6).JPG
+04_우유_1 | RuinDig/Yuki Uchida | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Tetra-Milk-Carton---Betsukai-Milk---2024-04-27_02.jpg
+04_우유_2 | RuinDig/Yuki Uchida | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Tetra-Milk-Carton---Betsukai-Milk---2024-04-27_03.jpg
+04_우유_3 | RuinDig/Yuki Uchida | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Tetra-Milk-Carton---Betsukai-Milk---2024-04-27_13.jpg
+05_수박_1 | Downtowngal | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Immature_watermelon_half.jpg
+05_수박_2 | Judgefloro | Public domain | https://commons.wikimedia.org/wiki/File:02292jfHoly_Wednesday_Good_Friday_processions_Baliuag_Bulacan_Augustine_Parish_Churchfvf_04.JPG
+05_수박_3 | Willis Lam | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Del_Mar_Packing_Watermelon_(43117376454).jpg
+06_치즈_1 | 작가 정보 없음 | Public domain | https://commons.wikimedia.org/wiki/File:WFromage.png
+06_치즈_2 | Tiia Monto | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Mustaleima.png
+06_치즈_3 | StaraBlazkova | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Emmental_015.jpg
+07_고기_1 | Key West Wedding Photography | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:2019-10-04_%E2%80%93_45_Day_Dry_Aged_Reverse_Seared_Bone_In_Rib_Eye_01.jpg
+07_고기_2 | Kolforn | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:-2020-20-22_Two_cuts_of_rib_eye_beef_steak,_Trimingham.JPG
+07_고기_3 | José Manuel López Pinto | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Lomo_Delm%C3%B3nico_-_Ribeye.JPG
+08_김치_1 | gwangju kimchi | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Baechu-gimchi.jpg
+08_김치_2 | Korea.net / Korean Culture and Information Service | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Kimchi_11.jpg
+08_김치_3 | Korea.net / Korean Culture and Information Service | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:KOCIS_Kimchi_(6387715949).jpg
