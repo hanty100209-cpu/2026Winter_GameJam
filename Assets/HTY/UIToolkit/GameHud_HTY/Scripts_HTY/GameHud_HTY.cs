@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using HTY.Sound;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.TextCore.Text;
@@ -42,17 +43,16 @@ namespace HTY.Hud
 
         [Header("버튼을 눌렀을 때")]
         public UnityEvent onNodeButton = new UnityEvent();
-        public UnityEvent onMushroomButton = new UnityEvent();
 
         // 씬을 다시 불러와도 계속 쓴다. HUD가 꺼질 때 없애면 글자를 그리던 중에 오류가 난다.
         static FontAsset osFont;
 
         VisualElement root, achievedPanel, settingsPanel, nodeAlertDot;
-        Label nutritionLabel, survivorsLabel, moistureLabel, mutatedFoodLabel, objectiveTitle, objectiveHint, achievedCount, achievedEmpty, volumeLabel;
+        Label nutritionLabel, survivorsLabel, moistureLabel, mutatedFoodLabel, objectiveTitle, objectiveHint, achievedCount, achievedEmpty;
         ScrollView achievedList;
         Button soundButton, fullscreenButton;
         bool soundOn;
-        float volume;
+        float masterVolume;
 
         /// <summary>영양.</summary>
         public int Nutrition
@@ -86,6 +86,9 @@ namespace HTY.Hud
             get => nodeAlert;
             set { nodeAlert = value; RefreshStatus(); }
         }
+
+        /// <summary>화면을 덮는 창이 열렸을 때 true로 하면 재화와 오른쪽 위 버튼만 남는다.</summary>
+        public void SetCompact(bool compact) => root?.Q("hud").EnableInClassList("hud--compact", compact);
 
         public Objective_HTY CurrentObjective => objectives.Find(o => !o.achieved);
 
@@ -123,19 +126,18 @@ namespace HTY.Hud
             settingsPanel = root.Q("settings-panel");
             soundButton = root.Q<Button>("sound-button");
             fullscreenButton = root.Q<Button>("fullscreen-button");
-            volumeLabel = root.Q<Label>("volume-value");
-            Slider volumeSlider = root.Q<Slider>("volume-slider");
 
             root.Q<Button>("objective-button").clicked += () => achievedPanel.ToggleInClassList(HiddenClass);
             root.Q<Button>("settings-button").clicked += () => settingsPanel.ToggleInClassList(HiddenClass);
             root.Q<Button>("settings-close").clicked += () => settingsPanel.AddToClassList(HiddenClass);
             root.Q<Button>("node-button").clicked += () => onNodeButton.Invoke();
-            root.Q<Button>("mushroom-button").clicked += () => onMushroomButton.Invoke();
 
             soundOn = PlayerPrefs.GetInt(SoundKey, 1) == 1;
-            volume = PlayerPrefs.GetFloat(VolumeKey, 100f);
-            volumeSlider.SetValueWithoutNotify(volume);
-            volumeSlider.RegisterValueChangedCallback(e => { volume = e.newValue; ApplySound(); });
+            masterVolume = PlayerPrefs.GetFloat(VolumeKey, 100f);
+            // 전체 음량은 게임의 모든 소리에, 배경음악과 효과음 음량은 사운드 매니저가 내는 소리에 적용된다.
+            BindVolume("master", masterVolume, value => { masterVolume = value; ApplySound(); });
+            BindVolume("bgm", SoundManager_HTY.Instance.BgmVolume * 100f, value => SoundManager_HTY.Instance.BgmVolume = value / 100f);
+            BindVolume("sfx", SoundManager_HTY.Instance.SfxVolume * 100f, value => SoundManager_HTY.Instance.SfxVolume = value / 100f);
             soundButton.clicked += () => { soundOn = !soundOn; ApplySound(); };
             // Screen.fullScreen은 다음 프레임에 바뀌므로 표시는 Update에서 맞춘다.
             fullscreenButton.clicked += () => Screen.fullScreen = !Screen.fullScreen;
@@ -180,13 +182,25 @@ namespace HTY.Hud
             if (osFont != null) root.style.unityFontDefinition = FontDefinition.FromSDFFont(osFont);
         }
 
+        void BindVolume(string elementName, float current, Action<float> apply)
+        {
+            var slider = root.Q<Slider>(elementName + "-slider");
+            var label = root.Q<Label>(elementName + "-value");
+            slider.SetValueWithoutNotify(current);
+            label.text = Mathf.RoundToInt(current).ToString();
+            slider.RegisterValueChangedCallback(e =>
+            {
+                label.text = Mathf.RoundToInt(e.newValue).ToString();
+                apply(e.newValue);
+            });
+        }
+
         void ApplySound()
         {
-            AudioListener.volume = soundOn ? volume / 100f : 0f;
+            AudioListener.volume = soundOn ? masterVolume / 100f : 0f;
             soundButton.text = soundOn ? "켬" : "끔";
-            volumeLabel.text = Mathf.RoundToInt(volume).ToString();
             PlayerPrefs.SetInt(SoundKey, soundOn ? 1 : 0);
-            PlayerPrefs.SetFloat(VolumeKey, volume);
+            PlayerPrefs.SetFloat(VolumeKey, masterVolume);
         }
 
         void RefreshStatus()

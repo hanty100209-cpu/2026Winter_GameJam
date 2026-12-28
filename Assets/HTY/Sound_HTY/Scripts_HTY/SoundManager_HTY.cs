@@ -56,6 +56,8 @@ namespace HTY.Sound
                         : new GameObject(PrefabName).AddComponent<SoundManager_HTY>();
                     instance.name = PrefabName;
                 }
+                // 씬에 놓은 매니저는 Awake보다 먼저 불릴 수 있다.
+                instance.Initialize();
                 return instance;
             }
         }
@@ -127,6 +129,12 @@ namespace HTY.Sound
                 return;
             }
             instance = this;
+            Initialize();
+        }
+
+        void Initialize()
+        {
+            if (bgmSource != null) return;
             transform.SetParent(null);
             DontDestroyOnLoad(gameObject);
 

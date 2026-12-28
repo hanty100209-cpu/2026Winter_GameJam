@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 38e5b10ed0ca1e14d94398e0945e0b36, type: 3}
+  m_Name: Food_06_Cheese
+  m_EditorClassIdentifier: Assembly-CSharp::JCY.FoodSO_JCY
+  foodName: "\uCE58\uC988"
+  icon: {fileID: 0}
+  zone: 0
+  stars: 4
+  description: "\uC774\uBBF8 \uACF0\uD321\uC774\uC640 \uCE5C\uD55C \uC74C\uC2DD. \uAD6C\uBA4D\uB9C8\uB2E4 \uD3EC\uC790\uAC00 \uAC00\uB4DD \uCC28 \uBA40\uB9AC \uB0A0\uC544\uAC04\uB2E4."
+  nutrition: 480
+  moisture: 350
+  infection: 15
+  maxAnalysis: 10
+  infectionSpeedPerAnalysis: 10

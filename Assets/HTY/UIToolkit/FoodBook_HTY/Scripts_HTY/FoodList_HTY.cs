@@ -48,6 +48,7 @@ namespace HTY.Hud
         [Header("음식")]
         public List<Food_HTY> foods = new List<Food_HTY>();
 
-        public Food_HTY Find(string id) => foods.Find(f => f.id == id);
+        /// <summary>id로 음식을 찾는다. 대소문자는 구분하지 않는다. 없으면 null.</summary>
+        public Food_HTY Find(string id) => foods.Find(f => string.Equals(f.id, id, StringComparison.OrdinalIgnoreCase));
     }
 }

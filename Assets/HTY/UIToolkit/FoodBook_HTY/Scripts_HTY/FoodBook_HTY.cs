@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -23,7 +24,7 @@ namespace HTY.Hud
         [SerializeField] Texture2D unknownImage;
 
         // 음식 id → 해석도(감염시킨 횟수). 들어 있으면 한 번 이상 감염시킨 음식이다.
-        readonly Dictionary<string, int> analysis = new Dictionary<string, int>();
+        readonly Dictionary<string, int> analysis = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         int page;
         VisualElement root, backdrop, alertDot, image, nutritionShapes, moistureShapes, infectionFill, analysisFill;
         Label nameLabel, gradeLabel, nutritionLabel, moistureLabel, infectionLabel, lossLabel, analysisLabel, speedLabel, descriptionLabel, progressLabel, pageLabel;
@@ -51,17 +52,17 @@ namespace HTY.Hud
         /// <summary>음식을 한 번 감염시킨 것으로 기록하고 해석도를 1 올린다. 처음 감염시킨 음식이면 true.</summary>
         public bool Infect(string id)
         {
-            int index = foodList.foods.FindIndex(f => f.id == id);
-            if (index < 0)
+            Food_HTY food = foodList.Find(id);
+            if (food == null)
             {
                 Debug.LogWarning($"음식 목록에 '{id}'가 없습니다.", this);
                 return false;
             }
 
             bool isNew = !IsInfected(id);
-            int next = Mathf.Min(GetAnalysis(id) + 1, foodList.foods[index].maxAnalysis);
+            int next = Mathf.Min(GetAnalysis(id) + 1, food.maxAnalysis);
             if (!isNew && next == GetAnalysis(id)) return false;
-            analysis[id] = next;
+            analysis[food.id] = next;
             Save();
 
             if (IsOpen)
@@ -71,10 +72,20 @@ namespace HTY.Hud
             else if (isNew)
             {
                 // 다음에 책을 열면 새로 알게 된 음식이 바로 보이게 한다.
-                page = index;
+                page = foodList.foods.IndexOf(food);
                 alertDot?.RemoveFromClassList(HiddenClass);
             }
             return isNew;
+        }
+
+        /// <summary>얻는 양을 게임의 실제 값으로 바꾼다. 원본 목록 파일은 바뀌지 않는다.</summary>
+        public void SetGains(string id, int nutrition, int moisture)
+        {
+            Food_HTY food = foodList.Find(id);
+            if (food == null) return;
+            food.nutrition = nutrition;
+            food.moisture = moisture;
+            if (root != null) Refresh();
         }
 
         public void Open()
@@ -106,6 +117,11 @@ namespace HTY.Hud
             alertDot.AddToClassList(HiddenClass);
             Refresh();
         }
+
+        // 플레이 중에 바꾼 값이 원본 파일에 저장되지 않게 복사본을 쓴다.
+        void Awake() => foodList = Instantiate(foodList);
+
+        void OnDestroy() => Destroy(foodList);
 
         void OnEnable()
         {
