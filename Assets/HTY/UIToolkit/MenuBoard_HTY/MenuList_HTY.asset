@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a4cad8f976185e44fa5edd2f6acb0c90, type: 3}
+  m_Name: MenuList_HTY
+  m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.MenuList_HTY
+  dishes:
+  - {fileID: 11400000, guid: f395a3d24a76ff848abc67e1ec4f5755, type: 2}
+  - {fileID: 11400000, guid: 09877f5868602794890fae45865027c4, type: 2}
+  - {fileID: 11400000, guid: 6bbe568d19a0ba7418406eb0b4d0e856, type: 2}

@@ -19,108 +19,16 @@ MonoBehaviour:
     normalFrom: 15
     highFrom: 30
   foods:
-  - id: bread
-    displayName: "\uC2DD\uBE75"
-    image: {fileID: 2800000, guid: 96bd2d80cb2806d4cbe5d800cbac3d66, type: 3}
-    description: "\uAD6C\uBA4D\uC774 \uB9CE\uC544 \uADE0\uC0AC\uAC00 \uC27D\uAC8C
-      \uD37C\uC9C4\uB2E4. \uBB3C\uAE30\uAC00 \uC801\uC5B4 \uC5BB\uB294 \uC218\uBD84\uB3C4
-      \uC801\uB2E4."
-    grade: 1
-    nutrition: 16
-    moisture: 4
-    infection: 1
-    maxAnalysis: 10
-    speedPerAnalysis: 10
-  - id: apple
-    displayName: "\uC0AC\uACFC"
-    image: {fileID: 2800000, guid: 96e0afa2136efbe42afc526b73cc2d8a, type: 3}
-    description: "\uAECD\uC9C8\uC740 \uB2E8\uB2E8\uD558\uC9C0\uB9CC \uC0C1\uCC98
-      \uD558\uB098\uBA74 \uCDA9\uBD84\uD558\uB2E4. \uC18D\uC740 \uB2EC\uACE0 \uCD09\uCD09\uD558\uB2E4."
-    grade: 1
-    nutrition: 9
-    moisture: 12
-    infection: 2
-    maxAnalysis: 10
-    speedPerAnalysis: 10
-  - id: tomato
-    displayName: "\uD1A0\uB9C8\uD1A0"
-    image: {fileID: 2800000, guid: 0201c65e14796ec489bb0cff3daef814, type: 3}
-    description: "\uC587\uC740 \uAECD\uC9C8 \uC548\uC5D0 \uBB3C\uC774 \uAC00\uB4DD\uD558\uB2E4.
-      \uD55C \uBC88 \uD130\uC9C0\uBA74 \uC8FC\uBCC0\uAE4C\uC9C0 \uC816\uB294\uB2E4."
-    grade: 2
-    nutrition: 15
-    moisture: 30
-    infection: 3
-    maxAnalysis: 10
-    speedPerAnalysis: 10
-  - id: cabbage
-    displayName: "\uC591\uBC30\uCD94"
-    image: {fileID: 2800000, guid: bb4d9f0d41ba9cc49876e322309a8959, type: 3}
-    description: "\uACB9\uACB9\uC774 \uC313\uC778 \uC78E \uC0AC\uC774\uB85C \uCC9C\uCC9C\uD788
-      \uC2A4\uBA70\uB4E0\uB2E4. \uC548\uCABD \uC78E\uC77C\uC218\uB85D \uBB3C\uAE30\uAC00
-      \uB9CE\uB2E4."
-    grade: 2
-    nutrition: 7
-    moisture: 18
-    infection: 4
-    maxAnalysis: 10
-    speedPerAnalysis: 10
-  - id: tangerine
-    displayName: "\uADE4"
-    image: {fileID: 2800000, guid: c19c16680d1cc9d4ebe349925b2c7f65, type: 3}
-    description: "\uD478\uB978 \uACF0\uD321\uC774\uAC00 \uAC00\uC7A5 \uC88B\uC544\uD558\uB294
-      \uACFC\uC77C. \uD55C \uC54C\uC774 \uBB3C\uB4E4\uBA74 \uC606 \uC54C\uB3C4 \uAE08\uC138
-      \uBB3C\uB4E0\uB2E4."
-    grade: 2
-    nutrition: 8
-    moisture: 20
-    infection: 5
-    maxAnalysis: 10
-    speedPerAnalysis: 10
-  - id: pear
-    displayName: "\uBC30"
-    image: {fileID: 2800000, guid: f44ad73c0fa59fa40b42d756442ac4e3, type: 3}
-    description: "\uD55C \uC785 \uD06C\uAE30\uC758 \uBB3C\uC8FC\uBA38\uB2C8. \uBB34\uB978
-      \uACF3\uBD80\uD130 \uBE60\uB974\uAC8C \uBB34\uB108\uC9C4\uB2E4."
-    grade: 3
-    nutrition: 11
-    moisture: 26
-    infection: 8
-    maxAnalysis: 10
-    speedPerAnalysis: 10
-  - id: milk
-    displayName: "\uC6B0\uC720"
-    image: {fileID: 2800000, guid: b19ed506c7b30c749b232f0a69729c6f, type: 3}
-    description: "\uBCD1 \uC548\uC5D0\uC11C \uC870\uC6A9\uD788 \uC0C1\uD574 \uAC04\uB2E4.
-      \uB69C\uAED1\uC774 \uC5F4\uB9AC\uBA74 \uB0C4\uC0C8\uAC00 \uB9C8\uC744\uAE4C\uC9C0
-      \uBC88\uC9C4\uB2E4."
-    grade: 3
-    nutrition: 24
-    moisture: 42
-    infection: 10
-    maxAnalysis: 10
-    speedPerAnalysis: 10
-  - id: cheese
-    displayName: "\uCE58\uC988"
-    image: {fileID: 2800000, guid: cc840cb957413ae49a8edac29b1ba74d, type: 3}
-    description: "\uC774\uBBF8 \uACF0\uD321\uC774\uC640 \uCE5C\uD55C \uC74C\uC2DD.
-      \uAD6C\uBA4D\uB9C8\uB2E4 \uD3EC\uC790\uAC00 \uAC00\uB4DD \uCC28 \uBA40\uB9AC
-      \uB0A0\uC544\uAC04\uB2E4."
-    grade: 4
-    nutrition: 40
-    moisture: 5
-    infection: 15
-    maxAnalysis: 10
-    speedPerAnalysis: 10
-  - id: watermelon
-    displayName: "\uC218\uBC15"
-    image: {fileID: 2800000, guid: cf075207e17be2d4381e40a050df9aa8, type: 3}
-    description: "\uC791\uC740 \uC138\uACC4\uC5D0\uC11C \uAC00\uC7A5 \uD070 \uBB3C\uC6C5\uB369\uC774.
-      \uD55C\uBC88 \uAC10\uC5FC\uB418\uBA74 \uC544\uBB34\uB3C4 \uB9C9\uC744 \uC218
-      \uC5C6\uB2E4."
-    grade: 5
-    nutrition: 30
-    moisture: 90
-    infection: 25
-    maxAnalysis: 10
-    speedPerAnalysis: 10
+  - {fileID: 11400000, guid: 7302fa5ee19be9f48a5b65bfef3bea9e, type: 2}
+  - {fileID: 11400000, guid: e33abec286e84fa4ba5ea049f1911d30, type: 2}
+  - {fileID: 11400000, guid: 68112ffe11599464d85410c8bb0817cd, type: 2}
+  - {fileID: 11400000, guid: 16f5fb748ac0c3d41a491d7336b67ac9, type: 2}
+  - {fileID: 11400000, guid: df513ead96fa68f40a579e2548bf9a03, type: 2}
+  - {fileID: 11400000, guid: 8f304a84950537a44a8f861a0e3906e8, type: 2}
+  - {fileID: 11400000, guid: ddcef8332c55bec488ce86409a9ec7e5, type: 2}
+  - {fileID: 11400000, guid: 9d473ef7bf44bc4418585208b588ecd5, type: 2}
+  - {fileID: 11400000, guid: 7e2f8cbedc2044d4ab51c67b2859b6ab, type: 2}
+  - {fileID: 11400000, guid: c4add88e53b95f94fb8b0b21c1dfa086, type: 2}
+  - {fileID: 11400000, guid: b5efe93225241e94e9e35eb47afd309b, type: 2}
+  - {fileID: 11400000, guid: 8ded0faac1704a745825c6136a3a520a, type: 2}
+  - {fileID: 11400000, guid: 73f6d65c558224649bf5eaf9984f0644, type: 2}
