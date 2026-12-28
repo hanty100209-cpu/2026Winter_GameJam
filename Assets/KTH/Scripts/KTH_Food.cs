@@ -35,6 +35,8 @@ public class KTH_Food : MonoBehaviour
     private int spotCount;
     private int sampleCount;
 
+    /// <summary>KTH_FoodRewards.csv의 음식ID.</summary>
+    public string FoodId => foodId;
     /// <summary>감염된 면적 비율 (0~1).</summary>
     public float InfectionRatio { get; private set; }
     /// <summary>균사가 닿은 횟수. 많을수록 감염이 빠르고 넓게 퍼진다.</summary>

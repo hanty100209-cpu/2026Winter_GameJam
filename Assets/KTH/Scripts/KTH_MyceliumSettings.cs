@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>균사의 성장, 곁가지, 마디, 벽 충돌 수치. 플레이 중에 바꾼 값도 바로 적용되고 저장된다.</summary>
+/// <summary>균사의 성장, 곁가지, 마디, 벽 충돌, 감염 속도 수치. 플레이 중에 바꾼 값도 바로 적용되고 저장된다.</summary>
 [CreateAssetMenu(fileName = "KTH_MyceliumSettings", menuName = "KTH/Mycelium Settings")]
 public class KTH_MyceliumSettings : ScriptableObject
 {
@@ -11,6 +11,7 @@ public class KTH_MyceliumSettings : ScriptableObject
     [Tooltip("구불거리는 정도")]
     [SerializeField, Range(0f, 1f)] private float wobble = 0.25f;
     [SerializeField, Min(1)] private int mainThickness = 2;
+    [Tooltip("균사가 시작되는 둥근 점의 지름 (픽셀)")]
     [SerializeField, Min(1)] private int nodePixelSize = 5;
 
     [Header("곁가지")]
@@ -41,6 +42,14 @@ public class KTH_MyceliumSettings : ScriptableObject
     [SerializeField, Range(0f, 1f)] private float bounceLengthScale = 0.5f;
     [SerializeField, Min(0.01f)] private float wallGap = 0.05f;
 
+    [Header("감염 속도")]
+    [Tooltip("닿은 뒤 정해진 범위까지 퍼지는 속도 (유닛/초)")]
+    [SerializeField, Min(0.01f)] private float infectionSpreadSpeed = 0.5f;
+    [Tooltip("정해진 범위까지 퍼진 뒤에도 계속 번지는 느린 속도 (유닛/초). 0이면 거기서 멈춘다")]
+    [SerializeField, Min(0f)] private float infectionCreepSpeed = 0.05f;
+    [Tooltip("균사가 한 번 더 닿을 때마다 빨라지는 비율. 0.3이면 +30%. 느리게 번지는 속도에도 적용된다")]
+    [SerializeField, Min(0f)] private float infectionSpeedPerContact = 0.3f;
+
     public float GrowSpeed => growSpeed;
     public Vector2 StepLength => stepLength;
     public float Wobble => wobble;
@@ -58,6 +67,9 @@ public class KTH_MyceliumSettings : ScriptableObject
     public float SproutLength => sproutLength;
     public float BounceLengthScale => bounceLengthScale;
     public float WallGap => wallGap;
+    public float InfectionSpreadSpeed => infectionSpreadSpeed;
+    public float InfectionCreepSpeed => infectionCreepSpeed;
+    public float InfectionSpeedPerContact => infectionSpeedPerContact;
 
     private void OnValidate()
     {

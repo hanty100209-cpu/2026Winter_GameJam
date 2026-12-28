@@ -39,7 +39,6 @@ namespace JCY
         [SerializeField] private Vector2 stepLength = new Vector2(0.11f, 0.19f);
         [SerializeField, Range(0f, 1f)] private float wobble = 0.25f;
         [SerializeField, Range(0f, 1f)] private float twigChance = 0.17f;
-        [SerializeField, Min(1)] private int nodePixelSize = 5;
         [Tooltip("벽으로 취급할 레이어. KTH_MyceliumSettings의 Wall Layers와 맞춘다.")]
         [SerializeField] private LayerMask wallLayers = 1 << 6;
 
@@ -82,11 +81,10 @@ namespace JCY
             }
         }
 
-        /// <summary>잡아당길 수 있는 마디를 만든다. 여기서는 포자가 나오지 않는다.</summary>
+        /// <summary>잡아당길 수 있는 마디를 만든다. 다른 마디처럼 따로 그리지 않고, 여기서는 포자가 나오지 않는다.</summary>
         public void AddNode(Vector2 position)
         {
             nodePositions.Add(position);
-            canvas.DrawNode(position, nodePixelSize);
 
             // 네트워크가 마디를 찾을 때 쓰는 목록에 함께 넣어야 잡아당길 수 있다.
             if (network.Nodes is List<KTH_MyceliumNode> nodes) nodes.Add(new KTH_MyceliumNode(position, 0f));

@@ -1,0 +1,121 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &6161078933901378224
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8718785391035313124}
+  - component: {fileID: 2932447907562287729}
+  - component: {fileID: 5630613700347981375}
+  - component: {fileID: 8844368978483706234}
+  - component: {fileID: 4214960653305527300}
+  m_Layer: 0
+  m_Name: GameHud_HTY
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8718785391035313124
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6161078933901378224}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2932447907562287729
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6161078933901378224}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: 2d5bee6358e178a489a7e899b3a17708, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: aff0ba995b32da44c8313cde3e098cf4, type: 3}
+  m_SortingOrder: 0
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+--- !u!114 &5630613700347981375
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6161078933901378224}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4db6d276a2b091740b30fb6168d42bf0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.GameHud_HTY
+  font: {fileID: 0}
+  nutrition: 670
+  survivors: 12
+  moisture: 881
+  mutatedFood: 19
+  nodeAlert: 1
+  objectives:
+  - title: "\uCCAB \uBFCC\uB9AC \uBED7\uAE30"
+    hint: "\uB545\uC18D\uC73C\uB85C \uBFCC\uB9AC\uB97C \uBED7\uC73C\uC138\uC694"
+    achieved: 1
+  - title: "\uC218\uBD84 100 \uBAA8\uC73C\uAE30"
+    hint: "\uBB3C\uC6C5\uB369\uC774\uAE4C\uC9C0 \uBFCC\uB9AC\uB97C \uBED7\uC73C\uC138\uC694"
+    achieved: 1
+  - title: "\uC99D\uAC15 \uD558\uB098 \uC5F4\uAE30"
+    hint: "\uC624\uB978\uCABD \uC704 \uB9C8\uB514 \uBC84\uD2BC\uC744 \uB204\uB974\uC138\uC694"
+    achieved: 0
+  - title: "\uBCC0\uC774\uB41C \uC74C\uC2DD 20\uAC1C \uBAA8\uC73C\uAE30"
+    hint: "\uBCC0\uC774\uB41C \uC74C\uC2DD\uC744 \uB354 \uCC3E\uC73C\uC138\uC694"
+    achieved: 0
+  onNodeButton:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &8844368978483706234
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6161078933901378224}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 025c4550da3ea054aa234e3e9a46546b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.FoodBook_HTY
+  foodList: {fileID: 11400000, guid: 57bb15620d04ea74d94484f09d4d21ea, type: 2}
+  unknownImage: {fileID: 2800000, guid: d2503b635c218d44bae8ac7b619759c0, type: 3}
+--- !u!114 &4214960653305527300
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6161078933901378224}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e56b298253936334d99085caae339f5d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.MenuBoard_HTY
+  menuList: {fileID: 11400000, guid: f9b8bc1db93a75f4caea0772e934fe0f, type: 2}

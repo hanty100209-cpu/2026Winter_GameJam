@@ -1,0 +1,42 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="MenuBoard_HTY.uss" />
+
+    <!-- 어두운 바깥쪽을 누르면 메뉴판이 닫힌다. 여는 버튼은 GameHud_HTY.uxml에 있다 -->
+    <ui:VisualElement name="menu-backdrop" class="menu-backdrop hidden">
+        <ui:VisualElement name="menu-card" class="menu-card">
+            <ui:VisualElement class="menu-sheet">
+                <!-- 금색 테두리는 MenuBoard_HTY.cs가 그린다 -->
+                <ui:VisualElement name="menu-frame" class="menu-frame" picking-mode="Ignore" />
+
+                <ui:Label name="menu-name" class="menu-name" />
+                <ui:VisualElement class="divider">
+                    <ui:VisualElement class="divider__line" />
+                    <ui:VisualElement class="divider__gem" />
+                    <ui:VisualElement class="divider__line" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="menu-plate">
+                    <ui:VisualElement class="menu-plate__rim">
+                        <ui:VisualElement name="menu-image" class="menu-plate__image" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label name="menu-description" class="menu-description" />
+
+                <ui:VisualElement class="divider divider--wide">
+                    <ui:VisualElement class="divider__line" />
+                    <ui:Label text="재료" class="divider__text" />
+                    <ui:VisualElement class="divider__line" />
+                </ui:VisualElement>
+                <!-- 재료 칸은 MenuBoard_HTY.cs가 채운다 -->
+                <ui:VisualElement name="menu-ingredients" class="ingredients" />
+                <ui:Label name="menu-page" class="menu-page" />
+            </ui:VisualElement>
+            <!-- 바느질 선과 금색 모서리 장식은 MenuBoard_HTY.cs가 그린다 -->
+            <ui:VisualElement name="menu-corners" class="menu-corners" picking-mode="Ignore" />
+
+            <ui:Button name="menu-prev" text="◀" class="menu-side menu-side--prev" focusable="false" />
+            <ui:Button name="menu-next" text="▶" class="menu-side menu-side--next" focusable="false" />
+            <ui:Button name="menu-close" text="닫기" class="menu-side menu-side--close" focusable="false" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

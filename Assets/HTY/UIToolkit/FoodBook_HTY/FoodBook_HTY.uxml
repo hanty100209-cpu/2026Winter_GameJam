@@ -1,0 +1,88 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="FoodBook_HTY.uss" />
+
+    <!-- 오른쪽 아래, 설정 버튼 왼쪽 -->
+    <ui:Button name="book-button" class="round-button book-button" focusable="false">
+        <ui:VisualElement class="round-button__ring" picking-mode="Ignore" />
+        <ui:VisualElement class="book-button__icon" picking-mode="Ignore" />
+        <ui:VisualElement name="book-alert" class="alert-dot hidden" picking-mode="Ignore" />
+    </ui:Button>
+
+    <!-- 어두운 바깥쪽을 누르면 책이 닫힌다 -->
+    <ui:VisualElement name="book-backdrop" class="book-backdrop hidden">
+        <ui:VisualElement name="book" class="book">
+            <!-- 왼쪽 면: 이미지 -->
+            <ui:VisualElement class="page page--left">
+                <ui:Label text="음식 레시피 북" class="page__header" />
+                <ui:VisualElement class="photo">
+                    <ui:VisualElement name="food-image" class="photo__image" />
+                </ui:VisualElement>
+                <ui:Label name="food-name" class="food-name" />
+                <ui:Label name="food-grade" class="food-grade" />
+                <ui:VisualElement class="page__footer">
+                    <ui:Button name="book-prev" text="◀ 이전" class="book-link" focusable="false" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- 오른쪽 면: 영양, 수분, 감염도, 해석도, 설명 -->
+            <ui:VisualElement class="page page--right">
+                <ui:VisualElement class="page__top">
+                    <ui:Label name="book-progress" class="page__header" />
+                    <ui:Button name="book-close" text="닫기" class="book-link" focusable="false" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="gains">
+                    <ui:VisualElement class="gain">
+                        <ui:Label text="얻는 영양" class="fact__label" />
+                        <ui:VisualElement class="level">
+                            <ui:VisualElement name="nutrition-shapes" class="shapes">
+                                <ui:VisualElement class="shape shape--nutrition" />
+                                <ui:VisualElement class="shape shape--nutrition" />
+                                <ui:VisualElement class="shape shape--nutrition" />
+                            </ui:VisualElement>
+                            <ui:Label name="food-nutrition" class="level__text fact__value--nutrition" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="gain gain--next">
+                        <ui:Label text="얻는 수분" class="fact__label" />
+                        <ui:VisualElement class="level">
+                            <ui:VisualElement name="moisture-shapes" class="shapes">
+                                <ui:VisualElement class="shape shape--moisture" />
+                                <ui:VisualElement class="shape shape--moisture" />
+                                <ui:VisualElement class="shape shape--moisture" />
+                            </ui:VisualElement>
+                            <ui:Label name="food-moisture" class="level__text fact__value--moisture" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="fact">
+                    <ui:Label text="감염도" class="fact__label" />
+                    <ui:Label name="food-infection" class="fact__value fact__value--infection" />
+                </ui:VisualElement>
+                <ui:VisualElement class="bar">
+                    <ui:VisualElement name="infection-fill" class="bar__fill bar__fill--infection" />
+                </ui:VisualElement>
+                <ui:Label name="food-loss" class="note" />
+
+                <ui:VisualElement class="fact">
+                    <ui:Label text="해석도" class="fact__label" />
+                    <ui:Label name="food-analysis" class="fact__value fact__value--analysis" />
+                </ui:VisualElement>
+                <ui:VisualElement class="bar">
+                    <ui:VisualElement name="analysis-fill" class="bar__fill bar__fill--analysis" />
+                </ui:VisualElement>
+                <ui:Label name="food-speed" class="note" />
+
+                <ui:Label text="설명" class="fact__label fact__label--description" />
+                <ui:Label name="food-description" class="description" />
+
+                <ui:VisualElement class="page__footer">
+                    <ui:Label name="book-page" class="page-number" />
+                    <ui:Button name="book-next" text="다음 ▶" class="book-link" focusable="false" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement class="spine" picking-mode="Ignore" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

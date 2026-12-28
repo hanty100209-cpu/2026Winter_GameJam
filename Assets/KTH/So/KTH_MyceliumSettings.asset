@@ -31,3 +31,6 @@ MonoBehaviour:
   wallExcludeAngle: 12
   bounceLengthScale: 0.5
   wallGap: 0.05
+  infectionSpreadSpeed: 0.5
+  infectionCreepSpeed: 0.05
+  infectionSpeedPerContact: 0.3
