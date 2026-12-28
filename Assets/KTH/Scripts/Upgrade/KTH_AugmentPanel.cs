@@ -1,9 +1,14 @@
 using System.Collections.Generic;
+using System.Text;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>증강 창. 트리 데이터로 노드를 배치하고, 선택과 진화를 처리한다.</summary>
+/// <summary>
+/// 증강 창. 트리 데이터로 노드를 배치하고, 선택과 진화를 처리한다.
+/// 노드를 한 번 누르면 설명창이 뜨고, 한 번 더 누르면 영양을 내고 연다.
+/// 아직 열 수 없는 노드는 숨겨 두었다가, 앞 노드를 열면 그 노드에서 선이 자라나며 나타난다.
+/// </summary>
 public class KTH_AugmentPanel : MonoBehaviour
 {
     [SerializeField] private KTH_AugmentTree tree;
@@ -17,14 +22,9 @@ public class KTH_AugmentPanel : MonoBehaviour
     [Tooltip("꺼 둔 견본. 노드마다 복제한다")]
     [SerializeField] private KTH_AugmentNodeView nodeTemplate;
 
-    [Header("노드 정보")]
-    [SerializeField] private Text nameText;
-    [SerializeField] private Text descriptionText;
-    [Tooltip("영양 아이콘과 가격 글자 묶음. 낼 값이 없으면 끈다")]
-    [SerializeField] private GameObject priceGroup;
-    [SerializeField] private Text priceText;
-    [SerializeField] private Button evolveButton;
-    [SerializeField] private Text evolveButtonText;
+    [Header("노드 정보와 해금 연출")]
+    [SerializeField] private KTH_AugmentTooltip tooltip;
+    [SerializeField] private KTH_AugmentUnlockEffect unlockEffect;
 
     [Header("모습")]
     [Tooltip("도트 하나의 크기. 클수록 도트가 굵어진다")]
@@ -49,11 +49,24 @@ public class KTH_AugmentPanel : MonoBehaviour
     [Tooltip("닫을 때 등장을 거꾸로 되감는 데 걸리는 전체 시간(초)"), Range(0.05f, 2f)]
     [SerializeField] private float closeDuration = 0.5f;
 
+    /// <summary>부모와 자식을 잇는 선 하나.</summary>
+    private struct Link
+    {
+        public KTH_AugmentNode parent;
+        public KTH_AugmentNode node;
+        public float startTime;  // 선이 자라기 시작하는 시각
+    }
+
     private const float FitPadding = 65f;
 
     private readonly List<KTH_AugmentNodeView> views = new List<KTH_AugmentNodeView>();
     private readonly Dictionary<string, int> levels = new Dictionary<string, int>();
     private readonly Dictionary<string, float> revealTimes = new Dictionary<string, float>(); // 노드가 나오는 시각
+    private readonly List<Link> links = new List<Link>();
+    private readonly List<KTH_AugmentLines.Line> lineBuffer = new List<KTH_AugmentLines.Line>(); // links와 순서가 같다
+    private readonly Dictionary<KTH_AugmentNode, float> sprouting = new Dictionary<KTH_AugmentNode, float>(); // 자라나는 중인 새 노드와 자라기 시작하는 때(0~1)
+    private float sproutWindow = 1f; // 새 노드 하나가 자라는 데 쓰는 구간 (0~1)
+    private float sproutAmount;
     private KTH_AugmentNode selected;
     private Sequence reveal;
     private float revealElapsed;
@@ -66,7 +79,8 @@ public class KTH_AugmentPanel : MonoBehaviour
         if (network == null) network = FindFirstObjectByType<KTH_MyceliumNetwork>();
         if (KTH_CurrencyManager.Instance == null)
             Debug.LogError("씬에 KTH_CurrencyManager가 없습니다. 메뉴 KTH > 매니저와 설정 연결하기를 실행하세요.", this);
-        evolveButton.onClick.AddListener(EvolveSelected);
+        tooltip.Clicked += EvolveSelected;
+        panZoom.BackgroundClicked += Deselect;
         Build();
     }
 
@@ -76,13 +90,15 @@ public class KTH_AugmentPanel : MonoBehaviour
         if (KTH_CurrencyManager.Instance != null) KTH_CurrencyManager.Instance.Changed += OnCurrencyChanged;
         isClosing = false;
         FitContent();
-        PlayReveal();
+        CreateReveal();
         Refresh();
     }
 
     private void OnDisable()
     {
         Time.timeScale = 1f;
+        selected = null;
+        unlockEffect.FinishNow();
         reveal?.Kill();
         if (KTH_CurrencyManager.Instance != null) KTH_CurrencyManager.Instance.Changed -= OnCurrencyChanged;
     }
@@ -111,6 +127,8 @@ public class KTH_AugmentPanel : MonoBehaviour
             return;
         }
         isClosing = true;
+        unlockEffect.FinishNow();
+        Deselect();
         reveal.timeScale = Mathf.Max(1f, reveal.Duration() / closeDuration);
         reveal.PlayBackwards();
     }
@@ -146,15 +164,174 @@ public class KTH_AugmentPanel : MonoBehaviour
         return node.parentIds.Count == 0 || node.parentIds.Exists(id => tree.Find(id) is KTH_AugmentNode parent && IsUnlocked(parent));
     }
 
-    /// <summary>영양을 내고 노드를 진화시키거나 한 단계 강화한다. 조건이 안 맞으면 false.</summary>
+    /// <summary>영양을 내고 해금 연출을 시작한다. 노드는 곰팡이가 터지는 순간 열린다. 조건이 안 맞으면 false.</summary>
     public bool TryEvolve(KTH_AugmentNode node)
     {
         KTH_CurrencyManager currency = KTH_CurrencyManager.Instance;
-        if (!IsAvailable(node) || currency == null || !currency.TrySpend(KTH_Currency.Nutrition, node.GetPrice(GetLevel(node)))) return false;
-        LevelUp(node);
-        Refresh();
+        if (unlockEffect.IsGathering || !IsAvailable(node) || currency == null) return false;
+        if (!currency.TrySpend(KTH_Currency.Nutrition, node.GetPrice(GetLevel(node)))) return false;
+
+        tooltip.Hide();
+        KTH_AugmentNodeView view = FindView(node);
+        unlockEffect.Play((RectTransform)view.transform, node.IsUpgrade, IsUnlocked(node), CreateRoute(node), pixelSize, new KTH_AugmentUnlockEffect.Callbacks
+        {
+            burst = () => Unlock(node),
+            spread = SpreadLines,
+            arrive = () => FinishUnlock(node),
+            focus = (zoom, amount) => panZoom.SetFocus(node.position, zoom, amount),
+            recoil = amount => PushNodes(node, amount)
+        });
         return true;
     }
+
+    /// <summary>
+    /// 곰팡이가 기어올 길. 시작 노드에서 열린 노드들을 지나 node까지, 이어진 선을 따라간다. 노드에 가려지는 부분은 뺀다.
+    /// 이미 연 노드를 강화할 때는 비어 있다.
+    /// </summary>
+    private List<Vector2> CreateRoute(KTH_AugmentNode node)
+    {
+        var route = new List<Vector2>();
+        if (IsUnlocked(node)) return route;
+        var visited = new HashSet<KTH_AugmentNode>();
+        for (KTH_AugmentNode current = node; !current.unlockedAtStart && visited.Add(current);)
+        {
+            // 부모 쪽을 먼저 보고, 없으면 이어진 다른 열린 노드에서 온다.
+            int index = links.FindIndex(link => link.node == current && IsUnlocked(link.parent) && !visited.Contains(link.parent));
+            if (index < 0) index = links.FindIndex(link => link.parent == current && IsUnlocked(link.node) && !visited.Contains(link.node));
+            if (index < 0) break;
+            bool isFromParent = links[index].node == current;
+            KTH_AugmentNode source = isFromParent ? links[index].parent : links[index].node;
+            KTH_AugmentLines.Line line = lineBuffer[index];
+            int steps = Mathf.CeilToInt((line.to - line.from).magnitude / pixelSize);
+            for (int i = 0; i <= steps; i++) // 도착하는 쪽부터 거꾸로 담는다
+            {
+                float t = (float)i / steps;
+                Vector2 point = lines.GetPoint(line, index, isFromParent ? 1f - t : t);
+                if (IsOutside(point, current) && IsOutside(point, source)) route.Add(point);
+            }
+            current = source;
+        }
+        route.Reverse();
+        return route;
+    }
+
+    private static bool IsOutside(Vector2 point, KTH_AugmentNode node) => Vector2.Distance(point, node.position) > node.size * 0.5f;
+
+    /// <summary>노드를 열고, 이어진 선으로 색이 번지면서 다음 노드들이 자라나기 시작하게 한다.</summary>
+    private void Unlock(KTH_AugmentNode node)
+    {
+        List<KTH_AugmentNode> hidden = tree.nodes.FindAll(other => !IsVisible(other));
+        LevelUp(node);
+        StartSprouting(hidden.FindAll(IsVisible));
+
+        for (int i = 0; i < links.Count; i++)
+        {
+            KTH_AugmentLines.Line line = lineBuffer[i];
+            if (sprouting.ContainsKey(links[i].node) || sprouting.ContainsKey(links[i].parent))
+            {
+                // 이미 있던 노드 쪽에서 자란다.
+                line.growFromEnd = !sprouting.ContainsKey(links[i].node);
+            }
+            else if (links[i].node == node || links[i].parent == node)
+            {
+                line.oldColor = line.color;
+                line.spread = 0f;
+                line.spreadFromEnd = links[i].node == node;
+            }
+            lineBuffer[i] = line;
+        }
+        Refresh();
+    }
+
+    /// <summary>새로 드러날 노드들을 가까운 것부터 차례로 자라게 준비한다.</summary>
+    private void StartSprouting(List<KTH_AugmentNode> nodes)
+    {
+        sproutAmount = 0f;
+        if (nodes.Count == 0) return;
+
+        // 빈 노드가 같이 열리면 그 뒤의 노드까지 한꺼번에 드러나므로, 몇 다리 건너인지에 따라 나눈다.
+        var depths = new Dictionary<KTH_AugmentNode, int>();
+        int GetDepth(KTH_AugmentNode node)
+        {
+            if (depths.TryGetValue(node, out int known)) return known;
+            depths[node] = 0; // 서로 부모인 노드가 있어도 맴돌지 않게
+            bool isNext = node.parentIds.Exists(id => tree.Find(id) is KTH_AugmentNode parent && IsUnlocked(parent) && !nodes.Contains(parent));
+            if (isNext) return 0;
+            int depth = 0;
+            foreach (string id in node.parentIds)
+            {
+                if (tree.Find(id) is KTH_AugmentNode parent && nodes.Contains(parent)) depth = Mathf.Max(depth, GetDepth(parent) + 1);
+            }
+            return depths[node] = depth;
+        }
+
+        int last = 0;
+        foreach (KTH_AugmentNode node in nodes) last = Mathf.Max(last, GetDepth(node));
+        sproutWindow = nodes.Count == 1 ? 1f : 0.8f / (last + 1);
+        Vector2 min = Vector2.positiveInfinity, max = Vector2.negativeInfinity;
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            float stagger = nodes.Count == 1 ? 0f : 0.2f * i / (nodes.Count - 1);
+            sprouting[nodes[i]] = depths[nodes[i]] * sproutWindow + stagger;
+            AddBounds(nodes[i], ref min, ref max);
+            KTH_AugmentNodeView view = FindView(nodes[i]);
+            view.gameObject.SetActive(true);
+            view.transform.localScale = Vector3.zero;
+        }
+        panZoom.Include(min, max);
+    }
+
+    private void SpreadLines(float amount)
+    {
+        sproutAmount = amount;
+        for (int i = 0; i < lineBuffer.Count; i++)
+        {
+            KTH_AugmentLines.Line line = lineBuffer[i];
+            line.spread = Mathf.Max(line.spread, amount);
+            lineBuffer[i] = line;
+        }
+        foreach (KTH_AugmentNode node in sprouting.Keys)
+        {
+            // 선이 닿으면 툭 튀어나온다.
+            float pop = Mathf.InverseLerp(0.55f, 1f, GetSprout(node));
+            FindView(node).transform.localScale = Vector3.one * DOVirtual.EasedValue(0f, 1f, pop, Ease.OutBack, 2.2f);
+        }
+        GrowLines();
+    }
+
+    /// <summary>새 노드가 자란 정도 (0~1).</summary>
+    private float GetSprout(KTH_AugmentNode node) => Mathf.Clamp01((sproutAmount - sprouting[node]) / sproutWindow);
+
+    /// <summary>새 노드가 다 자라면 설명창을 다시 띄운다.</summary>
+    private void FinishUnlock(KTH_AugmentNode unlocked)
+    {
+        bool hasNew = sprouting.Count > 0;
+        sprouting.Clear();
+        if (hasNew && isActiveAndEnabled)
+        {
+            // 닫을 때 새 노드도 같이 되감기도록 다시 만든다.
+            CreateReveal();
+            reveal.Complete(true);
+        }
+        Refresh();
+        if (selected == unlocked && !isClosing && isActiveAndEnabled) ShowTooltip();
+    }
+
+    /// <summary>터지는 힘에 둘레의 노드들이 밀려났다가 돌아온다. 0이면 제자리이다.</summary>
+    private void PushNodes(KTH_AugmentNode source, float amount)
+    {
+        foreach (KTH_AugmentNodeView view in views)
+        {
+            if (view.Node == source) continue;
+            Vector2 away = view.Node.position - source.position;
+            float weaken = 1f + away.magnitude / 300f;
+            ((RectTransform)view.transform).anchoredPosition = view.Home + away.normalized * (amount / weaken);
+        }
+    }
+
+    /// <summary>창에 보이는 노드인지. 열었거나 지금 열 수 있는 노드만 보인다.</summary>
+    private bool IsVisible(KTH_AugmentNode node) => IsUnlocked(node) || IsAvailable(node);
+    private KTH_AugmentNodeView FindView(KTH_AugmentNode node) => views.Find(view => view.Node == node);
 
     private void LevelUp(KTH_AugmentNode node)
     {
@@ -180,12 +357,34 @@ public class KTH_AugmentPanel : MonoBehaviour
             views.Add(view);
             if (node.unlockedAtStart && !node.IsEmpty) LevelUp(node);
         }
-        PlanReveal();
+        CreateLinks();
+        unlockEffect.transform.SetAsLastSibling(); // 노드 위에 그린다
+        PrepareGlyphs();
+        tooltip.gameObject.SetActive(false);
     }
 
-    /// <summary>시작 노드에서 연결을 따라 퍼지도록 노드마다 나오는 시각을 정한다.</summary>
+    /// <summary>
+    /// 창에 나올 글자를 폰트에 미리 만들어 둔다. 처음 보는 글자가 나올 때마다 폰트를 다시 만들면
+    /// 화면의 글자가 전부 다시 그려져서, 창을 열거나 노드를 고를 때 끊긴다.
+    /// </summary>
+    private void PrepareGlyphs()
+    {
+        var names = new StringBuilder("Lv./0123456789");
+        var descriptions = new StringBuilder();
+        foreach (KTH_AugmentNode node in tree.nodes)
+        {
+            names.Append(node.displayName);
+            descriptions.Append(node.description);
+        }
+        tooltip.PrepareGlyphs(names.ToString(), descriptions.ToString());
+        if (views.Count > 0) KTH_AugmentTooltip.Prepare(views[0].NameText, names.ToString());
+    }
+
+    /// <summary>시작 노드에서 연결을 따라 퍼지도록 보이는 노드마다 나오는 시각을 정한다.</summary>
     private void PlanReveal()
     {
+        revealTimes.Clear();
+        List<KTH_AugmentNode> nodes = tree.nodes.FindAll(IsVisible);
         var queue = new Queue<KTH_AugmentNode>();
         float last = -revealInterval;
 
@@ -203,29 +402,41 @@ public class KTH_AugmentPanel : MonoBehaviour
             {
                 KTH_AugmentNode current = queue.Dequeue();
                 float earliest = revealTimes[current.id] + lineDuration; // 선이 다 자란 뒤에 나온다
-                foreach (KTH_AugmentNode node in tree.nodes)
+                foreach (KTH_AugmentNode node in nodes)
                 {
                     if (node.parentIds.Contains(current.id) || current.parentIds.Contains(node.id)) Add(node, earliest);
                 }
             }
         }
 
-        foreach (KTH_AugmentNode node in tree.nodes)
+        foreach (KTH_AugmentNode node in nodes)
         {
             if (node.unlockedAtStart) Add(node, 0f);
         }
         Spread();
         // 시작 노드와 이어지지 않은 노드들
-        foreach (KTH_AugmentNode node in tree.nodes)
+        foreach (KTH_AugmentNode node in nodes)
         {
             Add(node, 0f);
             Spread();
         }
+
+        for (int i = 0; i < links.Count; i++)
+        {
+            Link link = links[i];
+            if (!revealTimes.TryGetValue(link.parent.id, out float parentTime) || !revealTimes.TryGetValue(link.node.id, out float nodeTime)) continue;
+            link.startTime = Mathf.Max(Mathf.Min(parentTime, nodeTime), Mathf.Max(parentTime, nodeTime) - lineDuration);
+            links[i] = link;
+            KTH_AugmentLines.Line line = lineBuffer[i];
+            line.growFromEnd = nodeTime < parentTime; // 먼저 나온 노드에서 자란다
+            lineBuffer[i] = line;
+        }
     }
 
     /// <summary>노드를 하나씩 튀어나오게 하고, 그 사이의 선을 자라게 한다.</summary>
-    private void PlayReveal()
+    private void CreateReveal()
     {
+        PlanReveal();
         reveal?.Kill();
         revealElapsed = 0f;
         canvasGroup.alpha = 0f;
@@ -234,18 +445,21 @@ public class KTH_AugmentPanel : MonoBehaviour
         reveal.Insert(0f, canvasGroup.DOFade(1f, fadeDuration));
         foreach (KTH_AugmentNodeView view in views)
         {
+            bool isVisible = revealTimes.ContainsKey(view.Node.id);
+            view.gameObject.SetActive(isVisible);
+            if (!isVisible) continue;
             view.transform.localScale = Vector3.zero;
             reveal.Insert(revealTimes[view.Node.id], view.transform.DOScale(1f, popDuration).SetEase(Ease.OutBack));
         }
         reveal.OnUpdate(() =>
         {
             revealElapsed = reveal.Elapsed();
-            lines.SetLines(CreateLines(), pixelSize);
+            GrowLines();
         });
         reveal.OnComplete(() =>
         {
             revealElapsed = float.PositiveInfinity;
-            lines.SetLines(CreateLines(), pixelSize);
+            GrowLines();
         });
         reveal.OnRewind(() =>
         {
@@ -255,49 +469,72 @@ public class KTH_AugmentPanel : MonoBehaviour
 
     private void Select(KTH_AugmentNode node)
     {
-        if (isClosing) return;
+        if (isClosing || unlockEffect.IsGathering) return;
+        if (node == selected && (tooltip.IsShown || unlockEffect.IsPlaying)) // 연출이 끝나기 전에도 이어서 강화할 수 있다
+        {
+            EvolveSelected();
+            return;
+        }
         selected = node;
+        Refresh();
+        ShowTooltip();
+    }
+
+    private void Deselect()
+    {
+        if (selected == null || unlockEffect.IsGathering) return;
+        selected = null;
+        tooltip.Hide();
         Refresh();
     }
 
     private void EvolveSelected()
     {
-        if (selected != null && !isClosing) TryEvolve(selected);
+        if (selected == null || isClosing || selected.IsEmpty) return;
+        if (!TryEvolve(selected)) tooltip.Deny();
     }
+
+    private void ShowTooltip() => tooltip.Show((RectTransform)FindView(selected).transform, CreateInfo(selected));
 
     private void Refresh()
     {
         foreach (KTH_AugmentNodeView view in views)
         {
-            bool isUnlocked = IsUnlocked(view.Node);
+            if (!IsVisible(view.Node)) continue;
             Color ring = view.Node == selected ? selectedColor : StateColor(view.Node);
-            Color text = isUnlocked || IsAvailable(view.Node) ? availableColor : Color.Lerp(lockedColor, availableColor, 0.35f);
-            view.Show(GetLevel(view.Node), ring, isUnlocked ? unlockedFillColor : nodeFillColor, text);
+            view.Show(GetLevel(view.Node), ring, IsUnlocked(view.Node) ? unlockedFillColor : nodeFillColor, availableColor);
         }
-        lines.SetLines(CreateLines(), pixelSize);
+        ColorLines();
+        GrowLines();
         RefreshDetail();
     }
 
     private void RefreshDetail()
     {
-        bool hasSelection = selected != null;
-        nameText.text = hasSelection ? selected.displayName : "노드를 선택하세요";
-        if (hasSelection && selected.IsUpgrade) nameText.text += $"   Lv.{GetLevel(selected)}/{selected.MaxLevel}";
-        descriptionText.text = hasSelection && !selected.IsEmpty ? selected.description : string.Empty;
-        priceGroup.SetActive(hasSelection && !IsMaxLevel(selected));
-        evolveButton.gameObject.SetActive(hasSelection && !selected.IsEmpty);
-        if (!hasSelection || selected.IsEmpty) return;
+        if (selected != null && tooltip.IsShown) tooltip.SetInfo(CreateInfo(selected));
+    }
 
-        int price = selected.GetPrice(GetLevel(selected));
-        bool isMax = IsMaxLevel(selected);
-        bool canPay = Nutrition >= price;
-        priceText.text = $"영양 {price}";
-        evolveButton.interactable = IsAvailable(selected) && canPay;
+    private KTH_AugmentTooltip.Info CreateInfo(KTH_AugmentNode node)
+    {
+        var info = new KTH_AugmentTooltip.Info { icon = node.icon, name = node.displayName };
+        if (node.IsEmpty) return info;
 
-        if (isMax) evolveButtonText.text = selected.IsUpgrade ? "최대 레벨" : "진화 완료";
-        else if (!IsAvailable(selected)) evolveButtonText.text = "잠김";
-        else if (!canPay) evolveButtonText.text = "영양 부족";
-        else evolveButtonText.text = selected.IsUpgrade ? "업그레이드" : "진화";
+        info.description = node.description;
+        if (node.IsUpgrade) info.level = $"Lv. {GetLevel(node)} / {node.MaxLevel}";
+        if (IsMaxLevel(node))
+        {
+            info.price = node.IsUpgrade ? "최대 레벨" : "진화 완료";
+            info.canBuy = true;
+        }
+        else if (!IsAvailable(node)) info.price = "잠김";
+        else
+        {
+            int price = node.GetPrice(GetLevel(node));
+            info.price = $"{Nutrition} / {price}"; // 가진 영양 / 드는 영양
+            info.showCurrencyIcon = true;
+            info.canBuy = Nutrition >= price;
+        }
+        return info;
     }
 
     private Color StateColor(KTH_AugmentNode node)
@@ -306,42 +543,72 @@ public class KTH_AugmentPanel : MonoBehaviour
         return IsAvailable(node) ? availableColor : lockedColor;
     }
 
-    private List<KTH_AugmentLines.Line> CreateLines()
+    /// <summary>연결 관계는 바뀌지 않으므로 한 번만 계산해 둔다. 선이 자라는 시각은 창을 열 때마다 정한다.</summary>
+    private void CreateLinks()
     {
-        var result = new List<KTH_AugmentLines.Line>();
         foreach (KTH_AugmentNode node in tree.nodes)
         {
             foreach (string parentId in node.parentIds)
             {
                 KTH_AugmentNode parent = tree.Find(parentId);
                 if (parent == null) continue;
-                Color color = IsUnlocked(parent) ? StateColor(node) : lockedColor;
-                float parentTime = revealTimes[parent.id], nodeTime = revealTimes[node.id];
-                float start = Mathf.Max(Mathf.Min(parentTime, nodeTime), Mathf.Max(parentTime, nodeTime) - lineDuration);
-                result.Add(new KTH_AugmentLines.Line
-                {
-                    from = parent.position,
-                    to = node.position,
-                    color = color,
-                    progress = Mathf.Clamp01((revealElapsed - start) / lineDuration),
-                    growFromEnd = nodeTime < parentTime // 먼저 나온 노드에서 자란다
-                });
+                links.Add(new Link { parent = parent, node = node });
+                lineBuffer.Add(new KTH_AugmentLines.Line { from = parent.position, to = node.position, spread = 1f });
             }
         }
-        return result;
     }
 
-    /// <summary>노드가 아무리 넓게 퍼져 있어도 영역 안에 모두 보이도록 맞춘다.</summary>
+    /// <summary>노드 상태에 맞춰 선의 색을 정한다.</summary>
+    private void ColorLines()
+    {
+        for (int i = 0; i < links.Count; i++)
+        {
+            KTH_AugmentLines.Line line = lineBuffer[i];
+            Link link = links[i];
+            // 한쪽이 열려 있으면 다른 쪽으로 갈 수 있는 길이다.
+            line.color = IsUnlocked(link.parent) ? StateColor(link.node) : IsUnlocked(link.node) ? StateColor(link.parent) : lockedColor;
+            lineBuffer[i] = line;
+        }
+    }
+
+    /// <summary>등장이 진행된 만큼 선을 자라게 하고 다시 그린다.</summary>
+    private void GrowLines()
+    {
+        for (int i = 0; i < links.Count; i++)
+        {
+            KTH_AugmentLines.Line line = lineBuffer[i];
+            line.progress = GetProgress(links[i]);
+            lineBuffer[i] = line;
+        }
+        lines.SetLines(lineBuffer, pixelSize);
+    }
+
+    private float GetProgress(Link link)
+    {
+        if (!IsVisible(link.parent) || !IsVisible(link.node)) return 0f;
+        float grown;
+        if (sprouting.ContainsKey(link.node)) grown = GetSprout(link.node);
+        else if (sprouting.ContainsKey(link.parent)) grown = GetSprout(link.parent);
+        else return Mathf.Clamp01((revealElapsed - link.startTime) / lineDuration);
+        return DOVirtual.EasedValue(0f, 1f, Mathf.Clamp01(grown / 0.65f), Ease.OutQuad);
+    }
+
+    /// <summary>보이는 노드가 아무리 넓게 퍼져 있어도 영역 안에 모두 들어오도록 맞춘다.</summary>
     private void FitContent()
     {
         if (views.Count == 0) return;
         Vector2 min = Vector2.positiveInfinity, max = Vector2.negativeInfinity;
         foreach (KTH_AugmentNodeView view in views)
         {
-            Vector2 half = Vector2.one * (view.Node.size * 0.5f + FitPadding);
-            min = Vector2.Min(min, view.Node.position - half);
-            max = Vector2.Max(max, view.Node.position + half);
+            if (IsVisible(view.Node)) AddBounds(view.Node, ref min, ref max);
         }
         panZoom.Fit(min, max);
+    }
+
+    private static void AddBounds(KTH_AugmentNode node, ref Vector2 min, ref Vector2 max)
+    {
+        Vector2 half = Vector2.one * (node.size * 0.5f + FitPadding);
+        min = Vector2.Min(min, node.position - half);
+        max = Vector2.Max(max, node.position + half);
     }
 }
