@@ -77,6 +77,9 @@ namespace JCY
 
         public int Stage { get; private set; }
 
+        /// <summary>시간을 두고 다음 씬으로 넘어갈 때 사용하는 시작 카메라 이동 시간.</summary>
+        public float IntroDuration => introDuration;
+
         /// <summary>시작 버튼을 눌러 카메라가 움직이기 시작했는지.</summary>
         public bool HasBegun { get; private set; }
 
