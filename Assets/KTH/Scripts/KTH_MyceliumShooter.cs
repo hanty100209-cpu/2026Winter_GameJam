@@ -1,0 +1,182 @@
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+
+/// <summary>
+/// 마디나 가지를 잡아당겨 균사를 쏘는 입력 처리.
+/// 마우스는 어디로든 자유롭게 움직이고, 화살표 길이만 사거리 안으로 제한된다.
+/// </summary>
+public class KTH_MyceliumShooter : MonoBehaviour
+{
+    [SerializeField] private KTH_MyceliumNetwork network;
+    [Tooltip("비어 있으면 Main Camera를 쓴다.")]
+    [SerializeField] private Camera targetCamera;
+
+    [Tooltip("조준과 화살표 수치")]
+    [SerializeField] private KTH_ShooterSettings settings;
+    [SerializeField, HideInInspector] private Shader lineShader;
+
+    private const int CircleSegments = 48;
+
+    private LineRenderer shaft;
+    private LineRenderer head;
+    private LineRenderer circle;
+    private Material lineMaterial;
+
+    /// <summary>업그레이드가 반영된 사거리.</summary>
+    private float MaxLength => network.Stats.Get(KTH_MyceliumStat.ShootLength, settings.MaxLength);
+
+    private bool aiming;
+    private Vector2 origin;
+    private Vector2 pressPoint;
+    private Vector2 direction;
+    private float length;
+
+    private void Reset()
+    {
+        network = GetComponentInChildren<KTH_MyceliumNetwork>();
+        lineShader = Shader.Find("Sprites/Default");
+    }
+
+    private void Awake()
+    {
+        if (settings == null)
+        {
+            Debug.LogError($"{name}: KTH_ShooterSettings가 비어 있습니다. 메뉴 KTH > 매니저와 설정 연결하기를 실행하세요.", this);
+            enabled = false;
+        }
+        if (targetCamera == null) targetCamera = Camera.main;
+        lineMaterial = new Material(lineShader != null ? lineShader : Shader.Find("Sprites/Default"));
+        shaft = CreateLine("KTH_ArrowShaft", 2, false);
+        head = CreateLine("KTH_ArrowHead", 3, false);
+        circle = CreateLine("KTH_RangeCircle", CircleSegments, true);
+    }
+
+    private void OnDisable()
+    {
+        aiming = false;
+        if (shaft != null) HideLines();
+    }
+
+    private void OnDestroy()
+    {
+        Destroy(lineMaterial);
+    }
+
+    private void Update()
+    {
+        HideLines();
+        Pointer pointer = Pointer.current;
+        if (pointer == null || !TryGetWorldPoint(pointer.position.ReadValue(), out Vector2 mouse)) return;
+
+        if (!aiming)
+        {
+            if (IsPointerOverUI() || !network.TryFindGrabPoint(mouse, settings.GrabRadius, out Vector2 grabPoint)) return;
+            DrawCircle(grabPoint, 0.18f, settings.ArrowColor);
+            if (!pointer.press.wasPressedThisFrame) return;
+
+            aiming = true;
+            origin = grabPoint;
+            pressPoint = mouse;
+        }
+
+        UpdateAim(mouse);
+
+        if (!pointer.press.isPressed)
+        {
+            aiming = false;
+            HideLines();
+            if (length >= settings.MinLength) network.Shoot(origin, direction, length);
+            return;
+        }
+        DrawAim();
+    }
+
+    private void UpdateAim(Vector2 mouse)
+    {
+        Vector2 pull = mouse - pressPoint;
+        direction = (settings.Slingshot ? -pull : pull).normalized;
+        length = Mathf.Min(pull.magnitude * settings.PullScale, MaxLength); // 마우스가 아니라 화살표만 제한
+    }
+
+    private void DrawAim()
+    {
+        DrawCircle(origin, MaxLength, settings.RangeColor);
+        if (length < settings.MinLength) return;
+
+        Vector2 end = origin + direction * length;
+        SetPoint(shaft, 0, origin);
+        SetPoint(shaft, 1, end);
+        Show(shaft, settings.ArrowColor);
+
+        SetPoint(head, 0, end + Rotate(direction, 150f) * settings.ArrowHeadSize);
+        SetPoint(head, 1, end);
+        SetPoint(head, 2, end + Rotate(direction, -150f) * settings.ArrowHeadSize);
+        Show(head, settings.ArrowColor);
+    }
+
+    private void DrawCircle(Vector2 center, float radius, Color color)
+    {
+        for (int i = 0; i < CircleSegments; i++)
+        {
+            float angle = i * 360f / CircleSegments;
+            SetPoint(circle, i, center + Rotate(Vector2.right, angle) * radius);
+        }
+        Show(circle, color);
+    }
+
+    // 설정을 그릴 때마다 읽어서, 플레이 중에 바꾼 값이 바로 보이게 한다.
+    private void Show(LineRenderer line, Color color)
+    {
+        line.startColor = line.endColor = color;
+        line.widthMultiplier = settings.ArrowWidth;
+        line.sortingOrder = settings.SortingOrder;
+        line.enabled = true;
+    }
+
+    private void HideLines()
+    {
+        shaft.enabled = head.enabled = circle.enabled = false;
+    }
+
+    /// <summary>원근/직교 카메라 모두에서 균사가 있는 평면 위의 좌표를 구한다.</summary>
+    private bool TryGetWorldPoint(Vector2 screenPoint, out Vector2 world)
+    {
+        world = Vector2.zero;
+        if (targetCamera == null) return false;
+
+        var plane = new Plane(Vector3.forward, network.transform.position);
+        Ray ray = targetCamera.ScreenPointToRay(screenPoint);
+        if (!plane.Raycast(ray, out float distance)) return false;
+        world = ray.GetPoint(distance);
+        return true;
+    }
+
+    private static bool IsPointerOverUI()
+    {
+        return EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+    }
+
+    private void SetPoint(LineRenderer line, int index, Vector2 point)
+    {
+        line.SetPosition(index, new Vector3(point.x, point.y, network.transform.position.z));
+    }
+
+    private static Vector2 Rotate(Vector2 vector, float degrees)
+    {
+        return Quaternion.Euler(0f, 0f, degrees) * vector;
+    }
+
+    private LineRenderer CreateLine(string lineName, int pointCount, bool loop)
+    {
+        var lineObject = new GameObject(lineName);
+        lineObject.transform.SetParent(transform, false);
+        var line = lineObject.AddComponent<LineRenderer>();
+        line.sharedMaterial = lineMaterial;
+        line.useWorldSpace = true;
+        line.loop = loop;
+        line.positionCount = pointCount;
+        line.enabled = false;
+        return line;
+    }
+}
