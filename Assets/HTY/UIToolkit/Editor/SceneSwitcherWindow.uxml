@@ -1,0 +1,8 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements">
+    <ui:VisualElement class="add-bar">
+        <uie:ObjectField name="scene-field" allow-scene-objects="false" class="scene-field" />
+        <ui:Button name="add-button" text="추가" class="row-button" />
+    </ui:VisualElement>
+    <ui:ScrollView name="scene-list" class="scene-list" />
+    <ui:Label name="empty-message" text="등록된 씬이 없습니다.&#10;위 칸에 씬을 넣고 추가를 누르세요." class="empty-message" />
+</ui:UXML>

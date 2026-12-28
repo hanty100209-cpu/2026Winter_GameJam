@@ -1,0 +1,65 @@
+.add-bar {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 4px 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(128, 128, 128, 0.35);
+}
+
+.scene-field {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    margin-left: 0;
+}
+
+.scene-list {
+    flex-grow: 1;
+    padding: 4px;
+}
+
+.scene-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 3px 4px;
+    margin-bottom: 2px;
+    border-radius: 3px;
+}
+
+.scene-row:hover {
+    background-color: rgba(128, 128, 128, 0.15);
+}
+
+.scene-row--current {
+    background-color: rgba(70, 130, 220, 0.3);
+}
+
+.scene-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.scene-row--current .scene-name {
+    -unity-font-style: bold;
+}
+
+.row-button {
+    width: 44px;
+    flex-shrink: 0;
+}
+
+.scene-row--missing .scene-name {
+    opacity: 0.5;
+}
+
+.empty-message {
+    flex-grow: 1;
+    white-space: normal;
+    padding: 12px;
+    -unity-text-align: middle-center;
+}
