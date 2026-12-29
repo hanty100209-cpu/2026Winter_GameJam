@@ -1,76 +1,18 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Template name="Settings_HTY" src="project://database/Assets/HTY/UIToolkit/Settings_HTY/Settings_HTY.uxml?fileID=9197481963319205126&amp;guid=3f0c5a7e1b9d4c62a8e4d1760b52c9f3&amp;type=3#Settings_HTY" />
     <ui:Template name="FoodBook" src="../FoodBook_HTY/FoodBook_HTY.uxml" />
-    <ui:Template name="MenuBoard" src="../MenuBoard_HTY/MenuBoard_HTY.uxml" />
-    <ui:Template name="DayScreen" src="../DishOrder_HTY/DayScreen_HTY.uxml" />
     <ui:Template name="Ending" src="../Ending_HTY/Ending_HTY.uxml" />
-    <ui:Template name="DishOrder" src="../DishOrder_HTY/DishOrder_HTY.uxml" />
     <Style src="GameHud_HTY.uss" />
+
+    <!-- 늘 보이는 위쪽 줄은 GameHud_HTY 프리팹의 자식 캔버스(TopBar)에 있다. 여기에는 버튼으로 여는 창만 둔다 -->
     <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
-
-        <!-- 주문된 요리 (달성한 목표 목록이 위에 그려지도록 먼저 둔다) -->
-        <ui:Instance template="DishOrder" name="dish-order" class="hud" picking-mode="Ignore" />
-
-        <!-- 왼쪽 위: 현재 목표. 누르면 달성한 목표 목록이 열린다 -->
-        <ui:VisualElement name="objective-area" class="objective-area" picking-mode="Ignore">
-            <ui:Button name="objective-button" class="panel objective" focusable="false">
-                <ui:Label name="objective-title" class="objective__title" picking-mode="Ignore" />
-                <ui:Label name="objective-hint" class="objective__hint" picking-mode="Ignore" />
-            </ui:Button>
-            <ui:VisualElement name="achieved-panel" class="panel achieved hidden">
-                <ui:VisualElement class="panel-header">
-                    <ui:Label text="달성한 목표" class="panel-title" />
-                    <ui:Label name="achieved-count" class="achieved__count" />
-                </ui:VisualElement>
-                <ui:ScrollView name="achieved-list" class="achieved__list" horizontal-scroller-visibility="Hidden" />
-                <ui:Label name="achieved-empty" text="아직 달성한 목표가 없습니다" class="achieved__empty" />
-            </ui:VisualElement>
-        </ui:VisualElement>
-
-        <!-- 가운데 위: 재화(영양, 수분, 변이된 음식), 그 아래 따로 떨어진 생존 인간 수 -->
-        <ui:VisualElement class="status-area" picking-mode="Ignore">
-            <ui:VisualElement class="status" picking-mode="Ignore">
-                <ui:VisualElement class="currency-icon currency-icon--nutrition" picking-mode="Ignore" />
-                <ui:Label text="영양" class="status__label" />
-                <ui:Label name="nutrition-value" text="0" class="status__value status__value--nutrition" />
-                <ui:VisualElement class="currency-icon currency-icon--moisture currency-icon--next" picking-mode="Ignore" />
-                <ui:Label text="수분" class="status__label" />
-                <ui:Label name="moisture-value" text="0" class="status__value status__value--moisture" />
-                <ui:Label text="변이된 음식" class="status__label status__label--next" />
-                <ui:Label name="mutated-food-value" text="0" class="status__value status__value--mutated" />
-            </ui:VisualElement>
-            <ui:VisualElement class="survivors" picking-mode="Ignore">
-                <ui:Label text="생존 인간 수" class="status__label" />
-                <ui:Label name="survivors-value" text="0" class="status__value status__value--survivors" />
-            </ui:VisualElement>
-        </ui:VisualElement>
-
-        <!-- 오른쪽 위: 마디 버튼 -->
-        <ui:Button name="node-button" class="round-button round-button--top-right" focusable="false">
-            <ui:VisualElement class="round-button__ring" picking-mode="Ignore" />
-            <ui:VisualElement class="icon icon--node" picking-mode="Ignore" />
-            <ui:VisualElement name="node-alert" class="alert-dot" picking-mode="Ignore" />
-        </ui:Button>
-
-        <!-- 오른쪽 아래: 설정 -->
         <ui:VisualElement name="settings-panel" class="panel settings hidden">
             <ui:Instance template="Settings_HTY" />
         </ui:VisualElement>
-        <ui:Button name="settings-button" class="round-button round-button--bottom-right" focusable="false">
-            <ui:VisualElement class="round-button__ring" picking-mode="Ignore" />
-            <ui:VisualElement class="icon icon--gear" picking-mode="Ignore" />
-        </ui:Button>
-
-        <!-- 오른쪽 아래, 레시피 북 왼쪽: 균사체가 시작하는 곳으로 화면을 옮긴다 -->
-        <ui:Button name="home-button" class="round-button round-button--home" focusable="false">
-            <ui:VisualElement class="round-button__ring" picking-mode="Ignore" />
-            <ui:VisualElement class="icon icon--home" picking-mode="Ignore" />
-        </ui:Button>
-
-        <!-- 화면을 덮는 창 (맨 위에 그려지도록 마지막에 둔다) -->
         <ui:Instance template="FoodBook" name="food-book" class="hud" picking-mode="Ignore" />
-        <ui:Instance template="MenuBoard" name="menu-board" class="hud" picking-mode="Ignore" />
-        <ui:Instance template="DayScreen" name="day" class="hud" picking-mode="Ignore" />
+
+        <!-- 날이 바뀌는 동안 화면을 덮는다 -->
+        <ui:VisualElement name="day-screen" class="day" picking-mode="Ignore" />
         <ui:Instance template="Ending" name="ending-area" class="hud" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

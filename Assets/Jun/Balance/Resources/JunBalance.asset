@@ -1,0 +1,423 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dd3e7eae630fe054bad7e2545623eaca, type: 3}
+  m_Name: JunBalance
+  m_EditorClassIdentifier: Assembly-CSharp::JunBalance
+  day:
+    startMoisture: 32
+    maxMoisture: 100
+    drain: 1
+    drainGrowth: 0.04
+    drainAccel: 0.003
+    survivors: 10000
+    lostPerFood: 4
+    lastDay: 0
+    menuStart: 2
+    menuEvery: 2
+    menuBonus: 0.5
+    perfectScale: 2
+    chainMax: 1
+    chainQuiet: 0.4
+    chainBoost: 15
+    chainCreep: 15
+  mold:
+    shootLength: 2
+    growSpeed: 2
+    thickness: 2
+    wobble: 0.25
+    step: {x: 0.11, y: 0.19}
+    branchChance: 0
+    subBranchChance: 0
+    maxBranchDepth: 5
+    sproutLength: 1.3
+    sproutSpread: 20
+    autoSense: 2.5
+    foodTurnAngle: 120
+    burstLengthScale: 2.5
+    burstSpeedScale: 3
+    bounces: 0
+    bounceLengthScale: 0.5
+    bounceBoost: 1.3
+    maxStems: 800
+    maxTwigs: 450
+  infect:
+    spread: 0.75
+    creep: 0.2
+    speedPerContact: 0
+    rangePerContact: 0.06
+    maxContacts: 10
+    fullRatio: 0.95
+    rangeBase: 0.16
+    rangePerSize: 0.075
+    rangeMax: 2.07
+    bloomRadius: 1.6
+    bloomThreads: 12
+    blastShell: 3
+  root:
+    holdTime: 0.28
+    holdSlip: 8
+    cost: 3
+    count: 2
+    every: 0.4
+    range: 3.2
+    speed: 2
+    ease: 1.2
+    inFood: 0.6
+    turn: 1.8
+    dig: 4.2
+    surge: 0.05
+    bite: 0.09
+    yieldAt: 0.65
+    rush: 5
+    rot: 3
+    reach: 0.2
+    gather: 1.2
+    lane: 0.38
+    bend: 2.6
+  spore:
+    water: 2
+    chainWater: 0.3
+    drift: 0.35
+    radius: 0.3
+    ways: 030000000500000008000000
+    length: 1.5
+    speed: 2.5
+    homeRange: 6
+    homeSpeed: 1.8
+    homeWait: 0.8
+    chainRadius: 1.8
+    stormCombo: 20
+    stormRest: 4
+    most: 170
+  mushroom:
+    every: 2.5
+    most: 24
+    ripe: 1.5
+    blast: 3.2
+    threads: 16
+    spores: 4
+  chain:
+    time: 1.2
+    every: 5
+    speedMax: 2
+    bonusMax: 40
+    waterEvery: 10
+    water: 3
+    sweepEvery: 10
+  zones:
+  - name: "\uB9E8 \uC704 \uCE78"
+    floorHp: 0
+    shelfHp: 20
+    reward: 1
+    lost: 1
+    grow: 1
+    infect: 1
+  - name: "\uCC44\uC18C\xB7\uACFC\uC77C \uCE78"
+    floorHp: 40
+    shelfHp: 20
+    reward: 1.5
+    lost: 1.5
+    grow: 1
+    infect: 1
+  - name: "\uACE0\uAE30\xB7\uC0DD\uC120 \uCE78"
+    floorHp: 100
+    shelfHp: 50
+    reward: 2.2
+    lost: 2.5
+    grow: 1
+    infect: 0.75
+  - name: "\uB0C9\uB3D9\uACE0"
+    floorHp: 330
+    shelfHp: 165
+    reward: 5
+    lost: 7
+    grow: 0.65
+    infect: 0.6
+  foods:
+  - id: Default
+    name: "\uAE30\uBCF8 \uC74C\uC2DD"
+    nutrition: 6
+    moisture: 2.5
+    shell: 0
+    range: 1
+  - id: Tomato
+    name: "\uD1A0\uB9C8\uD1A0"
+    nutrition: 4.6
+    moisture: 6.9
+    shell: 0
+    range: 1
+  - id: Cheese
+    name: "\uCE58\uC988"
+    nutrition: 9.2
+    moisture: 2.3
+    shell: 0
+    range: 1
+  - id: Watermelon
+    name: "\uC218\uBC15"
+    nutrition: 11.5
+    moisture: 11.5
+    shell: 0
+    range: 1
+  - id: Strawberry
+    name: "\uB538\uAE30"
+    nutrition: 4.6
+    moisture: 4.6
+    shell: 0
+    range: 1
+  - id: Meat
+    name: "\uACE0\uAE30"
+    nutrition: 13.8
+    moisture: 2.3
+    shell: 0
+    range: 1
+  - id: Bread
+    name: "\uC2DD\uBE75"
+    nutrition: 9.2
+    moisture: 2.3
+    shell: 0
+    range: 1
+  - id: Egg
+    name: "\uB2EC\uAC40"
+    nutrition: 4.6
+    moisture: 2.3
+    shell: 6
+    range: 1
+  - id: Kimchi
+    name: "\uAE40\uCE58"
+    nutrition: 9.2
+    moisture: 4.6
+    shell: 0
+    range: 1
+  - id: Milk
+    name: "\uC6B0\uC720"
+    nutrition: 9.2
+    moisture: 9.2
+    shell: 0
+    range: 1
+  - id: Tuna
+    name: "\uCC38\uCE58\uCE94"
+    nutrition: 10.5
+    moisture: 3
+    shell: 0
+    range: 1
+  - id: Pumpkin
+    name: "\uB2E8\uD638\uBC15"
+    nutrition: 8.4
+    moisture: 3
+    shell: 0
+    range: 1
+  - id: Grape
+    name: "\uD3EC\uB3C4"
+    nutrition: 3
+    moisture: 6
+    shell: 0
+    range: 1
+  - id: Sausage
+    name: "\uC18C\uC2DC\uC9C0"
+    nutrition: 11.4
+    moisture: 2
+    shell: 0
+    range: 1
+  - id: Cola
+    name: "\uCF5C\uB77C"
+    nutrition: 3.6
+    moisture: 10
+    shell: 0
+    range: 1
+  - id: Pudding
+    name: "\uD478\uB529"
+    nutrition: 6.6
+    moisture: 5
+    shell: 0
+    range: 1
+  - id: Honey
+    name: "\uAFC0"
+    nutrition: 13.5
+    moisture: 0.8
+    shell: 0
+    range: 1
+  - id: EggTray
+    name: "\uB2EC\uAC40 \uD55C \uD310"
+    nutrition: 13.5
+    moisture: 3
+    shell: 0
+    range: 1
+  - id: YogurtTub
+    name: "\uC694\uAD6C\uB974\uD2B8 \uD1B5"
+    nutrition: 8.4
+    moisture: 7.5
+    shell: 0
+    range: 1
+  - id: Butter
+    name: "\uBC84\uD130"
+    nutrition: 12.6
+    moisture: 1
+    shell: 0
+    range: 1
+  - id: Yakult
+    name: "\uC57C\uCFE0\uB974\uD2B8"
+    nutrition: 3.6
+    moisture: 6.5
+    shell: 0
+    range: 1
+  - id: Mozzarella
+    name: "\uBAA8\uCC28\uB810\uB77C"
+    nutrition: 10.2
+    moisture: 3.5
+    shell: 0
+    range: 1
+  - id: Apple
+    name: "\uC0AC\uACFC"
+    nutrition: 4.2
+    moisture: 6.5
+    shell: 0
+    range: 1
+  - id: Tangerine
+    name: "\uADE4"
+    nutrition: 3.6
+    moisture: 7
+    shell: 0
+    range: 1
+  - id: Cabbage
+    name: "\uC591\uBC30\uCD94"
+    nutrition: 5.4
+    moisture: 8.5
+    shell: 0
+    range: 1
+  - id: Pineapple
+    name: "\uD30C\uC778\uC560\uD50C"
+    nutrition: 6.6
+    moisture: 9.5
+    shell: 0
+    range: 1
+  - id: Banana
+    name: "\uBC14\uB098\uB098"
+    nutrition: 9
+    moisture: 3.5
+    shell: 0
+    range: 1
+  - id: Carrot
+    name: "\uB2F9\uADFC"
+    nutrition: 5.4
+    moisture: 4.5
+    shell: 0
+    range: 1
+  - id: Broccoli
+    name: "\uBE0C\uB85C\uCF5C\uB9AC"
+    nutrition: 6
+    moisture: 4
+    shell: 0
+    range: 1
+  - id: Chicken
+    name: "\uD1B5\uB2ED"
+    nutrition: 15
+    moisture: 4
+    shell: 0
+    range: 1
+  - id: Ham
+    name: "\uD584"
+    nutrition: 14.4
+    moisture: 2
+    shell: 0
+    range: 1
+  - id: Mackerel
+    name: "\uACE0\uB4F1\uC5B4"
+    nutrition: 12.6
+    moisture: 4
+    shell: 0
+    range: 1
+  - id: Salmon
+    name: "\uC5F0\uC5B4\uCD08\uBC25"
+    nutrition: 11.4
+    moisture: 3.5
+    shell: 0
+    range: 1
+  - id: Drumstick
+    name: "\uB2ED\uB2E4\uB9AC"
+    nutrition: 10.2
+    moisture: 2
+    shell: 0
+    range: 1
+  - id: Shrimp
+    name: "\uC0C8\uC6B0"
+    nutrition: 6.6
+    moisture: 3
+    shell: 0
+    range: 1
+  - id: PorkBelly
+    name: "\uC0BC\uACB9\uC0B4"
+    nutrition: 13.8
+    moisture: 1.5
+    shell: 0
+    range: 1
+  - id: IceCreamTub
+    name: "\uC544\uC774\uC2A4\uD06C\uB9BC \uD1B5"
+    nutrition: 9
+    moisture: 7
+    shell: 0
+    range: 1
+  - id: FrozenPizza
+    name: "\uB0C9\uB3D9 \uD53C\uC790"
+    nutrition: 13.2
+    moisture: 2
+    shell: 0
+    range: 1
+  - id: DumplingBag
+    name: "\uB9CC\uB450 \uBD09\uC9C0"
+    nutrition: 12
+    moisture: 2.5
+    shell: 0
+    range: 1
+  - id: IceBag
+    name: "\uC5BC\uC74C \uBD09\uC9C0"
+    nutrition: 1.5
+    moisture: 12
+    shell: 0
+    range: 1
+  - id: IceBar
+    name: "\uD558\uB4DC"
+    nutrition: 2.4
+    moisture: 7
+    shell: 0
+    range: 1
+  - id: IceCreamCone
+    name: "\uC544\uC774\uC2A4\uD06C\uB9BC\uCF58"
+    nutrition: 5.4
+    moisture: 5
+    shell: 0
+    range: 1
+  - id: Dumpling
+    name: "\uB9CC\uB450"
+    nutrition: 8.4
+    moisture: 2
+    shell: 0
+    range: 1
+  - id: CornDog
+    name: "\uD56B\uB3C4\uADF8"
+    nutrition: 10.2
+    moisture: 1.5
+    shell: 0
+    range: 1
+  - id: IceTray
+    name: "\uC5BC\uC74C\uD2C0"
+    nutrition: 1.5
+    moisture: 9
+    shell: 0
+    range: 1
+  - id: BlackBag
+    name: "\uAC80\uC740 \uBD09\uC9C0"
+    nutrition: 10.8
+    moisture: 6
+    shell: 0
+    range: 1
+  tree: {fileID: 11400000, guid: b17af831c7e6e4d459d86748db9be7d2, type: 2}
+  priceScale: 1

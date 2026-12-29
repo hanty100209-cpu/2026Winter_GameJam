@@ -11,9 +11,6 @@
     --book-infection: rgb(176, 48, 42);
 }
 
-/* 여는 버튼. 크기와 모양은 HUD의 둥근 버튼(round-button)을 그대로 쓴다 */
-.book-button { right: 84px; bottom: 14px; }
-.book-button__icon { width: 36px; height: 36px; background-image: url("Images_HTY/Book_HTY.png"); }
 
 .book-backdrop {
     position: absolute;

@@ -63,7 +63,7 @@ namespace HTY.Rat
         {
             if (network == null) network = FindFirstObjectByType<KTH_MyceliumNetwork>();
             if (startWithInfection)
-                network.Stats.AddEffect(new KTH_MyceliumUpgrade.Effect { stat = KTH_MyceliumStat.NpcInfection, add = 1f });
+                network.Stats.AddEffect(KTH_MyceliumStat.NpcInfection, 1f);
 
             var holder = new GameObject("Nobody_HTY");
             holder.SetActive(false);

@@ -6,6 +6,12 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Jun/Title/JunTitle.unity
+    guid: 890ebd2f67989e64380983116cfb7be2
+  - enabled: 1
+    path: Assets/Jun/SecoundMerge/MainGame.unity
+    guid: aa7e1e7dbec6de04eb6c8aac52d98cd3
+  - enabled: 1
     path: Assets/YIS/98.SceneMerge/SecoundMerge/Title.unity
     guid: d5a7a6c86b45807409824669a1d17cbe
   - enabled: 1

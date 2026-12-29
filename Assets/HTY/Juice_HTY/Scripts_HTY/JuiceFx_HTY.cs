@@ -59,7 +59,7 @@ namespace HTY.Juice
         FoodFx_HTY foodFx;
         KTH_MyceliumNetwork network;
         ShooterAim_HTY aim;
-        KTH_MoldBurst moldBurst;
+        JunSpores spores;
         KTH_FoodManager foods;
         Camera view;
         IList tips;
@@ -117,10 +117,10 @@ namespace HTY.Juice
             network.Shot += OnShot;
             network.FoodTouched += OnFoodTouched;
             network.WallHit += OnWallHit;
-            if (network.TryGetComponent(out moldBurst))
+            if (network.TryGetComponent(out spores))
             {
-                moldBurst.SporeExploded += OnSporeExploded;
-                moldBurst.Bloomed += OnSporeExploded;
+                spores.SporeExploded += OnSporeExploded;
+                spores.Bloomed += OnSporeExploded;
             }
             foods = KTH_FoodManager.Instance;
             if (foods != null) foods.FullyInfected += OnFullyInfected;
@@ -136,10 +136,10 @@ namespace HTY.Juice
                 network.FoodTouched -= OnFoodTouched;
                 network.WallHit -= OnWallHit;
             }
-            if (moldBurst != null)
+            if (spores != null)
             {
-                moldBurst.SporeExploded -= OnSporeExploded;
-                moldBurst.Bloomed -= OnSporeExploded;
+                spores.SporeExploded -= OnSporeExploded;
+                spores.Bloomed -= OnSporeExploded;
             }
             if (foods != null) foods.FullyInfected -= OnFullyInfected;
         }

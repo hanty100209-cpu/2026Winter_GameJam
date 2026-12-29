@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 /// <summary>
 /// 마디나 가지를 잡아당겨 균사를 쏘는 입력 처리.
 /// 마우스는 어디로든 자유롭게 움직이고, 화살표 길이만 사거리 안으로 제한된다.
+/// 뿌리를 얻은 뒤에는, 잡은 채로 가만히 누르고 있으면 뿌리가 마우스 쪽으로 자란다. 떼면 멈춘다.
 /// </summary>
 public class KTH_MyceliumShooter : MonoBehaviour
 {
@@ -23,16 +24,8 @@ public class KTH_MyceliumShooter : MonoBehaviour
     private LineRenderer circle;
     private Material lineMaterial;
 
-    /// <summary>업그레이드가 반영된 사거리.</summary>
-    private float MaxLength => network.Stats.Get(KTH_MyceliumStat.ShootLength, settings.MaxLength);
-
-    /// <summary>지금 조준한 길이로 쏠 때 쓰는 수분.</summary>
-    private int MoistureCost => Mathf.CeilToInt(length * network.Stats.Get(KTH_MyceliumStat.MoistureCost, settings.MoisturePerLength));
-    private bool CanPay => KTH_CurrencyManager.Instance.Get(KTH_Currency.Moisture) >= MoistureCost;
-
-    [SerializeField, Min(.1f)] private float rootHoldSeconds = .55f;
-    private float aimStarted;
-    private bool RootAim => network.RootEnabled && Time.time - aimStarted >= rootHoldSeconds;
+    /// <summary>능력이 반영된 사거리.</summary>
+    private float MaxLength => network.Stats.Get(KTH_MyceliumStat.ShootLength, JunBalance.Current.mold.shootLength);
 
     private bool aiming;
     private Vector2 origin;
@@ -40,6 +33,15 @@ public class KTH_MyceliumShooter : MonoBehaviour
     private Vector2 direction;
     private float length;
     private float pressTime = float.NegativeInfinity; // 아직 아무것도 잡지 못한 누르기를 시작한 시각
+    private float holdTime;      // 잡은 채로 가만히 누르고 있은 시간
+    private bool canRoot;        // 잡은 뒤 아직 끌지 않았는지
+    private Vector2 pressScreen; // 잡은 순간의 마우스 위치 (픽셀)
+
+    /// <summary>발사할 수 있을 만큼 당겨서 화살표가 보이는지.</summary>
+    public bool HasArrow => aiming && length >= settings.MinLength;
+    public Vector2 Origin => origin;
+    public Vector2 Direction => direction;
+    public float Length => length;
 
     private void Reset()
     {
@@ -69,6 +71,7 @@ public class KTH_MyceliumShooter : MonoBehaviour
     private void OnDisable()
     {
         aiming = false;
+        if (network != null) network.EndRoot();
         if (shaft != null) HideLines();
     }
 
@@ -83,6 +86,19 @@ public class KTH_MyceliumShooter : MonoBehaviour
         Pointer pointer = Pointer.current;
         if (pointer == null || !TryGetWorldPoint(pointer.position.ReadValue(), out Vector2 mouse)) return;
 
+        if (!network.Day.CanShoot)
+        {
+            aiming = false;
+            network.EndRoot();
+            return;
+        }
+        if (network.IsRooting)
+        {
+            if (pointer.press.isPressed) network.AimRoot(mouse);
+            else network.EndRoot();
+            return;
+        }
+
         if (!aiming)
         {
             bool isOverUI = IsPointerOverUI();
@@ -92,43 +108,51 @@ public class KTH_MyceliumShooter : MonoBehaviour
             if (!pointer.press.isPressed || Time.unscaledTime - pressTime > settings.LateGrabTime) return;
 
             aiming = true;
-            aimStarted = Time.time;
             pressTime = float.NegativeInfinity;
             origin = grabPoint;
             pressPoint = mouse;
+            pressScreen = pointer.position.ReadValue();
+            holdTime = 0f;
+            canRoot = network.HasRoot;
         }
 
         UpdateAim(mouse);
 
         if (!pointer.press.isPressed)
         {
+            if (HasArrow) network.Shoot(origin, direction, length); // 너무 짧게 당겼으면 쏘지 않는다
             aiming = false;
             HideLines();
-            TryShoot();
+            return;
+        }
+        if (IsHeldStill(pointer.position.ReadValue()))
+        {
+            aiming = false;
+            network.StartRoot(origin, mouse);
             return;
         }
         DrawAim();
     }
 
+    /// <summary>잡은 자리에서 움직이지 않고 정해진 시간만큼 누르고 있었는지. 한 번이라도 끌었으면 가지로 본다.</summary>
+    private bool IsHeldStill(Vector2 screenPoint)
+    {
+        if (!canRoot) return false;
+        JunBalance.RootRules rules = JunBalance.Current.root;
+        if (Vector2.Distance(screenPoint, pressScreen) > rules.holdSlip)
+        {
+            canRoot = false;
+            return false;
+        }
+        holdTime += Time.deltaTime;
+        return holdTime >= rules.holdTime;
+    }
+
     /// <summary>가까운 균사를 먼저 찾고, 없을 때만 보정 거리까지 넓힌다. 처음부터 넓게 찾으면 바로 옆 가지 대신 먼 마디가 잡힌다.</summary>
     private bool TryFindGrabPoint(Vector2 mouse, out Vector2 grabPoint)
     {
-        return TryFindGrabPoint(mouse, settings.GrabRadius, out grabPoint)
-            || (settings.AssistRadius > settings.GrabRadius && TryFindGrabPoint(mouse, settings.AssistRadius, out grabPoint));
-    }
-
-    // 포자나 음식이 터지며 나온 가지는 네트워크의 가지가 아니라서 따로 찾는다.
-    private bool TryFindGrabPoint(Vector2 mouse, float radius, out Vector2 grabPoint)
-    {
-        return network.TryFindGrabPoint(mouse, radius, out grabPoint)
-            || (network.TryGetComponent(out JCY.BranchBurst_JCY burst) && burst.TryFindBranchPoint(mouse, radius, out grabPoint));
-    }
-
-    /// <summary>수분을 내고 쏜다. 너무 짧게 당겼거나 수분이 모자라면 쏘지 않는다.</summary>
-    private void TryShoot()
-    {
-        if (length < settings.MinLength) return;
-        if (KTH_CurrencyManager.Instance.TrySpend(KTH_Currency.Moisture, MoistureCost)) network.Shoot(origin, direction, length, RootAim);
+        return network.TryFindGrabPoint(mouse, settings.GrabRadius, out grabPoint)
+            || (settings.AssistRadius > settings.GrabRadius && network.TryFindGrabPoint(mouse, settings.AssistRadius, out grabPoint));
     }
 
     private void UpdateAim(Vector2 mouse)
@@ -140,16 +164,10 @@ public class KTH_MyceliumShooter : MonoBehaviour
 
     private void DrawAim()
     {
-        Color ring = settings.RangeColor;
-        if (network.RootEnabled)
-        {
-            float charge = Mathf.Clamp01((Time.time - aimStarted) / rootHoldSeconds);
-            ring = Color.Lerp(ring, new Color(1f, .64f, .17f, .72f), charge * charge);
-        }
-        DrawCircle(origin, MaxLength, ring);
-        if (length < settings.MinLength) return;
+        DrawCircle(origin, MaxLength, settings.RangeColor);
+        if (!HasArrow) return;
 
-        Color color = !CanPay ? settings.BlockedColor : RootAim ? new Color(1f, 0.64f, 0.17f) : settings.ArrowColor;
+        Color color = settings.ArrowColor;
         Vector2 end = origin + direction * length;
         SetPoint(shaft, 0, origin);
         SetPoint(shaft, 1, end);
@@ -175,7 +193,7 @@ public class KTH_MyceliumShooter : MonoBehaviour
     private void Show(LineRenderer line, Color color)
     {
         line.startColor = line.endColor = color;
-        line.widthMultiplier = settings.ArrowWidth * (line != circle && RootAim ? 2.2f : 1f);
+        line.widthMultiplier = settings.ArrowWidth;
         line.sortingOrder = settings.SortingOrder;
         line.enabled = true;
     }
