@@ -51,6 +51,9 @@ public class JunDay : MonoBehaviour
         }
     }
 
+    /// <summary>켜 두면 수분이 마르지 않고 하루도 끝나지 않는다. 튜토리얼이 쓴다.</summary>
+    public bool IsHeld { get; set; }
+
     private void Awake()
     {
         network = GetComponent<KTH_MyceliumNetwork>();
@@ -91,6 +94,7 @@ public class JunDay : MonoBehaviour
 
     private void TickPlay()
     {
+        if (IsHeld) return;
         KTH_CurrencyManager currency = KTH_CurrencyManager.Instance;
         Elapsed += Time.deltaTime;
         currency.Spend(KTH_Currency.Moisture, Drain * Time.deltaTime);

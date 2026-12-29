@@ -79,7 +79,7 @@ namespace HTY.Hud
         };
 
         [Header("시간")]
-        [Tooltip("하루가 끝나고 노드 창이 열릴 때까지의 시간 (초)")]
+        [Tooltip("하루가 끝나고 노드 창이 열릴 때까지의 시간 (초). 그림자 컷신이 나온 날에는 기다리지 않고 바로 열린다")]
         [SerializeField, Min(0f)] float restTime = 4f;
 
         [Header("재료")]
@@ -88,7 +88,7 @@ namespace HTY.Hud
         readonly List<Slot> slots = new List<Slot>();
         FoodBook_HTY book;
         VisualElement dayScreen;
-        Coroutine taking;
+        List<KTH_Food> taken; // 오늘 사람이 가져가는 재료
         FoodPlacement_HTY placement;
         JunFoodLayout shelfLayout;
         EndingView_HTY ending;
@@ -101,6 +101,8 @@ namespace HTY.Hud
         /// <summary>지금 주문된 요리. 주문이 없으면 null.</summary>
         public DishSO_HTY Current { get; private set; }
         public bool IsEnded { get; private set; }
+        /// <summary>RestartDay를 부른 뒤 냉장고가 처음으로 돌아갈 때까지 true.</summary>
+        public bool IsRestarting { get; private set; }
 
         /// <summary>엔딩이 나올 때. 해피 엔딩이면 true.</summary>
         public event Action<bool> Ended;
@@ -143,6 +145,9 @@ namespace HTY.Hud
         /// <summary>저장한 일차에서 이어서 시작한다. Start보다 먼저 불러야 한다.</summary>
         public void Restore(int day) => Day = Mathf.Max(1, day);
 
+        /// <summary>날짜는 그대로 두고 균사, 음식, 수분을 처음으로 돌려 오늘을 다시 시작한다. 튜토리얼이 끝날 때 쓴다.</summary>
+        public void RestartDay() => IsRestarting = true;
+
         IEnumerator Start()
         {
             book = hud.GetComponent<FoodBook_HTY>();
@@ -166,13 +171,19 @@ namespace HTY.Hud
                 last = Current;
                 glow.Show(Current, book);
                 network.Day.Play();
-                while (!network.Day.IsOver) yield return null;
+                while (!network.Day.IsOver && !IsRestarting) yield return null;
                 glow.Hide();
+                if (IsRestarting)
+                {
+                    Current = null;
+                    yield return ResetFridge(Day);
+                    IsRestarting = false;
+                    continue;
+                }
 
                 Serve(Current);
                 Current = null;
-                yield return new WaitForSeconds(restTime); // 엔딩 전에도 줄어든 결과를 볼 시간을 준다.
-                yield return taking;
+                yield return ShowTaking();
                 int lastDay = Rules.lastDay;
                 if (hud.Survivors == 0 || (lastDay > 0 && Day >= lastDay))
                 {
@@ -181,7 +192,7 @@ namespace HTY.Hud
                 }
                 if (Day <= Rules.sureNodeDays) link.EnsureOneNode();
                 yield return link.ShowNodes(); // 노드는 하루가 끝난 뒤에만 찍는다
-                yield return StartNextDay();
+                yield return ResetFridge(Day + 1);
             }
         }
 
@@ -244,7 +255,7 @@ namespace HTY.Hud
             bool isBlue = false;
             int infection = 0, count = 0, mutated = 0;
             float bonus = 0f;
-            var taken = new List<KTH_Food>();
+            taken = new List<KTH_Food>();
             foreach (IngredientSO_HTY ingredient in dish.Ingredients)
             {
                 if (ingredient == null) continue;
@@ -263,7 +274,7 @@ namespace HTY.Hud
                 }
                 taken.Add(food);
             }
-            taking = StartCoroutine(TakeAway(taken));
+            foreach (KTH_Food food in taken) KeepFromRats(food); // 컷신은 이렇게 꺼진 음식을 보고 시작한다
 
             if (isBlue) return;
             hud.Survivors -= Mathf.Min(infection, hud.Survivors);
@@ -271,9 +282,25 @@ namespace HTY.Hud
             if (bonus > 0f) network.Day.GiveNutrition(bonus);
         }
 
+        // 그림자 컷신이 나오면 끝나자마자 넘어가고, 나오지 않으면 손이 재료를 꺼내 가는 모습을 보여 준다.
+        IEnumerator ShowTaking()
+        {
+            yield return null; // 컷신은 주문이 사라진 프레임의 끝에 시작된다
+            if (KTH_ShadowCutscene.IsPlaying)
+            {
+                while (KTH_ShadowCutscene.IsPlaying) yield return null;
+                yield return null; // 컷신이 잠시 되돌려 둔 남은 승객 수가 제 값을 찾을 때까지
+                foreach (KTH_Food food in taken)
+                    if (food != null) Destroy(food.gameObject);
+                yield break;
+            }
+            Coroutine taking = StartCoroutine(TakeAway(taken));
+            yield return new WaitForSeconds(restTime); // 엔딩 전에도 줄어든 결과를 볼 시간을 준다.
+            yield return taking;
+        }
+
         IEnumerator TakeAway(List<KTH_Food> foods)
         {
-            foreach (KTH_Food food in foods) KeepFromRats(food);
             var hands = new List<Coroutine>();
             foreach (KTH_Food food in foods)
             {
@@ -315,8 +342,8 @@ namespace HTY.Hud
             slot.food.name = slot.spare.name;
         }
 
-        /// <summary>화면을 덮은 동안 냉장고를 처음 상태로 돌리고 다음 날로 넘어간다.</summary>
-        IEnumerator StartNextDay()
+        /// <summary>화면을 덮은 동안 냉장고를 처음 상태로 돌리고 day일차를 시작할 준비를 한다.</summary>
+        IEnumerator ResetFridge(int day)
         {
             dayScreen.pickingMode = PickingMode.Position; // 덮여 있는 동안 뒤쪽이 눌리지 않게 한다.
             dayScreen.AddToClassList(DayShownClass);
@@ -327,7 +354,7 @@ namespace HTY.Hud
             JuiceFx_HTY.Clear();
             rats.Respawn();
             if (Camera.main.TryGetComponent(out FridgeCamera_HTY fridgeCamera)) fridgeCamera.ResetView();
-            Day++;
+            Day = day;
             dayScreen.RemoveFromClassList(DayShownClass);
             yield return new WaitForSeconds(DayFadeTime);
             dayScreen.pickingMode = PickingMode.Ignore;

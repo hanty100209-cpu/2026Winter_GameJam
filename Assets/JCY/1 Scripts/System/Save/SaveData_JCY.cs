@@ -16,21 +16,37 @@ namespace JCY
         }
 
         private const string KeyPrefix = "JCY.Save.";
+        private const string TutorialKey = "JCY.TutorialDone";
+        private const int Version = 1; // 저장한 것을 이어서 할 수 없을 만큼 게임이 바뀌면 올린다. 옛 저장은 버린다
 
+        public int version; // 예전 저장에는 없어서 0으로 읽힌다. 기본값을 주면 구별할 수 없다
         public int day = 1;
         public int survivors;
         public int nutrition;
+        public int spentNutrition; // 노드에 실제로 낸 영양. 초기화할 때 돌려준다
         public string shelfDamage;
         public List<Node> nodes = new List<Node>();
 
-        /// <summary>저장한 것이 없거나 읽을 수 없으면 null.</summary>
+        /// <summary>튜토리얼을 끝까지 봤는지. 엔딩을 보면 진행 상태가 지워지므로 따로 저장한다.</summary>
+        public static bool TutorialDone
+        {
+            get => PlayerPrefs.GetInt(TutorialKey, 0) != 0;
+            set
+            {
+                PlayerPrefs.SetInt(TutorialKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
+
+        /// <summary>저장한 것이 없거나, 읽을 수 없거나, 옛 버전이면 null.</summary>
         public static SaveData_JCY Load(string sceneName)
         {
             string json = PlayerPrefs.GetString(KeyPrefix + sceneName, "");
             if (json.Length == 0) return null;
             try
             {
-                return JsonUtility.FromJson<SaveData_JCY>(json);
+                var data = JsonUtility.FromJson<SaveData_JCY>(json);
+                return data != null && data.version == Version ? data : null;
             }
             catch (ArgumentException e)
             {
@@ -39,9 +55,10 @@ namespace JCY
             }
         }
 
-        public static void Write(string sceneName, string json)
+        public static void Write(string sceneName, SaveData_JCY data)
         {
-            PlayerPrefs.SetString(KeyPrefix + sceneName, json);
+            data.version = Version;
+            PlayerPrefs.SetString(KeyPrefix + sceneName, JsonUtility.ToJson(data));
             PlayerPrefs.Save();
         }
 
