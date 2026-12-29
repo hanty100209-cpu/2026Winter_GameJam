@@ -19,12 +19,11 @@ namespace JCY
             public bool isGone;  // 자릿수가 줄어 없어지는 맨 앞자리
         }
 
-        private const float RowScale = 1.15f;   // 글자 크기에 대한 한 칸의 높이
-        private const float EdgeSoftness = 0.2f; // 위아래로 흐려지는 정도 (한 칸 높이에 대한 비율)
+        private const float RowScale = 1f;       // 글자 크기에 대한 한 칸의 높이
         private const float EdgeSquash = 0.35f;  // 원판의 가장자리로 갈수록 납작해지는 정도
 
-        private const int ExtraTurns = 2;        // 끝자리가 원래 가야 할 칸 말고 더 도는 바퀴 수
-        private const float SlowDown = 2.6f;     // 클수록 처음에 빠르고 끝에서 더 느리다
+        private const int ExtraTurns = 3;        // 끝자리가 원래 가야 할 칸 말고 더 도는 바퀴 수
+        private const float SlowDown = 2f;       // 2면 일정하게 느려진다. 클수록 처음에 빠르고 끝에서 더 오래 끈다
         private const float StopGap = 0.17f;     // 한 자리 앞의 숫자가 먼저 멈추는 정도 (전체 시간에 대한 비율)
         private const float GoneTime = 0.25f;    // 없어지는 맨 앞자리가 사라지는 시간 (전체 시간에 대한 비율)
 
@@ -39,8 +38,6 @@ namespace JCY
             wheel.transform.SetParent(parent, false);
             wheel.number = number;
             wheel.rowHeight = number.fontSize * RowScale;
-            var mask = wheel.gameObject.AddComponent<RectMask2D>();
-            mask.softness = new Vector2Int(0, Mathf.RoundToInt(wheel.rowHeight * EdgeSoftness));
             return wheel;
         }
 
@@ -64,7 +61,7 @@ namespace JCY
 
             var rect = (RectTransform)transform;
             rect.pivot = new Vector2(0f, 0.5f);
-            rect.sizeDelta = new Vector2(width * (count + 0.5f), rowHeight * 1.3f);
+            rect.sizeDelta = Vector2.zero;
             rect.anchoredPosition = leftCenter;
         }
 
@@ -96,10 +93,12 @@ namespace JCY
 
         private void ShowDigit(Text digit, string text, float x, float row, Color color)
         {
+            float away = Mathf.Abs(row);
+            color.a *= Mathf.Clamp01(1.3f - 1.6f * away); // 위아래로 벗어날수록 흐려진다. 마스크로 자르면 번지는 빛까지 잘린다
             digit.text = text;
             digit.color = color;
             digit.rectTransform.anchoredPosition = new Vector2(x, row * rowHeight);
-            digit.rectTransform.localScale = new Vector3(1f, 1f - EdgeSquash * Mathf.Abs(row), 1f);
+            digit.rectTransform.localScale = new Vector3(1f, 1f - EdgeSquash * away, 1f);
         }
 
         private Text CreateDigit()
@@ -116,6 +115,7 @@ namespace JCY
             digit.horizontalOverflow = HorizontalWrapMode.Overflow;
             digit.verticalOverflow = VerticalWrapMode.Overflow;
             digit.raycastTarget = false;
+            KillMark_JCY.CopyLight(number, digit);
             return digit;
         }
 
