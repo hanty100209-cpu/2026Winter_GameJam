@@ -8,7 +8,7 @@ namespace HTY.Hud
 {
     /// <summary>
     /// 주문된 요리의 재료를 냉장고 안에서 테두리로 빛나게 한다.
-    /// 요리에 들어가는 재료는 모두 빛나고, 변이(완전 감염)된 것과 푸른 곰팡이가 핀 것은 다른 색으로 바뀐다.
+    /// 요리에 들어가는 재료는 모두 빛나고, 변이(완전 감염)된 것은 다른 색으로 바뀐다.
     /// 레시피 북에 아직 없어서 물음표로 보이는 재료는 빛나지 않는다.
     /// </summary>
     public class IngredientGlow_HTY : MonoBehaviour
@@ -25,8 +25,6 @@ namespace HTY.Hud
         [SerializeField] Color targetColor = new Color(1f, 0.84f, 0.3f);
         [Tooltip("이미 변이시킨 재료의 색")]
         [SerializeField] Color doneColor = new Color(0.55f, 1f, 0.5f);
-        [Tooltip("푸른 곰팡이가 핀 재료의 색")]
-        [SerializeField] Color blueColor = new Color(0.35f, 0.65f, 1f);
         [Tooltip("한 번 깜박이는 시간 (초)")]
         [SerializeField, Min(0.1f)] float pulseTime = 1.4f;
         [Tooltip("깜박일 때 가장 어두운 정도")]
@@ -100,7 +98,7 @@ namespace HTY.Hud
                 glow.renderer.enabled = glow.food != null && book.IsInfected(glow.food.FoodId);
                 if (!glow.renderer.enabled) continue;
                 bool done = glow.food.IsFullyInfected;
-                Color color = !done ? targetColor : BlueMold_HTY.IsOn(glow.food) ? blueColor : doneColor;
+                Color color = done ? doneColor : targetColor;
                 Draw(glow, color, done ? 1f : pulse);
             }
         }

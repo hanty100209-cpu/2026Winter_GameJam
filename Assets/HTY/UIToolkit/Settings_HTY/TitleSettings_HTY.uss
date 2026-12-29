@@ -2,9 +2,8 @@
 .settings-backdrop {
     align-items: center;
     justify-content: center;
-    background-color: rgba(8, 14, 17, 0.6);
+    background-color: rgba(3, 6, 8, 0.7);
 }
 
-.settings--center { position: relative; right: auto; bottom: auto; width: 420px; padding: 18px; font-size: 18px; }
+.settings--center { position: relative; right: auto; bottom: auto; width: 480px; }
 .settings--center .settings__row { height: 48px; }
-.settings--center .settings__slider { width: 210px; }
