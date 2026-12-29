@@ -103,6 +103,7 @@ public class KTH_AugmentPanel : MonoBehaviour
         isClosing = false;
         FitContent();
         CreateReveal();
+        MyceliumSound_JCY.Play(MyceliumSfx_JCY.NodeAppear); // 노드마다 내면 연타처럼 들리므로 펼쳐질 때 한 번만 낸다
         Refresh();
     }
 
@@ -285,6 +286,7 @@ public class KTH_AugmentPanel : MonoBehaviour
         List<KTH_AugmentNode> hidden = tree.nodes.FindAll(other => !IsVisible(other));
         LevelUp(node);
         StartSprouting(hidden.FindAll(IsVisible), node.IsUpgrade);
+        if (!isClosing && isActiveAndEnabled) MyceliumSound_JCY.Play(MyceliumSfx_JCY.NodeUnlock);
 
         for (int i = 0; i < links.Count; i++)
         {
@@ -574,6 +576,7 @@ public class KTH_AugmentPanel : MonoBehaviour
             EvolveSelected();
             return;
         }
+        MyceliumSound_JCY.Play(MyceliumSfx_JCY.NodeSelect);
         selected = node;
         Refresh();
         ShowTooltip();
@@ -624,7 +627,7 @@ public class KTH_AugmentPanel : MonoBehaviour
         foreach (KTH_AugmentNodeView view in views)
         {
             if (!IsVisible(view.Node)) continue;
-            view.Show(GetLevel(view.Node), RingColor(view.Node), IsUnlocked(view.Node) ? unlockedFillColor : nodeFillColor, availableColor);
+            view.Show(GetLevel(view.Node), IsUnlocked(view.Node), RingColor(view.Node), unlockedFillColor, nodeFillColor, availableColor);
         }
     }
 
