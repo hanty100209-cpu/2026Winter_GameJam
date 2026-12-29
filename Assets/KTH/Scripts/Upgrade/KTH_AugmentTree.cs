@@ -40,6 +40,8 @@ public class KTH_AugmentNode
         Mathf.RoundToInt(price * (IsUpgrade ? Mathf.Pow(priceGrowth, level) : 1f) * JunBalance.Current.priceScale);
     /// <summary>레벨에 맞춘 설명.</summary>
     public string Describe(int level) => ability != null ? ability.Describe(description, level) : description;
+    /// <summary>이 레벨까지 올렸을 때 모두 얼마나 좋아지는지 (예: 30%). 보여 줄 것이 없으면 빈 글.</summary>
+    public string DescribeAmount(int level) => ability != null ? ability.DescribeAmount(level) : "";
 }
 
 /// <summary>증강 노드들과 연결 관계. 메뉴 KTH > 증강 노드 에디터에서 편집한다.</summary>

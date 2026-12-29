@@ -5,43 +5,33 @@ using UnityEngine.UI;
 namespace JCY
 {
     /// <summary>
-    /// 강화 노드를 누를 때마다 제자리에서 터지는 연출. 노드가 하얗게 번쩍이며 튀고 포자가 흩어진다.
+    /// 강화 노드를 누를 때마다 제자리에서 터지는 연출. 노드가 하얗게 번쩍이며 튀고 포자가 흩어진다(JunSporeBurst).
     /// 단계가 오를수록 세지고 소리가 한 음씩 높아지며, 마지막 단계에서 크게 터진다.
     /// 화면은 움직이지 않고, 게임이 멈춰 있어도 움직인다. 증강 창(KTH_AugmentPanel)이 만들어 쓴다.
     /// </summary>
     [RequireComponent(typeof(CanvasRenderer))]
     public class UpgradePop_JCY : MaskableGraphic
     {
-        private struct Spore
-        {
-            public Vector2 position;
-            public Vector2 velocity;
-            public float life;
-            public Color32 color;
-        }
-
         private const float FlashDuration = 0.16f;
         private const float BounceDuration = 0.35f;
-        private const float SporeDrag = 6f;
 
         private static readonly Vector2 Swell = new Vector2(0.16f, 0.3f);   // 첫 단계, 마지막 바로 전 단계
-        private static readonly Vector2 Reach = new Vector2(90f, 170f);     // 포자가 날아가는 거리
-        private static readonly Vector2Int SporeCount = new Vector2Int(14, 36);
+        private static readonly Vector2 Reach = new Vector2(110f, 210f);     // 포자가 날아가는 거리
+        private static readonly Vector2Int SporeCount = new Vector2Int(26, 64);
         private const float LastSwell = 0.5f;
-        private const float LastReach = 320f;
-        private const int LastSporeCount = 110;
+        private const float LastReach = 340f;
+        private const int LastSporeCount = 170;
 
-        private static readonly Color32[] SporeColors =
+        private static readonly Color[] SporeColors =
         {
-            new Color32(0xa8, 0xd9, 0x8a, 0xff), new Color32(0x73, 0x87, 0x61, 0xff), new Color32(0xf2, 0xed, 0xd9, 0xff)
+            new Color(0.55f, 1f, 0.42f), new Color(0.32f, 0.85f, 0.45f), new Color(0.92f, 1f, 0.70f)
         };
-        private static readonly Color32[] LastColors =
+        private static readonly Color[] LastColors =
         {
-            new Color32(0xff, 0xcc, 0x59, 0xff), new Color32(0x66, 0xd1, 0xeb, 0xff), new Color32(0xa8, 0xd9, 0x8a, 0xff),
-            new Color32(0xe8, 0x7a, 0x9a, 0xff), new Color32(0xff, 0xff, 0xff, 0xff)
+            new Color(0.40f, 0.90f, 0.95f), new Color(1f, 0.82f, 0.35f), new Color(0.55f, 1f, 0.42f), new Color(1f, 0.50f, 0.65f), Color.white
         };
 
-        private readonly List<Spore> spores = new List<Spore>();
+        private JunSporeBurst burst;
         private readonly List<(Vector2 offset, float noise)> flash = new List<(Vector2, float)>(); // 노드를 덮는 도트
         private RectTransform node;
         private float pixelSize = 6f;
@@ -49,10 +39,11 @@ namespace JCY
         private float swell;
 
         /// <summary>model과 같은 좌표를 쓰는 연출을 model 바로 위에 만든다.</summary>
-        public static UpgradePop_JCY Create(RectTransform model)
+        public static UpgradePop_JCY Create(RectTransform model, JunSporeBurst burst)
         {
             var pop = new GameObject("UpgradePop_JCY", typeof(RectTransform)) { layer = model.gameObject.layer }.AddComponent<UpgradePop_JCY>();
             pop.raycastTarget = false;
+            pop.burst = burst;
             RectTransform rect = pop.rectTransform;
             rect.SetParent(model.parent, false);
             rect.anchorMin = model.anchorMin;
@@ -77,10 +68,11 @@ namespace JCY
             swell = isLast ? LastSwell : Mathf.Lerp(Swell.x, Swell.y, power);
 
             CreateFlash();
-            CreateSpores(
-                isLast ? LastSporeCount : Mathf.RoundToInt(Mathf.Lerp(SporeCount.x, SporeCount.y, power)),
+            burst.Burst(target.anchoredPosition, target.sizeDelta.x * 0.5f,
                 isLast ? LastReach : Mathf.Lerp(Reach.x, Reach.y, power),
-                isLast ? LastColors : SporeColors);
+                isLast ? LastSporeCount : Mathf.RoundToInt(Mathf.Lerp(SporeCount.x, SporeCount.y, power)),
+                isLast ? 1f : Mathf.Lerp(0.45f, 0.75f, power),
+                isLast ? LastColors : SporeColors, dotSize);
             PlaySound(level, isLast);
             SetVerticesDirty();
         }
@@ -90,7 +82,7 @@ namespace JCY
         {
             ResetNode();
             flash.Clear();
-            spores.Clear();
+            burst.Clear();
             SetVerticesDirty();
         }
 
@@ -122,33 +114,15 @@ namespace JCY
             {
                 for (int x = 0; x < diameter; x++)
                 {
-                    if (!KTH_PixelDisc.IsInside(x, y, diameter, true)) continue;
+                    if (!KTH_PixelDisc.IsInside(x, y, diameter)) continue;
                     flash.Add((new Vector2(x - diameter * 0.5f, y - diameter * 0.5f) * pixelSize, Random.value));
                 }
             }
         }
 
-        /// <summary>노드 가장자리에서 바깥으로 흩뿌린다.</summary>
-        private void CreateSpores(int count, float reach, Color32[] colors)
-        {
-            float radius = node.sizeDelta.x * 0.5f;
-            for (int i = 0; i < count; i++)
-            {
-                float angle = (i + Random.value) * Mathf.PI * 2f / count;
-                var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-                spores.Add(new Spore
-                {
-                    position = node.anchoredPosition + direction * (radius * Random.Range(0.7f, 1f)),
-                    velocity = direction * (reach * SporeDrag * Random.Range(0.35f, 1f)),
-                    life = Random.Range(0.25f, 0.6f),
-                    color = colors[Random.Range(0, colors.Length)]
-                });
-            }
-        }
-
         private void Update()
         {
-            if (node == null && spores.Count == 0) return;
+            if (node == null) return;
             float delta = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             time += delta;
 
@@ -160,19 +134,6 @@ namespace JCY
                 else ResetNode();
             }
 
-            for (int i = spores.Count - 1; i >= 0; i--)
-            {
-                Spore spore = spores[i];
-                spore.life -= delta;
-                if (spore.life <= 0f)
-                {
-                    spores.RemoveAt(i);
-                    continue;
-                }
-                spore.position += spore.velocity * delta;
-                spore.velocity *= Mathf.Exp(-SporeDrag * delta);
-                spores[i] = spore;
-            }
             SetVerticesDirty();
         }
 
@@ -188,10 +149,6 @@ namespace JCY
                 {
                     if (noise >= gone) AddQuad(helper, node.anchoredPosition + offset * scale, pixelSize * scale, Color.white);
                 }
-            }
-            foreach (Spore spore in spores)
-            {
-                AddQuad(helper, (Vector2)Vector2Int.FloorToInt(spore.position / pixelSize) * pixelSize, pixelSize, spore.color);
             }
         }
 

@@ -7,8 +7,8 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: GapGlow
-  m_Shader: {fileID: 4800000, guid: b078771a9a4dafb4488f134dc5cd1f8b, type: 3}
+  m_Name: NodeRim
+  m_Shader: {fileID: 4800000, guid: add7a21eae6908e46bdbb570c43c3500, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -24,13 +24,23 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 54254dc37041a814a849e5651e4a3027, type: 3}
+        m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Add: 1
-    m_Colors:
-    - _Color: {r: 0.45, g: 0.75, b: 0.95, a: 1}
+    - _Bright: 1.45
+    - _ColorMask: 15
+    - _Core: 0.1
+    - _Fringe: 0.2
+    - _Glow: 0
+    - _GlowSize: 1.6
+    - _Opacity: 0.94
+    - _Stencil: 0
+    - _StencilComp: 8
+    - _StencilOp: 0
+    - _StencilReadMask: 255
+    - _StencilWriteMask: 255
+    m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1
