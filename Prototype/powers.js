@@ -157,7 +157,7 @@ const powers = {
   growRoot(dt) {
     const root = this.root, R = this.balance.root, size = 1 + this.stats.get('RootSize', 0), ax = root.aim[0] - root.from[0], ay = root.aim[1] - root.from[1]; root.time += dt;
     if (Math.hypot(ax, ay) > .4) root.angle += clamp(turnTo(root.angle, Math.atan2(ay, ax)), -R.turn * dt, R.turn * dt); // 방향만 쓴다
-    const most = Math.round(R.count * (1 + this.stats.get('RootFork', 0) * .6)); root.wait -= dt;
+    const most = Math.round(this.stats.get('RootCount', R.count)); root.wait -= dt;
     if (root.tips.length < most && root.wait <= 0) { root.wait = R.every * this.range(.7, 1.3) * R.count / most; root.tips.push(this.rootTip(root)); }
     const pace = R.speed * Math.min(1, .3 + root.time / R.ease * .7) * dt;
     for (const t of root.tips) {
@@ -175,7 +175,7 @@ const powers = {
       const list = [...cell.values()], p = list[Math.floor(this.random() * list.length)]; if (Math.hypot(p[0] - ox, p[1] - oy) < R.gather && !this.blocked(ox, oy, ...p)) { spot = p; break; }
     }
     const range = this.stats.get('RootRange', R.range);
-    return { x: spot[0], y: spot[1], sx: spot[0], sy: spot[1], heading: root.angle + this.range(-.9, .9), drift: 0, lane: this.range(-1, 1) * R.lane, left: range * this.range(.55, 1), speed: this.range(.75, 1.25), budget: 0, depth: 0, generation: 9, life: this.range(1.2, 2.6), food: this.foodAt(...spot), lastFood: null, press: null, dead: false };
+    return { x: spot[0], y: spot[1], sx: spot[0], sy: spot[1], heading: root.angle + this.range(-.9, .9), drift: 0, lane: this.range(-1, 1) * R.lane * Math.sqrt(this.stats.get('RootCount', R.count) / R.count), left: range * this.range(.55, 1), speed: this.range(.75, 1.25), budget: 0, depth: 0, generation: 9, life: this.range(1.2, 2.6), food: this.foodAt(...spot), lastFood: null, press: null, dead: false };
   },
   /** 앞을 막은 것. solid는 뚫을 수 없는 벽 */
   rootWall(t, dx, dy, length, size) {
@@ -216,13 +216,13 @@ const powers = {
     const groups = new Map(), inside = root.tips.filter(t => t.food && !t.food.full && !(t.food.shell > 0)); // 같은 곳을 미는 가닥이 많을수록 세다
     for (const t of root.tips) if (t.press && !t.press.solid && this.rootHolds(t.press)) { const key = t.press.shell || t.press.block || t.press.wall; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(t); }
     root.busy = groups.size > 0; if (!root.busy) root.give = 0; if (root.busy || inside.length) root.bites++;
-    for (const list of groups.values()) this.bore(root, list, time * Math.min(1, list.length / R.count * 2), size);
+    for (const list of groups.values()) this.bore(root, list, time * list.length / R.count, size);
     if (inside.length) { const t = inside[Math.floor(this.random() * inside.length)]; this.gnaw(root, t.food, t.x, t.y, size); }
   },
   /** 막힌 곳을 판다. 처음엔 꾸준히, 어느 만큼 약해지면 버티지 못하고 빠르게 무너진다. */
   bore(root, list, time, size) {
     const R = this.balance.root, { block, wall, shell } = list[0].press, worn = this.rootWorn(list[0].press);
-    const give = root.give = clamp((worn - R.yieldAt) / (1 - R.yieldAt), 0, 1), power = R.dig * time * this.stats.get('DigPower', 1) * size * (1 + (R.rush - 1) * give), t = list[Math.floor(this.random() * list.length)], x = t.x + Math.cos(root.angle) * .1, y = t.y + Math.sin(root.angle) * .1;
+    const give = root.give = clamp((worn - R.yieldAt) / (1 - R.yieldAt), 0, 1), power = R.dig * time * size * (1 + (R.rush - 1) * give), t = list[Math.floor(this.random() * list.length)], x = t.x + Math.cos(root.angle) * .1, y = t.y + Math.sin(root.angle) * .1;
     this.emit('gnaw', x, y, shell || null, give);
     if (block) this.dig(block, power, x, y); else if (shell) this.crack(shell, power, x, y);
     else { wall.hurt = (wall.hurt || 0) + power; this.emit('crack', x, y, null); if (wall.hurt > R.shelfHp && this.walls.includes(wall)) this.cutShelf(wall, x); }

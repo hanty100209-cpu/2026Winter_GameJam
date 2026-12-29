@@ -275,7 +275,7 @@ let tree = null; // 보던 자리와 확대. 하루가 바뀌어도 그대로다
 const zoneX = {}; { let x = 0; for (const t in BALANCE.themes) { zoneX[t] = x; x += (Math.max(...BALANCE.upgrades.filter(u => u.theme === t).map(u => u.at[0])) + 1) * TREE.col + TREE.gap; } zoneX.end = x - TREE.gap; }
 const nodeAt = u => [zoneX[u.theme] + u.at[0] * TREE.col, 60 + u.at[1] * TREE.row], treeHeight = 60 + 6 * TREE.row + TREE.h;
 /** 업그레이드 설명에서 한 단계마다 바뀌는 값만 색을 넣는다. */
-const colored = u => u.skill ? [u.desc] : u.desc.split(/(\d[\d.]*(?:%|초|방향)?(?:\s*→\s*\d[\d.]*(?:%|초|방향)?)*)/).map((t, i) => { if (i % 2 === 0) return t; const m = document.createElement('em'); m.textContent = t; return m; });
+const colored = u => u.skill ? [u.desc] : u.desc.split(/(\d[\d.]*(?:%|초|방향|가닥)?(?:\s*→\s*\d[\d.]*(?:%|초|방향|가닥)?)*)/).map((t, i) => { if (i % 2 === 0) return t; const m = document.createElement('em'); m.textContent = t; return m; });
 function renderShop() {
   const box = $('shop'); box.replaceChildren();
   const make = (tag, cls, text, parent) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; parent.append(n); return n; };
