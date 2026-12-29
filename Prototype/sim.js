@@ -14,9 +14,8 @@ class Stats {
   recalc() {
     this.add = {}; this.percent = {};
     for (const u of this.balance.upgrades) {
-      const level = this.levels[u.id] || 0, [stat, add, percent] = u.fx;
-      this.add[stat] = (this.add[stat] || 0) + add * level;
-      this.percent[stat] = (this.percent[stat] || 0) + percent * level;
+      const level = this.levels[u.id] || 0;
+      if (level) for (const [stat, add, percent] of [u.fx, ...(u.more || [])]) { this.add[stat] = (this.add[stat] || 0) + add * level; this.percent[stat] = (this.percent[stat] || 0) + percent * level; }
     }
   }
   get(stat, base) { return Math.max(0, (base + (this.add[stat] || 0)) * (1 + ((this.percent[stat] || 0) + (this.extra[stat] || 0)) / 100)); }
@@ -183,7 +182,7 @@ class World {
 
   // ---------- 성장 ----------
   growTips(dt) {
-    const growth = Math.min(dt, .1) * this.stats.get('GrowSpeed', this.m.growSpeed), keep = [], list = this.tips;
+    const growth = Math.min(dt, .1) * this.stats.get('GrowSpeed', this.m.growSpeed) * this.chainSpeed, keep = [], list = this.tips;
     this.tips = []; // 자라는 동안 새로 생긴 끝은 다음 프레임부터 자란다
     for (const tip of list) {
       tip.budget += growth * tip.speed * this.zoneAt(tip.y).grow;
@@ -196,11 +195,11 @@ class World {
   growEnds(dt) {
     const speed = this.stats.get('AutoGrowSpeed', 0);
     if (speed <= 0) return;
-    const growth = Math.min(dt, .1) * speed * this.m.autoGrowInterval / Math.max(.2, this.stats.get('AutoGrowInterval', this.m.autoGrowInterval));
+    const growth = Math.min(dt, .1) * speed * this.chainSpeed * this.m.autoGrowInterval / Math.max(.2, this.stats.get('AutoGrowInterval', this.m.autoGrowInterval));
     this.ends = this.ends.filter(end => {
       end.budget += growth;
       let alive = true;
-      while (alive && end.budget >= .03) alive = this.advance(end, .03, false);
+      while (alive && end.budget >= .03) alive = this.advance(end, .03, this.random() < .2);
       if (!alive) this.addNode(end.x, end.y, end.generation);
       return alive;
     });
@@ -217,7 +216,7 @@ class World {
     if (!tip.slide) { if (tip.depth === 0) this.turnToFood(tip, length); tip.drift = tip.drift * .75 + this.range(-m.wobble, m.wobble); }
     const angle = tip.heading + tip.drift, dx = Math.cos(angle), dy = Math.sin(angle), wall = this.findWall(tip.x, tip.y, dx, dy, length);
     const x = wall ? wall.x : tip.x + dx * length, y = wall ? wall.y : tip.y + dy * length, moved = Math.hypot(x - tip.x, y - tip.y);
-    this.touchFoods(tip, dx, dy, moved); this.touchMotes(x, y, tip.spore);
+    this.touchFoods(tip, dx, dy, moved); this.touchMotes(x, y, tip.spore); if (tip.depth === 0) this.touchMushrooms(x, y);
     if (this.record) this.remember(x, y);
     if (this.record) this.segments.push([tip.x, tip.y, x, y, tip.depth, tip.depth === 0 ? Math.max(1, Math.round(this.stats.get('Thickness', m.thickness))) : 1, this.time]);
     tip.x = x; tip.y = y; tip.left -= moved; tip.budget -= Math.max(moved, .001);
@@ -227,13 +226,14 @@ class World {
       if (++tip.bounces > (tip.depth ? 0 : this.stats.get('Bounces', m.bounces))) return false;
       const heading = this.redirect(x, y, dx, dy, wall);
       if (heading === null) return false;
-      tip.heading = heading; tip.left *= m.bounceLengthScale; tip.drift = 0;
+      tip.heading = heading; tip.drift = 0;
+      if (this.stats.get('BounceBoost', 0) > 0 && !tip.depth) { tip.left = Math.max(tip.left, .8) * m.bounceBoost; tip.speed *= m.bounceBoost; } else tip.left *= m.bounceLengthScale;
       this.emit('bounce', x, y);
     } else if (canBranch) this.tryBranch(tip);
     return true;
   }
   turnToFood(tip, length) {
-    const range = this.stats.get('FoodSenseRange', 0);
+    const range = tip.auto ? this.m.autoSense : this.stats.get('FoodSenseRange', 0);
     if (range <= 0) return;
     let near = range, target = null;
     for (const f of this.foods) {
@@ -275,29 +275,23 @@ class World {
     if (tip.depth >= Math.round(this.stats.get('BranchDepth', m.maxBranchDepth)) || tip.left < m.stepMax * 2) return;
     if (this.random() >= (tip.depth === 0 ? this.stats.get('BranchChance', m.branchChance) : this.stats.get('SubBranchChance', m.subBranchChance))) return;
     const heading = tip.heading + tip.drift + (this.random() < .5 ? -1 : 1) * this.range(.4, .95);
-    const branch = this.addTip(tip.x, tip.y, heading, tip.left * this.range(.3, .75), tip.depth + 1, tip.generation, tip.food);
+    const branch = this.addTip(tip.x, tip.y, heading, Math.min(tip.left, 3) * this.range(.3, .75), tip.depth + 1, tip.generation, tip.food);
     if (branch) { branch.speed = tip.speed; branch.spore = tip.spore; }
   }
   finishStem(tip) {
-    const m = this.m, node = this.addNode(tip.x, tip.y, tip.generation, true), stuck = tip.left > .01;
+    const m = this.m, node = this.addNode(tip.x, tip.y, tip.generation, true), stuck = tip.left > .01; this.shed(tip);
     const sprouted = this.trySprout(tip, stuck);
     if (stuck) return;
-    if (this.random() >= node.chance) { if (!sprouted) { tip.left = Infinity; tip.budget = 0; this.ends.push(tip); } return; }
+    if (this.random() >= node.chance) { if (!sprouted) { tip.left = Infinity; tip.budget = 0; tip.auto = true; tip.bounces = 0; this.ends.push(tip); } return; }
     const spread = m.continueSpread * DEG, length = this.stats.get('ContinueLength', m.continueLength) * m.bounceLengthScale ** tip.bounces;
     this.addTip(tip.x, tip.y, tip.heading + this.range(-spread, spread), length, 0, tip.generation + 1, tip.food);
   }
+  /** 싹틔움: 끝까지 자란 줄기가 그 방향으로 조금 더 자란다. */
   trySprout(tip, stuck) {
-    if (tip.sprout || this.random() >= this.stats.get('SproutChance', 0)) return false;
-    const angle = (stuck ? 120 : 50) * DEG;
-    for (let i = 0; i < 24; i++) {
-      const heading = tip.heading + this.range(-angle, angle);
-      if (this.findWall(tip.x, tip.y, Math.cos(heading), Math.sin(heading), this.m.stepMax * 2)) continue;
-      const sprout = this.addTip(tip.x, tip.y, heading, this.m.sproutLength, 0, tip.generation + 1, tip.food);
-      if (sprout) sprout.sprout = true;
-      this.emit('sprout', tip.x, tip.y);
-      return true;
-    }
-    return false;
+    if (stuck || tip.sprout || this.stats.get('Sprout', 0) <= 0) return false;
+    const angle = this.m.sproutSpread * DEG, sprout = this.addTip(tip.x, tip.y, tip.heading + this.range(-angle, angle), this.stats.get('SproutLength', this.m.sproutLength), 0, tip.generation + 1, tip.food);
+    if (!sprout) return false;
+    sprout.sprout = true; this.emit('sprout', tip.x, tip.y); return true;
   }
   addNode(x, y, generation, big = false) {
     const chance = this.stats.get('ContinueChance', this.range(this.m.continueMin, this.m.continueMax)) * this.m.continueDecay ** generation;
@@ -335,17 +329,22 @@ class World {
     h.length = n;
     f.ratio = 1 - n / 2 / f.samples;
     if (f.ratio < clamp(1 - this.stats.get('InstantInfect', 0), .05, m.fullRatio)) return;
-    f.ratio = 1; f.full = true; f.fullTime = this.time;
+    this.finish(f);
+  }
+  /** 다 썩었다. */
+  finish(f) {
+    if (f.full || f.gone) return;
+    f.ratio = 1; f.full = true; f.version++; f.healthy.length = 0; f.fullTime = this.time;
     this.emit('full', f.x, f.y, f); this.onRotten(f);
     if (this.random() < this.stats.get('BloomChance', 0)) this.timers.push({ at: this.time + .2, run: () => {
-      this.explode(f.x, f.y, f.radius + this.stats.get('BloomRange', m.bloomRadius), m.bloomThreads, this.balance.dig.bloom);
+      this.explode(f.x, f.y, f.radius + this.stats.get('BloomRange', this.m.bloomRadius), this.m.bloomThreads, this.balance.dig.bloom);
       this.emit('bloom', f.x, f.y, f);
     } });
   }
 
   // ---------- 포자와 개화 ----------
   explode(x, y, radius, threads, power) {
-    for (const b of this.blocks) { const cx = clamp(x, b.box[0], b.box[2]), cy = clamp(y, b.box[1], b.box[3]); if (Math.hypot(cx - x, cy - y) <= Math.min(radius, 2)) this.dig(b, power, cx, cy); }
+    if (power > 0) for (const b of this.blocks) { const cx = clamp(x, b.box[0], b.box[2]), cy = clamp(y, b.box[1], b.box[3]); if (Math.hypot(cx - x, cy - y) <= Math.min(radius, 2)) this.dig(b, power, cx, cy); }
     for (const f of this.foods) {
       if (f.gone || f.full) continue;
       const c = f.closest(x, y);
@@ -375,13 +374,18 @@ class Game {
   constructor(balance, fridge, { levels = {}, seed = Math.random() * 1e9, emit = () => {}, save = null, record = true } = {}) {
     this.balance = balance; this.fridge = fridge; this.random = makeRandom(seed); this.record = record;
     this.emit = (type, ...args) => { if (type === 'full') this.onFull(args[2]); else if (type === 'gain') this.onGain(args[2]); else if (type === 'shot') this.shots++; emit(type, ...args); };
-    this.levels = levels; this.day = save ? save.day : 1; this.nutrition = save ? save.nutrition : 0;
+    this.levels = save?.levels ? Object.assign(levels, save.levels) : levels; this.day = save ? save.day : 1; this.nutrition = save ? save.nutrition : 0;
     this.survivors = save ? save.survivors : balance.run.survivors; this.history = save ? save.history.slice() : [];
     this.damage = save?.damage ? save.damage.slice() : fridge.blocks.map(() => 0);
     this.stats = new Stats(balance, this.levels);
     this.startDay();
   }
-  get save() { return { day: this.day, nutrition: this.nutrition, survivors: this.survivors, history: this.history.slice(), damage: this.damage.slice() }; }
+  get save() { return { day: this.day, nutrition: this.nutrition, survivors: this.survivors, history: this.history.slice(), damage: this.damage.slice(), levels: { ...this.levels } }; }
+  // ---------- 노드 ----------
+  priceOf(u) { return Math.round(this.balance.prices[u.at[1]] * this.balance.priceGrowth ** (this.levels[u.id] || 0)); }
+  isOpen(u) { return u.need.every(id => this.levels[id] > 0); }
+  canBuy(u) { return (this.levels[u.id] || 0) < u.max && this.isOpen(u) && this.nutrition + 1e-6 >= this.priceOf(u); }
+  buy(u) { if (!this.canBuy(u)) return false; this.nutrition -= this.priceOf(u); this.setLevel(u.id, (this.levels[u.id] || 0) + 1); return true; }
   startDay() {
     this.stats.extra = {}; this.stats.recalc();
     this.world = new World(this.balance, this.fridge, this.stats, this.random, (...a) => this.emit(...a), this.damage);
@@ -393,7 +397,7 @@ class Game {
   // 메뉴는 대충: 날이 갈수록 재료 수가 늘고, 종류는 무작위다.
   pickMenu() {
     const run = this.balance.run, count = Math.floor(run.menuStart + (this.day - 1) / Math.max(1, run.menuEvery));
-    const pool = {}; for (const f of this.world.foods) if (f.zone <= this.world.open) pool[f.type] = (pool[f.type] || 0) + 1;
+    const pool = {}; for (const f of this.world.foods) if (f.zone <= this.world.open && (!f.shell || this.stats.get('RootOn', 0) > 0)) pool[f.type] = (pool[f.type] || 0) + 1;
     const menu = [];
     for (let i = 0; i < count; i++) {
       const fresh = Object.keys(pool).filter(t => pool[t] > 0 && !menu.includes(t)), types = fresh.length ? fresh : Object.keys(pool).filter(t => pool[t] > 0);
@@ -405,7 +409,7 @@ class Game {
   onGain({ moisture, nutrition }) { nutrition *= this.stats.get('NutritionGain', 1); this.nutrition += nutrition; this.earned += nutrition; if (this.phase === 'play') { this.moisture = Math.min(this.balance.run.maxMoisture, this.moisture + moisture); this.peak = Math.max(this.peak, this.moisture); } }
   onFull(food) {
     this.infected++;
-    const nutrition = food.def.nutrition * this.balance.zones[food.zone].reward * this.stats.get('NutritionGain', 1) * (1 + this.stats.get('ComboBonus', 0) * Math.min(40, this.world.time - this.world.comboTime < 1.2 ? this.world.combo : 0)), moisture = food.def.moisture * this.stats.get('MoistureGain', 1);
+    const nutrition = food.def.nutrition * this.balance.zones[food.zone].reward * this.stats.get('NutritionGain', 1) * (1 + this.stats.get('ComboBonus', 0) * Math.min(40, this.world.liveCombo)), moisture = food.def.moisture * this.stats.get('MoistureGain', 0);
     this.nutrition += nutrition; this.earned += nutrition; food.gave = { nutrition, moisture };
     if (this.phase === 'play') { this.moisture = Math.min(this.balance.run.maxMoisture, this.moisture + moisture); this.peak = Math.max(this.peak, this.moisture); }
   }
@@ -414,7 +418,7 @@ class Game {
   tick(dt) {
     if (this.phase === 'play') {
       this.elapsed += dt; this.moisture -= this.freeze ? 0 : (this.drain + (this.world.root ? this.stats.get('RootCost', this.balance.root.cost) * (.75 + Math.min(1, this.world.root.time * .25)) : 0)) * dt; this.world.update(dt);
-      if (this.moisture <= 0) this.startChain();
+      if (this.moisture <= 0 || this.infected >= this.world.foods.length) this.startChain(); // 다 썩혔으면 기다리지 않고 끝낸다
     } else if (this.phase === 'chain') {
       const run = this.balance.run, before = this.sumRatio(); this.world.update(dt); this.chainTime += dt;
       this.quiet = this.world.busy || (this.sumRatio() - before) / dt > .04 ? 0 : this.quiet + dt;
@@ -475,9 +479,11 @@ class Bot {
     w.fridge.blocks.forEach((b, i) => { if (!w.blocks.some(o => o.i === i)) pass((b.box[0] + b.box[2]) / 2, b.box[3], .9); });
     return list;
   }
+  /** 상점: 살 수 있는 것 중 싼 것부터, 같은 값이면 새 스킬부터 산다. */
+  spend() { const g = this.game; for (;;) { const u = g.balance.upgrades.filter(u => g.canBuy(u)).sort((a, b) => g.priceOf(a) * (a.skill ? .5 : 1) - g.priceOf(b) * (b.skill ? .5 : 1))[0]; if (!u) return; g.buy(u); } }
   /** 다음 칸막이 가까이 오면 가장 많이 깎인 조각을, 아니면 가까운 껍질 음식을 뿌리로 뚫는다. */
   useRoot(dt) {
-    const g = this.game, w = g.world;
+    const g = this.game, w = g.world; if (g.stats.get('RootOn', 0) <= 0) return;
     if (this.goal) { this.hold += dt; const b = this.goal.block, f = this.goal.food; if (!w.root || g.moisture < 5 || this.hold > 9 || (b ? w.hpOf(b) <= 0 : f.shell <= 0 && this.hold > .6)) { w.endRoot(); this.goal = null; this.rest = 1; } return; }
     this.rest = (this.rest || 0) - dt; if (this.rest > 0 || g.moisture < 12) return; this.rest = .5;
     const near = (x, y) => w.nodes.some(n => Math.hypot(n.x - x, n.y - y) < w.stats.get('RootRange', w.balance.root.range) - .5 && !w.blocked(n.x, n.y, x, y)), walls = w.blocks.filter(b => b.zone === w.open + 1).sort((a, b) => w.damage[b.i] - w.damage[a.i]);

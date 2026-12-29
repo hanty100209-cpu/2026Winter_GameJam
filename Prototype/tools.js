@@ -1,17 +1,15 @@
 // 편집 패널: 수치를 바로 바꾸고, 봇으로 성장 곡선을 재고, 원하는 날로 건너뛴다.
 (() => {
-const KEY = 'mold-prototype-changes-2', SKILLS = 'mold-prototype-skills', B = window.BALANCE, base = JSON.parse(JSON.stringify(B)), $ = id => document.getElementById(id);
+const KEY = 'mold-prototype-changes-3', B = window.BALANCE, base = JSON.parse(JSON.stringify(B)), $ = id => document.getElementById(id);
 // 업그레이드는 순서가 바뀌어도 되도록 id로 기억한다: upgrades.<id>.price
 const slot = (o, path) => { const k = path.split('.'); let v = o; for (const key of k.slice(0, -1)) v = v === o.upgrades ? v.find(u => u.id === key) : v?.[key]; return v ? [v, k.at(-1)] : null; };
 const read = (o, path) => { const s = slot(o, path); return s && s[0][s[1]]; };
 let changes = {}; try { changes = JSON.parse(localStorage[KEY] || '{}'); } catch { /* 저장된 값이 깨졌으면 무시 */ }
 for (const path in changes) { const s = slot(B, path); if (s && s[0][s[1]] !== undefined) s[0][s[1]] = changes[path]; else delete changes[path]; }
-try { Object.assign(App.levels, JSON.parse(localStorage[SKILLS] || '{}')); } catch { /* 저장된 값이 깨졌으면 무시 */ }
-for (const id in App.levels) { const u = B.upgrades.find(u => u.id === id); if (!u) delete App.levels[id]; else App.levels[id] = Math.max(0, Math.min(u.max, App.levels[id] | 0)); }
 const lastLevel = {}; // 껐다 켜면 전에 쓰던 단계로 돌아온다
 function setSkill(u, level) {
   if (App.levels[u.id]) lastLevel[u.id] = App.levels[u.id];
-  App.game.setLevel(u.id, Math.max(0, Math.min(u.max, level))); try { localStorage[SKILLS] = JSON.stringify(App.levels); } catch { /* 저장이 막힌 브라우저 */ }
+  App.game.setLevel(u.id, Math.max(0, Math.min(u.max, level))); App.keep(); if (App.game.phase === 'shop') App.refreshTree?.();
 }
 function set(path, value) {
   const s = slot(B, path); s[0][s[1]] = value;
@@ -38,12 +36,12 @@ const channel = new MessageChannel(); // setTimeout은 뒤에 있는 탭에서 �
 const pause = () => new Promise(r => { channel.port1.onmessage = r; channel.port2.postMessage(0); });
 /** 그림 없이 봇이 플레이한다. until일의 아침에서 멈춘다. */
 async function simulate(until, seed, rate, progress) {
-  const game = new Sim.Game(B, FRIDGE, { levels: { ...App.levels }, seed, record: false }), bot = new Sim.Bot(game, rate), dt = 1 / 30; let mark = performance.now();
+  const game = new Sim.Game(B, FRIDGE, { levels: {}, seed, record: false }), bot = new Sim.Bot(game, rate), dt = 1 / 30; let mark = performance.now();
   while (game.day < until) {
     game.play();
     while (game.phase !== 'serve') { if (game.phase === 'play') bot.play(dt); game.tick(dt); if (performance.now() - mark > 40) { progress?.(game.day); await pause(); mark = performance.now(); } }
     game.openShop(); if (game.phase === 'end') break;
-    game.nextDay();
+    bot.spend(); game.nextDay();
   }
   return game;
 }
@@ -75,12 +73,14 @@ async function run(status) {
 }
 
 // ---------- 탭 ----------
-const SPORES = { perZone: '구역마다 떠 있는 수', respawn: '다시 생기는 간격 (초)', drift: '떠다니는 속도', radius: '크기', water: '직접 이은 포자의 수분', chainWater: '연쇄로 터진 포자의 수분', length: '터진 줄기의 길이', speed: '터지는 속도 (배)', stormCombo: '폭풍이 시작되는 연쇄', stormRest: '폭풍 쉬는 시간 (초)' };
+const SPORES = { drift: '떠다니는 속도', radius: '크기', water: '직접 이은 포자의 수분', chainWater: '저절로 터진 포자의 수분', homeRange: '유도 포자가 음식을 찾는 거리', homeSpeed: '유도 포자 속도', chainRadius: '연쇄 폭발 거리', length: '터진 줄기의 길이', speed: '터지는 속도 (배)', stormCombo: '폭풍이 시작되는 연쇄', stormRest: '폭풍 쉬는 시간 (초)' };
 const ROOT = { count: '한꺼번에 자라는 가닥 수', every: '가닥이 나오는 간격 (초)', speed: '자라는 속도', lane: '다발의 폭 (좁을수록 빽빽)', range: '닿는 거리', ease: '빨라지는 데 걸리는 시간 (초)', gather: '가닥이 나올 자리를 찾는 거리', bend: '모여드는 세기', turn: '마우스 쪽으로 도는 정도', bite: '파는 간격 (초)', dig: '1초에 깎는 힘', inFood: '음식 속에서 느려지는 배수', cost: '1초에 더 드는 수분', yieldAt: '무너지기 시작하는 지점 (0~1)', rush: '무너질 때 빨라지는 배수', rot: '파인 음식이 썩는 속도 (배)', reach: '포자가 닿는 거리', shelfHp: '유리 선반의 단단함' };
+const SHROOM = { every: '포자를 뿜는 간격 (초)', blast: '폭발 반지름', spores: '터질 때 나오는 포자', most: '최대 수' };
+const CHAIN = { time: '연쇄가 이어지는 시간 (초)', every: '몇 연쇄마다 빨라지는지', speedMax: '최대 속도 (배)', waterEvery: '몇 연쇄마다 수분을 얻는지', water: '연쇄 수분', sweepEvery: '몇 개 썩힐 때마다 대감염인지' };
 const tabs = {
   '능력'(box) {
     const all = (list, on) => { for (const u of list) setSkill(u, on ? u.max : 0); show('능력'); };
-    box.append(p('이름을 누르면 켜지고 꺼진다. −와 +로 단계를 바꾼다. 플레이 중에도 바로 적용된다.'), bar(button('전부 끝까지', () => all(B.upgrades, true)), button('전부 끄기', () => all(B.upgrades, false)), button('판 다시 시작', () => App.start())));
+    box.append(p('시험용. 영양을 쓰지 않고 바로 켜고 끈다. 이름을 누르면 켜지고 꺼지고, −와 +로 단계를 바꾼다.'), bar(button('전부 끝까지', () => all(B.upgrades, true)), button('전부 끄기', () => all(B.upgrades, false)), button('오늘 다시 하기', () => App.setGame(App.game.save))));
     for (const theme in B.themes) {
       const list = B.upgrades.filter(u => u.theme === theme);
       box.append(el('div', { className: 'group' }, h(B.themes[theme]), button('모두 켜기', () => all(list, true)), button('모두 끄기', () => all(list, false))));
@@ -118,9 +118,11 @@ const tabs = {
   '수치'(box) {
     box.append(h('한 판')); for (const k in RUN) box.append(field(RUN[k], 'run.' + k));
     box.append(h('구역'), table(['이름', '칸막이', '영양', '승객', '자라기', '썩기'], B.zones.map((z, i) => [z.name, ...['hp', 'reward', 'lost', 'grow', 'infect'].map(k => number(`zones.${i}.${k}`))])));
-    box.append(h('칸막이에 주는 피해')); for (const [k, t] of Object.entries({ stem: '줄기 (0이면 못 깎음)', burst: '송곳 균사', spore: '뿌리 폭발', bloom: '개화', acid: '산성 포자 (줄기 하나)', cannon: '포자포 (포자 하나)', healPerDay: '하루마다 아무는 비율' })) box.append(field(t, 'dig.' + k));
-    box.append(h('굵은 뿌리')); for (const k in ROOT) box.append(field(ROOT[k], 'root.' + k));
-    box.append(h('떠다니는 포자')); for (const k in SPORES) box.append(field(SPORES[k], 'spore.' + k));
+    box.append(h('뿌리')); for (const k in ROOT) box.append(field(ROOT[k], 'root.' + k));
+    box.append(h('노드 첫 가격 (위에서부터 줄마다)')); B.prices.forEach((_, i) => box.append(field(`${i + 1}줄`, 'prices.' + i))); box.append(field('한 단계마다 가격 (배)', 'priceGrowth'));
+    box.append(h('버섯')); for (const k in SHROOM) box.append(field(SHROOM[k], 'mushroom.' + k));
+    box.append(h('연쇄')); for (const k in CHAIN) box.append(field(CHAIN[k], 'chain.' + k));
+    box.append(h('포자')); for (const k in SPORES) box.append(field(SPORES[k], 'spore.' + k));
     box.append(h('능력 한 단계의 세기')); for (const u of B.upgrades) box.append(field(u.name + (u.fx[2] ? ' (%)' : ''), `upgrades.${u.id}.fx.${u.fx[1] ? 1 : 2}`));
     box.append(h('균 손맛')); for (const k in FEEL) box.append(field(FEEL[k], 'mold.' + k));
     box.append(h('음식'), table(['이름', '영양', '수분'], Object.keys(B.foods).map(k => [B.foods[k].name, number(`foods.${k}.nutrition`), number(`foods.${k}.moisture`)])));
@@ -134,5 +136,5 @@ let current = '능력';
 function show(name) { current = name; $('tab').replaceChildren(); tabs[name]($('tab')); for (const b of $('tabs').children) b.classList.toggle('on', b.textContent === name); }
 $('tabs').append(...Object.keys(tabs).map(name => button(name, () => show(name))));
 App.boot(); show(current);
-App.onChange(() => { if (current === '성장 곡선' && App.game.phase === 'shop' && !running) show(current); });
+App.onChange(() => { if (current === '능력') { const at = $('tab').scrollTop; show(current); $('tab').scrollTop = at; } if (current === '성장 곡선' && App.game.phase === 'shop' && !running) show(current); });
 })();
