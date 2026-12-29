@@ -20,6 +20,10 @@ public class KTH_ShadowCutscene : MonoBehaviour
     private const float WallZ = 4f;
     private const float DoorWidth = 54f, DoorHeight = 112f, DoorZ = -4f;
     private const float FullFridgeHeight = 104f;
+    // 냉장고 모델을 게임 속 내부에 맞추는 값. 이 크기와 높이에서 모델의 입구가 게임의 바닥(-49.2), 천장(37), 양옆 벽과 겹친다.
+    private const float FridgeFit = 1.05f, FridgeCenterY = -9.9f;
+    private const float OpeningWidth = 48.2f, OpeningHeight = 86f, OpeningCenterY = -6.2f;
+    private const string SurroundName = "Maris_Surround"; // 게임에서 냉장고 테두리만 보여 주는 메시. 모델과 겹친다
     private const float AreaScale = 1.3f; // 그림자 텍스처가 화면보다 넓게 덮는 비율
     private const float MaxStep = 0.05f;  // 잠깐 끊겨도 동작을 건너뛰지 않는다
 
@@ -53,10 +57,9 @@ public class KTH_ShadowCutscene : MonoBehaviour
     private RenderTexture giantTexture;
     private Mesh screenMesh, wallMesh, doorMesh;
     private Transform door;
-    // Jun 씬에서만 연출용 모델을 사용한다. 비어 있는 레이어에 연출을 격리한다.
-    private const int ShowLayer = 30;
-    private int gameMask;
+    // Jun 씬에서만 연출용 모델을 사용한다. 모델은 겉모습만 맡고, 내부는 게임의 선반과 음식이 그대로 보인다.
     private GameObject fridge;
+    private Renderer surround;
     private Quaternion closedDoor;
     private CommandBuffer commands;
     private Texture2D dustTexture;
@@ -100,15 +103,16 @@ public class KTH_ShadowCutscene : MonoBehaviour
         var shelves = FindFirstObjectByType<JunShelfSystem>();
         if (shelves != null && shelves.CutsceneFridge != null)
         {
-            gameMask = view.cullingMask;
             fridge = Instantiate(shelves.CutsceneFridge, transform);
-            float scale = DoorWidth / 1.273f;
+            float scale = DoorWidth / 1.273f * FridgeFit;
             fridge.transform.localScale = Vector3.one * scale;
-            fridge.transform.position = new Vector3(0f, -1.1425f * scale, DoorZ + .549f * scale);
+            fridge.transform.position = new Vector3(0f, FridgeCenterY - 1.1425f * scale, DoorZ + .549f * scale);
             foreach (Transform part in fridge.GetComponentsInChildren<Transform>(true))
                 if (part.name == "Door") door = part;
             closedDoor = door.rotation;
             fridge.SetActive(false);
+            GameObject frame = GameObject.Find(SurroundName);
+            if (frame != null) surround = frame.GetComponent<Renderer>();
         }
         FrameFridge(foods);
 
@@ -125,8 +129,6 @@ public class KTH_ShadowCutscene : MonoBehaviour
         }
 
         CreateVisuals(layer);
-        if (fridge != null)
-            foreach (Transform part in GetComponentsInChildren<Transform>(true)) part.gameObject.layer = ShowLayer;
         ScheduleSounds();
         Evaluate(0f);
     }
@@ -179,9 +181,9 @@ public class KTH_ShadowCutscene : MonoBehaviour
             root.style.translate = new Translate(translate.x, translate.y, translate.z);
             root.style.opacity = opacity;
         }
+        if (surround != null) surround.forceRenderingOff = false;
         if (view != null)
         {
-            if (fridge != null) view.cullingMask = gameMask;
             view.transform.position = cameraHome;
             viewData.requiresDepthTexture = requiredDepth;
         }
@@ -209,8 +211,8 @@ public class KTH_ShadowCutscene : MonoBehaviour
         float centerY = Mathf.Clamp((min + max) * 0.5f, -room, room);
         if (fridge != null)
         {
-            centerY = 0f;
-            frameHeight = Mathf.Max(128f, 130f / aspect);
+            centerY = FridgeCenterY;
+            frameHeight = Mathf.Max(128f, 130f / aspect) * FridgeFit;
         }
         float distance = frameHeight * 0.5f / Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad);
         cameraFar = new Vector3(0f, centerY, -distance);
@@ -248,7 +250,9 @@ public class KTH_ShadowCutscene : MonoBehaviour
         CreateRenderer("Wall", wallMesh, wallMaterial).transform.position = new Vector3(0f, 0f, fridge != null ? 46f : WallZ);
         wallMaterial.SetColor("_WallColor", settings.wallColor);
         wallMaterial.SetColor("_GroutColor", settings.groutColor);
-        wallMaterial.SetVector("_FridgeBox", new Vector4(0f, 0f, 27f, fridge != null ? 48.46f : 56f));
+        wallMaterial.SetVector("_FridgeBox", fridge != null
+            ? new Vector4(0f, FridgeCenterY, 27f * FridgeFit, 48.46f * FridgeFit)
+            : new Vector4(0f, 0f, 27f, 56f));
         wallMaterial.SetVector("_FridgeCast", new Vector4(4.5f, -3.5f, 3f, 0f));
         wallMaterial.SetFloat("_TileSize", 13f);
 
@@ -307,7 +311,7 @@ public class KTH_ShadowCutscene : MonoBehaviour
         {
             bool visible = Clock >= shown && (!returning || returnClock < KTH_ShadowTimeline.ReturnTime * .25f);
             fridge.SetActive(visible);
-            view.cullingMask = visible ? 1 << ShowLayer : gameMask | (1 << ShowLayer);
+            if (surround != null) surround.forceRenderingOff = visible;
         }
         else door.gameObject.SetActive(Clock >= shown);
         float swing = Mathf.InverseLerp(shown + 0.16f, opened, Clock);
@@ -316,12 +320,14 @@ public class KTH_ShadowCutscene : MonoBehaviour
         var swingRotation = Quaternion.Euler(0f, angle, 0f);
         door.rotation = fridge != null ? swingRotation * closedDoor : swingRotation;
 
-        Vector3 edge = door.position + swingRotation * (Vector3.right * DoorWidth), eye = view.transform.position;
+        Vector3 edge = door.position + swingRotation * (Vector3.right * (fridge != null ? DoorWidth * FridgeFit : DoorWidth)), eye = view.transform.position;
         float across = eye.x + (edge.x - eye.x) * (-eye.z / Mathf.Max(1f, edge.z - eye.z));
         float room = Mathf.Lerp(0.20f, 1f, KTH_ShadowEase.Smooth(Clock, shown + 0.30f, opened));
         overlayMaterial.SetVector("_Door", new Vector4((across - cameraFar.x) / frameHeight, 1f - KTH_ShadowEase.Smooth(angle, 18f, 74f), room, DoorZ + 0.05f));
-        overlayMaterial.SetVector("_Inside", new Vector4(fridge != null ? 24f : DoorWidth * 0.5f,
-            fridge != null ? 43f : DoorHeight * 0.5f, KTH_ShadowEase.Smooth(Clock, shown + 0.02f, shown + 0.12f), 0f));
+        float glow = KTH_ShadowEase.Smooth(Clock, shown + 0.02f, shown + 0.12f);
+        overlayMaterial.SetVector("_Inside", fridge != null
+            ? new Vector4(OpeningWidth * 0.5f, OpeningHeight * 0.5f, glow, OpeningCenterY)
+            : new Vector4(DoorWidth * 0.5f, DoorHeight * 0.5f, glow, 0f));
     }
 
     private RenderTexture CreateTexture(int height)
@@ -446,12 +452,12 @@ public class KTH_ShadowCutscene : MonoBehaviour
         overlayMaterial.SetVector("_Beam", new Vector4(0.72f + 0.10f * wide, 0.13f * wide, 0.17f, settings.edgeLight));
         overlayMaterial.SetFloat("_Light", Line.Light(acted));
         overlayMaterial.SetFloat("_Wash", 0.42f);
+        overlayMaterial.SetFloat("_InsideWash", fridge != null ? 0.14f : 0.42f); // 모델 안의 음식은 빛에 묻히지 않고 또렷하게 보인다
         overlayMaterial.SetColor("_WashColor", settings.lightColor.linear);
         overlayMaterial.SetColor("_InkColor", settings.inkColor.linear);
 
         var chest = new Vector2(cameraFar.x, cameraFar.y - frameHeight * 0.12f);
         float shadow = Mathf.Lerp(1f, 0.24f, KTH_ShadowEase.Smooth(Clock, KTH_ShadowTimeline.DoorTime + 1.05f, KTH_ShadowTimeline.DoorTime + 1.35f));
-        if (fridge != null) return; // 빈 내부만 보여 주고 음식 처리는 기존 종료 루틴에 맡긴다.
         foreach (KTH_ShadowFoodPull pull in pulls) pull.Evaluate(returning ? Clock + 1000f : Clock, chest, shadow);
         EmitDust(step);
     }

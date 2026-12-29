@@ -14,7 +14,7 @@ namespace HTY.Hud
     public class FoodBook_HTY : MonoBehaviour
     {
         const string HiddenClass = "hidden";
-        const string UnknownImageClass = "photo__image--unknown";
+        const string UnknownBookClass = "book--unknown";
         const string FilledShapeClass = "shape--filled";
         /// <summary>아직 모르는 음식의 이름 대신 보여 주는 글자.</summary>
         public const string Unknown = "???";
@@ -26,7 +26,7 @@ namespace HTY.Hud
         // 음식 id → 해석도(감염시킨 횟수). 들어 있으면 한 번 이상 감염시킨 음식이다.
         readonly Dictionary<string, int> analysis = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         int page;
-        VisualElement root, backdrop, image, nutritionShapes, moistureShapes, infectionFill, analysisFill;
+        VisualElement root, backdrop, book, image, nutritionShapes, moistureShapes, infectionFill, analysisFill;
         Label nameLabel, gradeLabel, nutritionLabel, moistureLabel, infectionLabel, lossLabel, analysisLabel, speedLabel, descriptionLabel, effectLabel, mistakeLabel, progressLabel, pageLabel;
         Button prevButton, nextButton;
 
@@ -154,6 +154,7 @@ namespace HTY.Hud
         {
             root = GetComponent<UIDocument>().rootVisualElement;
             backdrop = root.Q("book-backdrop");
+            book = root.Q("book");
             image = root.Q("food-image");
             nutritionShapes = root.Q("nutrition-shapes");
             moistureShapes = root.Q("moisture-shapes");
@@ -207,18 +208,18 @@ namespace HTY.Hud
             IngredientSO_HTY food = foods[page];
             bool known = IsInfected(food.Id);
 
-            image.style.backgroundImage = known ? new StyleBackground(food.Image) : new StyleBackground(unknownImage);
-            image.EnableInClassList(UnknownImageClass, !known);
+            book.EnableInClassList(UnknownBookClass, !known);
+            image.style.backgroundImage = new StyleBackground(food.Image);
             nameLabel.text = known ? food.DisplayName : Unknown;
-            gradeLabel.text = known ? new string('★', food.Stars) + new string('☆', IngredientSO_HTY.MaxStars - food.Stars) : "등급 " + Unknown;
+            gradeLabel.text = known ? new string('★', food.Stars) + new string('☆', IngredientSO_HTY.MaxStars - food.Stars) : "";
             ShowLevel(nutritionShapes, nutritionLabel, known ? foodList.nutritionLevel.GetLevel(food.Nutrition) : 0);
             ShowLevel(moistureShapes, moistureLabel, known ? foodList.moistureLevel.GetLevel(food.Moisture) : 0);
             infectionLabel.text = known ? food.Infection.ToString("N0") : Unknown;
-            lossLabel.text = known ? $"다 썩힌 것을 가져가면 사람 {food.Infection:N0}명 감소" : "사람이 얼마나 줄어들지 알 수 없습니다";
-            descriptionLabel.text = known ? food.Description : "아직 감염시키지 않은 음식입니다. 한 번 감염시키면 내용을 볼 수 있습니다.";
+            lossLabel.text = known ? $"다 썩혀 가져가면 승객 -{food.Infection:N0}" : "";
+            descriptionLabel.text = known ? food.Description : "";
 
             bool hasEffect = !string.IsNullOrEmpty(food.RotEffect);
-            effectLabel.text = !known ? "감염시키면 어떻게 썩혀야 하는지 알 수 있습니다" : hasEffect ? food.RotEffect : "특별한 효과가 없습니다";
+            effectLabel.text = known && hasEffect ? food.RotEffect : "";
             mistakeLabel.text = known && !string.IsNullOrEmpty(food.RotMistake) ? "주의: " + food.RotMistake : "";
 
             // 막대는 목록에서 감염도가 가장 높은 음식을 가득 찬 것으로 본다.
@@ -233,12 +234,12 @@ namespace HTY.Hud
 
             int level = GetAnalysis(food.Id);
             bool maxed = level >= food.MaxAnalysis;
-            analysisLabel.text = known ? $"{level} / {food.MaxAnalysis}" : Unknown;
-            speedLabel.text = known ? $"이 음식의 감염 속도 +{SpeedBonus(food)}%{(maxed ? " (최대)" : "")}" : "감염시킬수록 이 음식을 더 빨리 감염시킵니다";
+            analysisLabel.text = known ? $"{level}/{food.MaxAnalysis}" : Unknown;
+            speedLabel.text = known ? $"감염 속도 +{SpeedBonus(food)}%{(maxed ? " (최대)" : "")}" : "";
             analysisFill.style.width = Length.Percent(100f * level / food.MaxAnalysis);
 
-            progressLabel.text = $"알아낸 음식 {knownCount} / {foods.Count}";
-            pageLabel.text = $"{page + 1} / {foods.Count} 쪽";
+            progressLabel.text = $"{knownCount}/{foods.Count}";
+            pageLabel.text = $"{page + 1}/{foods.Count}";
             prevButton.SetEnabled(page > 0);
             nextButton.SetEnabled(page < foods.Count - 1);
         }

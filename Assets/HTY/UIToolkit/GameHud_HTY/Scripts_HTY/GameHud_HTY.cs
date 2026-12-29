@@ -22,7 +22,7 @@ namespace HTY.Hud
         [SerializeField] Font font;
 
         [Tooltip("남은 승객이 줄 때 숫자가 차르륵 내려가는 시간(초). 0이면 바로 바뀐다")]
-        [SerializeField, Min(0f)] float survivorsRollTime = 1.9f;
+        [SerializeField, Min(0f)] float survivorsRollTime = 2.6f;
 
         // 씬을 다시 불러와도 계속 쓴다. HUD가 꺼질 때 없애면 글자를 그리던 중에 오류가 난다.
         static FontAsset osFont;
