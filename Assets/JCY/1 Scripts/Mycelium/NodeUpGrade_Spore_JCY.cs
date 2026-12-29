@@ -13,6 +13,11 @@ namespace JCY
         [Tooltip("마디가 생길 때 포자가 나올 확률에 더하는 값. 0.5면 50%.")]
         [SerializeField, Range(0f, 1f)] private float sporeChance = 0.5f;
 
+        public override void Clear(KTH_MyceliumNetwork network)
+        {
+            if (network.TryGetComponent(out MyceliumGrowth_JCY growth)) growth.ClearNodeEffects();
+        }
+
         public override void Apply(KTH_MyceliumNetwork network)
         {
             // 씬에 미리 붙여 둔 것이 있으면 그 수치를 그대로 쓴다.

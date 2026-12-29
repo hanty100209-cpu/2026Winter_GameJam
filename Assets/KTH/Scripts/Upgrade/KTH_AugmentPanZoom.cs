@@ -48,12 +48,13 @@ public class KTH_AugmentPanZoom : MonoBehaviour, IBeginDragHandler, IDragHandler
 
     /// <summary>
     /// 새로 드러난 범위까지 끌어서 볼 수 있게 넓히고, 그곳이 화면 밖이면 보일 만큼만 돌아갈 위치를 옮긴다.
-    /// 연출로 다가가 있는 동안 부르면 화면이 튀지 않는다.
+    /// 연출로 다가가 있는 동안 부르면 화면이 튀지 않는다. keepView면 화면은 그대로 두고 범위만 넓힌다.
     /// </summary>
-    public void Include(Vector2 min, Vector2 max)
+    public void Include(Vector2 min, Vector2 max, bool keepView)
     {
         boundsMin = Vector2.Min(boundsMin, min);
         boundsMax = Vector2.Max(boundsMax, max);
+        if (keepView) return;
         Vector2 half = ((RectTransform)transform).rect.size * 0.5f;
         Vector2 low = targetPosition + min * targetScale + half;  // 화면 왼쪽 아래 끝에서부터의 거리. 음수면 넘쳤다
         Vector2 high = half - (targetPosition + max * targetScale);

@@ -69,8 +69,28 @@ namespace HTY.Hud
         public float TimeLeft { get; private set; }
         public bool IsEnded { get; private set; }
 
+        /// <summary>true인 동안 새 주문을 받지 않는다. 튜토리얼에서 쓴다.</summary>
+        public bool OrdersPaused { get; set; }
+        /// <summary>true인 동안 주문의 제한 시간이 흐르지 않는다. 튜토리얼에서 쓴다.</summary>
+        public bool TimerPaused { get; set; }
+
         /// <summary>생존 인간 수가 0이 되었을 때.</summary>
         public event Action Ended;
+
+        /// <summary>오늘 끝까지 마친 주문 수. 진행 중인 주문은 세지 않는다.</summary>
+        public int CompletedOrders => Current != null ? OrderCount - 1 : OrderCount;
+
+        /// <summary>
+        /// 저장한 일차와 주문 수에서 이어서 시작한다. Start보다 먼저 불러야 한다.
+        /// 그날 주문을 다 마친 기록이면 다음 날로 넘기고 true를 돌려준다.
+        /// </summary>
+        public bool Restore(int day, int completedOrders)
+        {
+            bool isDayOver = completedOrders >= ordersPerDay;
+            Day = Mathf.Max(1, day) + (isDayOver ? 1 : 0);
+            OrderCount = isDayOver ? 0 : Mathf.Max(0, completedOrders);
+            return isDayOver;
+        }
 
         IEnumerator Start()
         {
@@ -82,6 +102,7 @@ namespace HTY.Hud
             DishSO_HTY last = null;
             while (true)
             {
+                while (OrdersPaused) yield return null;
                 Current = PickDish(last);
                 if (Current == null)
                 {
@@ -97,7 +118,7 @@ namespace HTY.Hud
                 while (menuBoard.IsShowing) yield return null;
                 RevealCard();
 
-                for (; TimeLeft > 0f; TimeLeft -= Time.deltaTime)
+                for (; TimeLeft > 0f; TimeLeft -= TimerPaused ? 0f : Time.deltaTime)
                 {
                     RefreshTimer();
                     yield return null;
@@ -138,6 +159,14 @@ namespace HTY.Hud
             nameLabel = root.Q<Label>("order-name");
             timeLabel = root.Q<Label>("order-time");
             resultLabel = root.Q<Label>("order-result");
+            card.RegisterCallback<ClickEvent>(e => ReopenMenu());
+        }
+
+        // 주문 카드를 누르면 메뉴판을 다시 보여 준다. 보는 동안에도 제한 시간은 흐른다.
+        void ReopenMenu()
+        {
+            if (Current == null || menuTime <= 0f || menuBoard.IsShowing) return;
+            menuBoard.Show(Current, menuTime, image);
         }
 
         // 같은 요리가 연달아 나오지 않게 하되, 만들 수 있는 요리가 하나뿐이면 다시 낸다.

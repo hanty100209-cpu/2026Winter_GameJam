@@ -216,6 +216,12 @@ public class KTH_AugmentUnlockEffect : MaskableGraphic
         Stop();
     }
 
+    /// <summary>이미 터졌다면 다음 노드가 자라는 과정만 바로 끝낸다. 화면은 하던 대로 천천히 돌아온다.</summary>
+    public void FinishSpread()
+    {
+        if (IsPlaying && hasBurst && !hasArrived) Arrive();
+    }
+
     protected override void OnDisable()
     {
         FinishNow();

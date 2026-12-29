@@ -1,4 +1,5 @@
 using System;
+using JCY;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -13,6 +14,8 @@ public class KTH_AugmentNodeView : MonoBehaviour
 
     public KTH_AugmentNode Node { get; private set; }
     public Text NameText => nameText;
+    /// <summary>꾹 누르기. 되풀이할 일은 증강 창이 정한다.</summary>
+    public HoldButton_JCY Hold { get; private set; }
     /// <summary>도트 칸에 맞춘 제자리.</summary>
     public Vector2 Home { get; private set; }
 
@@ -35,7 +38,11 @@ public class KTH_AugmentNodeView : MonoBehaviour
 
         icon.sprite = node.icon;
         icon.enabled = node.icon != null && !node.IsEmpty;
-        button.onClick.AddListener(() => onClick(node));
+        Hold = button.gameObject.AddComponent<HoldButton_JCY>();
+        button.onClick.AddListener(() =>
+        {
+            if (!Hold.WasHeld) onClick(node); // 꾹 눌러 강화한 뒤 손을 떼는 것은 클릭이 아니다
+        });
     }
 
     public void Show(int level, Color ringColor, Color fillColor, Color textColor)

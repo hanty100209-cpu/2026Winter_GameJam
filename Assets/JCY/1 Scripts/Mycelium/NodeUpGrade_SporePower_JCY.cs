@@ -13,6 +13,11 @@ namespace JCY
         [Tooltip("길어지는 퍼센트. 20이면 +20%.")]
         [SerializeField, Min(0f)] private float addPercent = 20f;
 
+        public override void Clear(KTH_MyceliumNetwork network)
+        {
+            if (network.TryGetComponent(out MyceliumGrowth_JCY growth)) growth.ClearNodeEffects();
+        }
+
         public override void Apply(KTH_MyceliumNetwork network)
         {
             // 씬에 미리 붙여 둔 것이 있으면 그 수치를 그대로 쓴다.

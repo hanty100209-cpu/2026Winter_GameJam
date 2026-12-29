@@ -11,7 +11,7 @@
     <!-- 어두운 바깥쪽을 누르면 책이 닫힌다 -->
     <ui:VisualElement name="book-backdrop" class="book-backdrop hidden">
         <ui:VisualElement name="book" class="book">
-            <!-- 왼쪽 면: 이미지 -->
+            <!-- 왼쪽 면: 이미지, 설명 -->
             <ui:VisualElement class="page page--left">
                 <ui:Label text="음식 레시피 북" class="page__header" />
                 <ui:VisualElement class="photo">
@@ -19,12 +19,13 @@
                 </ui:VisualElement>
                 <ui:Label name="food-name" class="food-name" />
                 <ui:Label name="food-grade" class="food-grade" />
+                <ui:Label name="food-description" class="description" />
                 <ui:VisualElement class="page__footer">
                     <ui:Button name="book-prev" text="◀ 이전" class="book-link" focusable="false" />
                 </ui:VisualElement>
             </ui:VisualElement>
 
-            <!-- 오른쪽 면: 영양, 수분, 감염도, 해석도, 설명 -->
+            <!-- 오른쪽 면: 영양, 수분, 감염도, 해석도, 썩힐 때 효과 -->
             <ui:VisualElement class="page page--right">
                 <ui:VisualElement class="page__top">
                     <ui:Label name="book-progress" class="page__header" />
@@ -74,8 +75,9 @@
                 </ui:VisualElement>
                 <ui:Label name="food-speed" class="note" />
 
-                <ui:Label text="설명" class="fact__label fact__label--description" />
-                <ui:Label name="food-description" class="description" />
+                <ui:Label text="썩힐 때 효과" class="fact__label fact__label--effect" />
+                <ui:Label name="food-effect" class="effect" />
+                <ui:Label name="food-mistake" class="note note--mistake" />
 
                 <ui:VisualElement class="page__footer">
                     <ui:Label name="book-page" class="page-number" />
