@@ -140,7 +140,7 @@ MonoBehaviour:
     ability:
       rid: 5570730178806284350
   - id: 00dd53195fd14df79b60941aecef2f5a
-    position: {x: 14.645347, y: 390.67334}
+    position: {x: -38.68818, y: 408.45132}
     parentIds:
     - root
     displayName: "\uB178\uB4DC \uC2A4\uD53C\uB4DC \uC99D\uAC00"
@@ -282,7 +282,7 @@ MonoBehaviour:
     ability:
       rid: 5570730185380593670
   - id: spore
-    position: {x: 720, y: 230}
+    position: {x: 724.4446, y: 230}
     parentIds:
     - branch
     displayName: "\uD3EC\uC790"
@@ -296,7 +296,7 @@ MonoBehaviour:
     maxLevel: 5
     priceGrowth: 1.5
     ability:
-      rid: 5570730185380593671
+      rid: 950786844605808704
   - id: spore_chance
     position: {x: 980, y: 320}
     parentIds:
@@ -312,7 +312,7 @@ MonoBehaviour:
     maxLevel: 5
     priceGrowth: 1.5
     ability:
-      rid: 5570730185380593672
+      rid: 950786844605808705
   - id: spore_power
     position: {x: 1000, y: 130}
     parentIds:
@@ -328,15 +328,14 @@ MonoBehaviour:
     maxLevel: 5
     priceGrowth: 1.5
     ability:
-      rid: 5570730185380593673
+      rid: 950786844605808709
   - id: bloom
-    position: {x: 400, y: 370}
+    position: {x: 401.01993, y: 368.9801}
     parentIds:
     - 47c3b0103e9e4a2c95a315156f2f5661
     displayName: "\uAC1C\uD654"
-    description: "\uC74C\uC2DD\uC774 \uC644\uC804\uD788 \uAC10\uC5FC\uB418\uBA74
-      50% \uD655\uB960\uB85C\n\uACF0\uD321\uC774\uAC00 \uD321 \uD130\uC838 \uC8FC\uBCC0\uC73C\uB85C
-      \uD37C\uC9C4\uB2E4."
+    description: "\uC74C\uC2DD\uC774 \uC644\uC804\uD788 \uAC10\uC5FC\uB418\n\uACF0\uD321\uC774\uAC00
+      \uD321 \uD130\uC838 \uC8FC\uBCC0\uC73C\uB85C \uD37C\uC9C4\uB2E4."
     icon: {fileID: 0}
     price: 30
     size: 150
@@ -345,7 +344,7 @@ MonoBehaviour:
     maxLevel: 5
     priceGrowth: 1.5
     ability:
-      rid: 5570730185380593674
+      rid: 950786844605808706
   - id: bloom_chance
     position: {x: 660, y: 480}
     parentIds:
@@ -361,7 +360,7 @@ MonoBehaviour:
     maxLevel: 5
     priceGrowth: 1.5
     ability:
-      rid: 5570730185380593675
+      rid: 950786844605808707
   - id: bloom_range
     position: {x: 430, y: 620}
     parentIds:
@@ -377,7 +376,7 @@ MonoBehaviour:
     maxLevel: 5
     priceGrowth: 1.5
     ability:
-      rid: 5570730185380593676
+      rid: 950786844605808708
   - id: infect_speed
     position: {x: 200, y: 520}
     parentIds:
@@ -479,6 +478,30 @@ MonoBehaviour:
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
+    - rid: 950786844605808704
+      type: {class: NodeUpGrade_Spore_JCY, ns: JCY, asm: Assembly-CSharp}
+      data:
+        sporeChance: 0.3
+    - rid: 950786844605808705
+      type: {class: NodeUpGrade_Spore_JCY, ns: JCY, asm: Assembly-CSharp}
+      data:
+        sporeChance: 0.1
+    - rid: 950786844605808706
+      type: {class: NodeUpGrade_FoodBurst_JCY, ns: JCY, asm: Assembly-CSharp}
+      data:
+        branchCount: 9
+    - rid: 950786844605808707
+      type: {class: NodeUpGrade_FoodBurst_JCY, ns: JCY, asm: Assembly-CSharp}
+      data:
+        branchCount: 2
+    - rid: 950786844605808708
+      type: {class: NodeUpGrade_FoodBurstRange_JCY, ns: JCY, asm: Assembly-CSharp}
+      data:
+        addPercent: 20
+    - rid: 950786844605808709
+      type: {class: NodeUpGrade_SporePower_JCY, ns: JCY, asm: Assembly-CSharp}
+      data:
+        addPercent: 20
     - rid: 5570730178806284350
       type: {class: KTH_NodeUpGrade_Length, ns: , asm: Assembly-CSharp}
       data:
@@ -578,48 +601,6 @@ MonoBehaviour:
         - stat: 15
           add: 0.05
           percent: 0
-    - rid: 5570730185380593671
-      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
-      data:
-        effects:
-        - stat: 16
-          add: 0.3
-          percent: 0
-    - rid: 5570730185380593672
-      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
-      data:
-        effects:
-        - stat: 16
-          add: 0.1
-          percent: 0
-    - rid: 5570730185380593673
-      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
-      data:
-        effects:
-        - stat: 17
-          add: 0
-          percent: 20
-    - rid: 5570730185380593674
-      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
-      data:
-        effects:
-        - stat: 21
-          add: 0.5
-          percent: 0
-    - rid: 5570730185380593675
-      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
-      data:
-        effects:
-        - stat: 21
-          add: 0.1
-          percent: 0
-    - rid: 5570730185380593676
-      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
-      data:
-        effects:
-        - stat: 22
-          add: 0
-          percent: 20
     - rid: 5570730185380593677
       type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
       data:

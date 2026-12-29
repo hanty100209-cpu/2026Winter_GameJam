@@ -61,12 +61,16 @@ namespace JCY
         private BranchBurst_JCY burst;
         private BurstEffect_JCY effect;
         private float sporeChance;
+        private float burstLengthPercent;
 
         /// <summary>지금 떠 있는 포자의 개수. 날아가는 중인 것도 센다.</summary>
         public int SporeCount => spores.Count;
 
         /// <summary>마디에서 포자가 나올 확률을 올린다. 포자 노드가 부른다.</summary>
         public void AddSporeChance(float amount) => sporeChance = Mathf.Clamp01(sporeChance + amount);
+
+        /// <summary>포자가 터질 때 퍼지는 가지를 늘린다. 20이면 +20%. 포자 폭발 위력 노드가 부른다.</summary>
+        public void AddBurstLengthPercent(float amount) => burstLengthPercent = Mathf.Max(0f, burstLengthPercent + amount);
 
         private void Awake()
         {
@@ -227,7 +231,7 @@ namespace JCY
             if (spore.Food != null) network.InfectFood(spore.Food, spore.TouchPoint);
             burst.Connect(spore.TouchPoint, center);
             burst.AddNode(center);
-            burst.Burst(center, burstCount, burstLength, 0f);
+            burst.Burst(center, burstCount, burstLength * (1f + burstLengthPercent / 100f), 0f);
 
             effect.Puff(center, 45, 6f, 0.1f, dustColor);
             effect.Ring(center, 1.1f, 0.35f, dustColor);
