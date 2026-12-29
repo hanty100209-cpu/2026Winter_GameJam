@@ -18,7 +18,6 @@ public class JunBalance : ScriptableObject
         [JunLabel("  1초마다 빨라지는 양")] public float drainGrowth = 0.04f;
         [JunLabel("  더 가파르게 빨라지는 양", "지난 초의 제곱에 곱한다")] public float drainAccel = 0.003f;
         [JunLabel("시작 승객 수")] public int survivors = 10000;
-        [JunLabel("음식 하나에 줄어드는 인원", "층의 '인원 피해'를 곱한다")] public float lostPerFood = 4f;
         [JunLabel("마지막 날", "이 날이 끝나도 사람이 남아 있으면 진다. 0이면 끝이 없다")] public int lastDay = 0;
         [JunLabel("노드 하나를 보장하는 날", "이 날까지는 가장 싼 노드를 찍을 영양이 모자라면 채워 준다. 0이면 끈다")] public int sureNodeDays = 9;
         [JunLabel("첫날 메뉴 재료 수")] public int menuStart = 2;
@@ -147,7 +146,6 @@ public class JunBalance : ScriptableObject
         public float floorHp;     // 이 층으로 내려오는 칸막이
         public float shelfHp;     // 이 층 안의 선반
         public float reward = 1f;
-        public float lost = 1f;
         public float grow = 1f;
         public float infect = 1f;
     }
@@ -159,6 +157,7 @@ public class JunBalance : ScriptableObject
         public string name;
         public float nutrition;
         public float moisture;
+        public float lost; // 다 썩은 것을 사람이 가져갔을 때 줄어드는 승객
         public float shell;
         public float range = 1f;
     }

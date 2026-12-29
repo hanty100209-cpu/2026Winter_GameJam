@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 702ea1263c5f5e94e934cfa971fa5c6e, type: 3}
+  m_Name: Ingredient_BlackBag
+  m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.IngredientSO_HTY
+  id: BlackBag
+  displayName: "검은 봉지"
+  image: {fileID: 21300000, guid: 4bef2f5879ec1784599ea29241ce67b6, type: 3}
+  stars: 5
+  description: "안에 무엇이 들었는지 아무도 모른다."
+  rotEffect: 
+  rotMistake: 
+  nutrition: 0
+  moisture: 0
+  infection: 0
+  maxAnalysis: 10
+  speedPerAnalysis: 10

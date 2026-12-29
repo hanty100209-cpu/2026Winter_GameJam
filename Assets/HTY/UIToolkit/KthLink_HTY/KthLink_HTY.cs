@@ -26,7 +26,7 @@ namespace HTY.Hud
 
         [Header("테스트")]
         [Tooltip("누르면 노드 창을 열고 닫는다. 이렇게 연 동안은 영양이 들지 않는다. None이면 쓰지 않는다")]
-        [SerializeField] Key freeNodeKey = Key.N;
+        [SerializeField] Key freeNodeKey = Key.None;
 
         readonly HashSet<KTH_Food> linkedFoods = new HashSet<KTH_Food>();
         bool augmentOpen, choosingNodes, nextDayPressed;
@@ -55,7 +55,7 @@ namespace HTY.Hud
 
             JunBalance balance = JunBalance.Current;
             foreach (JunBalance.Food food in balance.foods)
-                book.SetGains(food.id, Mathf.RoundToInt(food.nutrition), Mathf.RoundToInt(food.moisture), Mathf.RoundToInt(balance.day.lostPerFood));
+                book.SetGains(food.id, Mathf.RoundToInt(food.nutrition), Mathf.RoundToInt(food.moisture), Mathf.RoundToInt(food.lost));
         }
 
         void Update()

@@ -181,7 +181,16 @@ public class KTH_AugmentPanel : MonoBehaviour
     }
 
     /// <summary>창 가운데의 캐릭터.</summary>
-    public RectTransform Character => views.Find(view => view.Node.unlockedAtStart).Icon;
+    public RectTransform Character
+    {
+        get
+        {
+            // 균사체를 직접 열게 해 두면 처음부터 열린 노드가 없으므로, 부모 없는 뿌리 노드를 쓴다.
+            int index = views.FindIndex(view => view.Node.unlockedAtStart);
+            if (index < 0) index = views.FindIndex(view => view.Node.parentIds.Count == 0);
+            return views[Mathf.Max(index, 0)].Icon;
+        }
+    }
 
     /// <summary>다음 날로 넘어가는 연출을 시작하기 전에 남은 연출과 설명창을 정리한다.</summary>
     public void PrepareLeave()
@@ -478,12 +487,15 @@ public class KTH_AugmentPanel : MonoBehaviour
         int cheapest = int.MaxValue;
         foreach (KTH_AugmentNode node in tree.nodes)
         {
-            if (node.unlockedAtStart || IsMaxLevel(node)) continue;
-            if (!IsUnlocked(node) && !node.parentIds.TrueForAll(id => tree.Find(id) is not KTH_AugmentNode parent || parent.unlockedAtStart || IsUnlocked(parent))) continue;
+            if (OpensForFree(node) || IsMaxLevel(node)) continue;
+            if (!IsUnlocked(node) && !node.parentIds.TrueForAll(id => tree.Find(id) is not KTH_AugmentNode parent || OpensForFree(parent) || IsUnlocked(parent))) continue;
             cheapest = Mathf.Min(cheapest, node.GetPrice(GetLevel(node)));
         }
         return cheapest == int.MaxValue ? 0 : cheapest;
     }
+
+    // 영양 없이 열 수 있는 노드(균사체)는 이미 열린 셈 치고, 그 다음 노드의 가격을 본다.
+    private static bool OpensForFree(KTH_AugmentNode node) => node.unlockedAtStart || (!node.IsEmpty && node.GetPrice(0) == 0);
 
     /// <summary>노드 id별 현재 레벨. 저장할 때 쓴다.</summary>
     public IReadOnlyDictionary<string, int> Levels => levels;
