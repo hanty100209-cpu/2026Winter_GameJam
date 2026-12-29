@@ -18,7 +18,7 @@ MonoBehaviour:
     parentIds: []
     displayName: "\uade0\uc0ac\uccb4"
     description: "\ubaa8\ub4e0 \ub2a5\ub825\uc774 \uc5ec\uae30\uc11c \uc2dc\uc791\ub429\ub2c8\ub2e4!"
-    icon: {fileID: 21300000, guid: d91d26518fd8d68f490e0b8d3de9dce5, type: 3}
+    icon: {fileID: 21300000, guid: 19faa3cf552b468389e51d961f3bda83, type: 3}
     price: 0
     size: 168
     unlockedAtStart: 1
@@ -28,7 +28,7 @@ MonoBehaviour:
     ability:
       rid: 5570730180157374465
   - id: jun_branch
-    position: {x: -1180, y: -230}
+    position: {x: -224, y: -132}
     parentIds:
     - root
     displayName: "\uac00\uc9c0"
@@ -43,7 +43,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416256
   - id: jun_branchUp
-    position: {x: -1480, y: -415}
+    position: {x: -536, y: 36}
     parentIds:
     - jun_branch
     displayName: "\uac00\uc9c0 \uc99d\uac00"
@@ -58,7 +58,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416257
   - id: jun_speed
-    position: {x: -1180, y: -415}
+    position: {x: -384, y: -224}
     parentIds:
     - jun_branch
     displayName: "\uc904\uae30 \uc18d\ub3c4"
@@ -73,7 +73,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416258
   - id: jun_length
-    position: {x: -914, y: -415}
+    position: {x: -252, y: -452}
     parentIds:
     - jun_branch
     displayName: "\uc904\uae30 \uae38\uc774"
@@ -88,7 +88,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416259
   - id: jun_root
-    position: {x: -1066, y: -600}
+    position: {x: -488, y: -412}
     parentIds:
     - jun_speed
     - jun_length
@@ -104,7 +104,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416260
   - id: jun_rootUp
-    position: {x: -1277, y: -600}
+    position: {x: -596, y: -232}
     parentIds:
     - jun_root
     displayName: "\ubfcc\ub9ac \uc99d\uac00"
@@ -119,7 +119,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416261
   - id: jun_twig
-    position: {x: -1480, y: -785}
+    position: {x: -856, y: -148}
     parentIds:
     - jun_branchUp
     displayName: "\uc794\uac00\uc9c0"
@@ -134,7 +134,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416262
   - id: jun_burst
-    position: {x: -1277, y: -785}
+    position: {x: -756, y: -324}
     parentIds:
     - jun_root
     displayName: "\ud3ed\ubc1c\uc801 \uc131\uc7a5"
@@ -149,7 +149,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416263
   - id: jun_sprout
-    position: {x: -1066, y: -785}
+    position: {x: -648, y: -508}
     parentIds:
     - jun_root
     displayName: "\ucd94\uac00 \uc131\uc7a5"
@@ -164,7 +164,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416264
   - id: jun_bounce
-    position: {x: -860, y: -785}
+    position: {x: -544, y: -684}
     parentIds:
     - jun_root
     displayName: "\ud295\uae30\uae30"
@@ -179,7 +179,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416265
   - id: jun_bounceUp
-    position: {x: -860, y: -1027}
+    position: {x: -756, y: -804}
     parentIds:
     - jun_bounce
     displayName: "\ud295\uae30\uae30+"
@@ -194,7 +194,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416266
   - id: jun_twigUp
-    position: {x: -1480, y: -1027}
+    position: {x: -1064, y: -268}
     parentIds:
     - jun_twig
     displayName: "\uc794\uac00\uc9c0 \uc99d\uac00"
@@ -209,7 +209,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416267
   - id: jun_burstUp
-    position: {x: -1277, y: -1027}
+    position: {x: -964, y: -444}
     parentIds:
     - jun_burst
     displayName: "\ud3ed\ubc1c\uc801 \uc131\uc7a5 \uc99d\uac00"
@@ -224,7 +224,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416268
   - id: jun_sproutUp
-    position: {x: -1066, y: -1027}
+    position: {x: -860, y: -628}
     parentIds:
     - jun_sprout
     displayName: "\ucd94\uac00 \uc131\uc7a5 \uac15\ud654"
@@ -239,7 +239,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416269
   - id: jun_auto
-    position: {x: -1180, y: -1283}
+    position: {x: -1136, y: -656}
     parentIds:
     - jun_sproutUp
     - jun_burstUp
@@ -257,7 +257,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416270
   - id: jun_spore
-    position: {x: 0, y: -230}
+    position: {x: 0, y: 260}
     parentIds:
     - root
     displayName: "\ud3ec\uc790"
@@ -272,7 +272,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416271
   - id: jun_sporeUp
-    position: {x: 0, y: -415}
+    position: {x: 0, y: 444}
     parentIds:
     - jun_spore
     displayName: "\ud3ec\uc790 \uc99d\uac00"
@@ -287,7 +287,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416272
   - id: jun_sporeWet
-    position: {x: 228.00002, y: -415}
+    position: {x: -228, y: 444}
     parentIds:
     - jun_spore
     displayName: "\ud3ec\uc790 \uc218\ubd84"
@@ -302,7 +302,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416273
   - id: jun_shroom
-    position: {x: -218, y: -415}
+    position: {x: 220, y: 444}
     parentIds:
     - jun_spore
     displayName: "\ubc84\uc12f"
@@ -317,7 +317,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416274
   - id: jun_shroomUp
-    position: {x: -106, y: -623}
+    position: {x: 108, y: 652}
     parentIds:
     - jun_shroom
     displayName: "\ubc84\uc12f \uc99d\uac00"
@@ -332,7 +332,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416275
   - id: jun_pop
-    position: {x: 114, y: -623}
+    position: {x: -112, y: 652}
     parentIds:
     - jun_sporeUp
     - jun_sporeWet
@@ -348,7 +348,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416276
   - id: jun_popUp
-    position: {x: 359, y: -623}
+    position: {x: -360, y: 652}
     parentIds:
     - jun_pop
     displayName: "\ud3ec\uc790 \ud3ed\ubc1c \uac15\ud654"
@@ -363,7 +363,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416277
   - id: jun_shroomSpore
-    position: {x: -307, y: -623}
+    position: {x: 308, y: 652}
     parentIds:
     - jun_shroom
     displayName: "\ubc84\uc12f \ud3ec\uc790"
@@ -378,7 +378,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416278
   - id: jun_homing
-    position: {x: -34, y: -1027}
+    position: {x: 36, y: 1056}
     parentIds:
     - jun_shroomPop
     displayName: "\uc720\ub3c4 \ud3ec\uc790"
@@ -393,7 +393,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416279
   - id: jun_shroomPop
-    position: {x: -218, y: -873}
+    position: {x: 220, y: 904}
     parentIds:
     - jun_shroomUp
     - jun_shroomSpore
@@ -409,7 +409,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416280
   - id: jun_popChain
-    position: {x: 114, y: -873}
+    position: {x: -112, y: 904}
     parentIds:
     - jun_homing
     - jun_pop
@@ -425,7 +425,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416281
   - id: jun_chainBlast
-    position: {x: -34, y: -1283}
+    position: {x: 36, y: 1312}
     parentIds:
     - jun_homing
     displayName: "\uc5f0\uc1c4 \ud3ed\ubc1c"
@@ -440,7 +440,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416282
   - id: jun_water
-    position: {x: 971, y: -230}
+    position: {x: 224, y: -132}
     parentIds:
     - root
     displayName: "\uc218\ubd84 \ud761\uc218"
@@ -455,7 +455,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416283
   - id: jun_nutri
-    position: {x: 705, y: -415}
+    position: {x: 252, y: -452}
     parentIds:
     - jun_water
     displayName: "\uc601\uc591 \uc99d\uac00"
@@ -470,7 +470,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416284
   - id: jun_waterUp
-    position: {x: 850, y: -623}
+    position: {x: 504, y: -432}
     parentIds:
     - jun_store
     displayName: "\uc218\ubd84 \ud761\uc218 \uac15\ud654"
@@ -485,7 +485,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416285
   - id: jun_infect
-    position: {x: 1232, y: -415}
+    position: {x: 516, y: 4}
     parentIds:
     - jun_water
     displayName: "\uac10\uc5fc \uc18d\ub3c4"
@@ -500,7 +500,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416286
   - id: jun_save
-    position: {x: 1070, y: -623}
+    position: {x: 616, y: -240}
     parentIds:
     - jun_store
     displayName: "\uc218\ubd84 \uc808\uc57d"
@@ -515,7 +515,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416287
   - id: jun_store
-    position: {x: 971, y: -415}
+    position: {x: 384, y: -224}
     parentIds:
     - jun_water
     displayName: "\uc2dc\uc791 \uc218\ubd84"
@@ -530,7 +530,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416288
   - id: jun_bloom
-    position: {x: 1319, y: -785}
+    position: {x: 880, y: -108}
     parentIds:
     - jun_infect
     displayName: "\uc74c\uc2dd \ud3ed\ubc1c"
@@ -545,7 +545,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416289
   - id: jun_bloomUp
-    position: {x: 1319, y: -1002}
+    position: {x: 1068, y: -216}
     parentIds:
     - jun_bloom
     displayName: "\uc74c\uc2dd \ud3ed\ubc1c \uac15\ud654"
@@ -560,7 +560,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416290
   - id: jun_combo
-    position: {x: 705, y: -785}
+    position: {x: 572, y: -636}
     parentIds:
     - jun_nutri
     displayName: "\uc5f0\uc1c4 \ubcf4\ub108\uc2a4"
@@ -575,7 +575,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416291
   - id: jun_instant
-    position: {x: 1137, y: -785}
+    position: {x: 788, y: -264}
     parentIds:
     - jun_infect
     displayName: "\ube60\ub978 \uac10\uc5fc"
@@ -590,7 +590,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416292
   - id: jun_comboUp
-    position: {x: 705, y: -1002}
+    position: {x: 760, y: -748}
     parentIds:
     - jun_combo
     - jun_comboWet
@@ -606,7 +606,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416293
   - id: jun_comboWet
-    position: {x: 951, y: -785}
+    position: {x: 696, y: -424}
     parentIds:
     - jun_waterUp
     - jun_save
@@ -622,7 +622,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416294
   - id: jun_sweep
-    position: {x: 951, y: -1283}
+    position: {x: 1128, y: -672}
     parentIds:
     - a303605b8e95491989095ae197fc1ce3
     - jun_bloomUp
@@ -639,7 +639,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416295
   - id: a303605b8e95491989095ae197fc1ce3
-    position: {x: 1070, y: -1002}
+    position: {x: 944, y: -432}
     parentIds:
     - jun_instant
     displayName: "\uac10\uc5fc \uc18d\ub3c4 \uac15\ud654"
@@ -654,7 +654,7 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416296
   - id: 6b51b1161ddf47c5abe9dc95fafc9168
-    position: {x: -860, y: -600}
+    position: {x: -384, y: -592}
     parentIds:
     - jun_root
     displayName: "\ubfcc\ub9ac \uac15\ud654"

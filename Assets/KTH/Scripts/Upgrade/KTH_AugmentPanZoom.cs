@@ -18,6 +18,9 @@ public class KTH_AugmentPanZoom : MonoBehaviour, IBeginDragHandler, IDragHandler
     [Tooltip("확대가 따라오는 시간"), Range(0f, 0.5f)]
     [SerializeField] private float zoomDuration = 0.15f;
 
+    [Tooltip("노드가 아주 많아져도 창을 열 때는 이보다 작게 보이지 않는다. 다 보려면 휠로 줄인다"), Range(0.1f, 1f)]
+    [SerializeField] private float smallestStart = 0.45f;
+
     private const float MaxFit = 1.25f; // 노드가 몇 개 없을 때도 이보다 크게 보이지는 않는다
     private Vector2 boundsMin, boundsMax; // 확대하기 전 노드들이 놓인 범위
     private float fitScale = 1f;
@@ -43,7 +46,7 @@ public class KTH_AugmentPanZoom : MonoBehaviour, IBeginDragHandler, IDragHandler
         Vector2 treeSize = max - min;
         Vector2 space = ((RectTransform)transform).rect.size;
         fitScale = Mathf.Max(0.01f, Mathf.Min(MaxFit, space.x / treeSize.x, space.y / treeSize.y));
-        targetScale = fitScale * Mathf.Clamp(startZoom, minZoom, maxZoom);
+        targetScale = Mathf.Max(smallestStart, fitScale * Mathf.Clamp(startZoom, minZoom, maxZoom));
         MoveNow(-(min + max) * 0.5f * targetScale);
     }
 

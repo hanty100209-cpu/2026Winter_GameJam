@@ -69,7 +69,7 @@ namespace HTY.Hud
         /// <summary>노드 창이 열려 있는지. 그동안 도감과 설정을 닫고 버튼을 숨긴다.</summary>
         public void SetNodeWindow(bool open)
         {
-            bar.SetMenuButtons(!open);
+            bar.SetNodeWindow(open);
             if (!open) return;
             settingsPanel.AddToClassList(HiddenClass);
             book.Close();
@@ -94,6 +94,9 @@ namespace HTY.Hud
             ApplyFont(root, font);
             settingsPanel = root.Q("settings-panel");
             settings = new SettingsView_HTY(settingsPanel, () => settingsPanel.AddToClassList(HiddenClass));
+            JunPanelCrt.Cover(settingsPanel, transform);
+            JunPanelCrt.Cover(root.Q(className: "book"), transform);
+            JunPanelCrt.Cover(root.Q("ending"), transform);
         }
 
         void OnDisable() => PlayerPrefs.Save();

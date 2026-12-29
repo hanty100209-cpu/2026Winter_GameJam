@@ -26,6 +26,8 @@ namespace HTY.Hud
     {
         const string GlowPrefabName = "IngredientGlow_HTY";
         const string RatsPrefabName = "RatSpawner_HTY";
+        const string VirusPrefabName = "JunVirus";
+        const string TransitionPrefabName = "JunDayTransition";
         const string DayShownClass = "day--shown";
         const float DayFadeTime = 0.5f; // GameHud_HTY.uss의 .day transition과 같아야 한다
         const float HandDelay = 0.25f; // 여러 재료를 옮길 때 손 사이의 간격
@@ -95,6 +97,9 @@ namespace HTY.Hud
         KTH_FoodManager foodManager;
         KTH_MyceliumNetwork network;
         JunShelfSystem shelves;
+        JunVirus virus;
+        JunDayTransition transition;
+        FridgeCamera_HTY fridgeCamera;
 
         /// <summary>며칠째인지. 1부터 시작한다.</summary>
         public int Day { get; private set; } = 1;
@@ -117,7 +122,20 @@ namespace HTY.Hud
             if (glow == null) glow = Instantiate(Resources.Load<IngredientGlow_HTY>(GlowPrefabName));
             if (rats == null) rats = Instantiate(Resources.Load<RatSpawner_HTY>(RatsPrefabName));
             MoveStart();
+            virus = Instantiate(Resources.Load<JunVirus>(VirusPrefabName), network.transform.position, Quaternion.identity, network.transform);
+            transition = Instantiate(Resources.Load<JunDayTransition>(TransitionPrefabName));
             ArrangeFoods();
+        }
+
+        void Update()
+        {
+            // 캐릭터에서 첫 균사나 뿌리를 이을 때까지 시점을 묶어 둔다.
+            if (fridgeCamera != null && fridgeCamera.IsLocked && network.IsGrowing) fridgeCamera.IsLocked = false;
+        }
+
+        void LockCamera()
+        {
+            if (fridgeCamera != null) fridgeCamera.IsLocked = true;
         }
 
         // KTH_MyceliumNetwork는 Start에서 자기 위치에 첫 마디를 만든다. 균사를 그리는 자식 캔버스는 냉장고에 맞춰져 있으므로 제자리에 둔다.
@@ -128,7 +146,8 @@ namespace HTY.Hud
             Vector3 canvasPosition = canvas.position;
             start.position = new Vector3(start.position.x, startHeight, start.position.z);
             canvas.position = canvasPosition;
-            if (Camera.main.TryGetComponent(out FridgeCamera_HTY fridgeCamera)) fridgeCamera.SetStartHeight(startViewHeight);
+            if (Camera.main.TryGetComponent(out fridgeCamera)) fridgeCamera.SetStartHeight(startViewHeight);
+            LockCamera();
         }
 
         // KTH_Food가 Start에서 감염 면적을 재기 전에 자리를 옮겨야 하므로 Awake에서 부른다.
@@ -192,7 +211,7 @@ namespace HTY.Hud
                 }
                 if (Day <= Rules.sureNodeDays) link.EnsureOneNode();
                 yield return link.ShowNodes(); // 노드는 하루가 끝난 뒤에만 찍는다
-                yield return ResetFridge(Day + 1);
+                yield return GoNextDay();
             }
         }
 
@@ -342,6 +361,16 @@ namespace HTY.Hud
             slot.food.name = slot.spare.name;
         }
 
+        /// <summary>노드 창 가운데의 캐릭터만 남기고 화면을 닫은 뒤, 그 캐릭터가 시작 자리에 선 다음 날을 연다.</summary>
+        IEnumerator GoNextDay()
+        {
+            yield return transition.Close(link.Panel);
+            link.Panel.CloseNow();
+            RestoreFridge(Day + 1);
+            yield return null;
+            yield return transition.Open(Day, virus, Camera.main);
+        }
+
         /// <summary>화면을 덮은 동안 냉장고를 처음 상태로 돌리고 day일차를 시작할 준비를 한다.</summary>
         IEnumerator ResetFridge(int day)
         {
@@ -349,15 +378,21 @@ namespace HTY.Hud
             dayScreen.AddToClassList(DayShownClass);
             yield return new WaitForSeconds(DayFadeTime);
 
+            RestoreFridge(day);
+            dayScreen.RemoveFromClassList(DayShownClass);
+            yield return new WaitForSeconds(DayFadeTime);
+            dayScreen.pickingMode = PickingMode.Ignore;
+        }
+
+        void RestoreFridge(int day)
+        {
             ResetFoods();
             link.StartNewDay();
             JuiceFx_HTY.Clear();
             rats.Respawn();
-            if (Camera.main.TryGetComponent(out FridgeCamera_HTY fridgeCamera)) fridgeCamera.ResetView();
+            if (fridgeCamera != null) fridgeCamera.ResetView();
+            LockCamera();
             Day = day;
-            dayScreen.RemoveFromClassList(DayShownClass);
-            yield return new WaitForSeconds(DayFadeTime);
-            dayScreen.pickingMode = PickingMode.Ignore;
         }
 
         // 자리를 다시 섞는 날에는 모두 새것으로 바꾸고, 아니면 빈자리와 감염되었거나 쥐가 갉아먹은 음식만 새것으로 바꾼다.

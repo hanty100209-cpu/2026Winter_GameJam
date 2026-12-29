@@ -1,9 +1,9 @@
 :root {
-    --hud-bg: rgba(22, 34, 38, 0.95);
-    --hud-bg-hover: rgb(38, 56, 61);
-    --hud-outline: rgb(11, 20, 24);
-    --hud-line: rgb(62, 80, 82);
-    --hud-text: rgb(244, 239, 220);
+    --hud-bg: rgba(8, 18, 24, 0.86);
+    --hud-bg-hover: rgba(40, 110, 140, 0.6);
+    --hud-outline: rgba(90, 200, 245, 0.7);
+    --hud-line: rgba(90, 200, 245, 0.4);
+    --hud-text: rgb(226, 247, 255);
     --hud-text-dim: rgb(168, 182, 180);
     --hud-nutrition: rgb(236, 210, 104);
     --hud-survivors: rgb(240, 173, 78);
@@ -16,6 +16,7 @@
     left: 0; top: 0; right: 0; bottom: 0;
     color: var(--hud-text);
     font-size: 16px;
+    text-shadow: 0 0 6px rgba(110, 210, 255, 0.7); /* 위쪽 UI처럼 글자에서 빛이 번진다 */
 }
 
 .hud Label { margin: 0; padding: 0; }

@@ -29,20 +29,24 @@ namespace HTY.Hud
         [SerializeField] Key freeNodeKey = Key.N;
 
         readonly HashSet<KTH_Food> linkedFoods = new HashSet<KTH_Food>();
-        bool augmentOpen, choosingNodes;
+        bool augmentOpen, choosingNodes, nextDayPressed;
+        float fullMoisture; // 수분 막대가 가득 찬 것으로 보이는 양
+
+        /// <summary>노드 창.</summary>
+        public KTH_AugmentPanel Panel => augmentPanel;
 
         void OnEnable()
         {
             currency.Changed += OnCurrencyChanged;
             network.FoodTouched += OnFoodTouched;
-            hud.NextDayClicked += augmentUI.Close;
+            hud.NextDayClicked += OnNextDayClicked;
         }
 
         void OnDisable()
         {
             currency.Changed -= OnCurrencyChanged;
             network.FoodTouched -= OnFoodTouched;
-            hud.NextDayClicked -= augmentUI.Close;
+            hud.NextDayClicked -= OnNextDayClicked;
         }
 
         void Start()
@@ -56,7 +60,7 @@ namespace HTY.Hud
 
         void Update()
         {
-            hud.SetMoisture(currency.GetExact(KTH_Currency.Moisture) / JunBalance.Current.day.maxMoisture);
+            ShowMoisture();
             if (freeNodeKey != Key.None && Keyboard.current != null && Keyboard.current[freeNodeKey].wasPressedThisFrame) ToggleFreeNodes();
 
             bool open = augmentPanel.gameObject.activeInHierarchy;
@@ -64,6 +68,16 @@ namespace HTY.Hud
             augmentOpen = open;
             hud.SetNodeWindow(open);
         }
+
+        // 막대는 하루를 시작할 때 가득 차 있다. 시작보다 많이 모으면 그만큼을 새로 가득 찬 것으로 본다.
+        void ShowMoisture()
+        {
+            float moisture = currency.GetExact(KTH_Currency.Moisture);
+            fullMoisture = network.Day.IsRunning ? Mathf.Max(fullMoisture, moisture) : network.Day.StartMoisture;
+            hud.SetMoisture(moisture / Mathf.Max(0.01f, fullMoisture));
+        }
+
+        void OnNextDayClicked() => nextDayPressed = true;
 
         // 하루가 끝나고 노드를 고르는 중에는 창을 닫지 않고 공짜인지만 바꾼다.
         void ToggleFreeNodes()
@@ -85,13 +99,14 @@ namespace HTY.Hud
             if (missing > 0f) currency.Add(KTH_Currency.Nutrition, missing);
         }
 
-        /// <summary>하루가 끝난 뒤 증강 창을 열고, '다음 날로' 버튼을 누를 때까지 기다린다.</summary>
+        /// <summary>하루가 끝난 뒤 증강 창을 열고, '다음 날로' 버튼을 누를 때까지 기다린다. 창은 열어 둔 채로 끝나고, 닫는 것은 날이 바뀌는 연출이 맡는다.</summary>
         public IEnumerator ShowNodes()
         {
             choosingNodes = true;
+            nextDayPressed = false;
             hud.SetNextDayButton(true);
             augmentUI.Open();
-            while (augmentPanel.gameObject.activeInHierarchy) yield return null;
+            while (!nextDayPressed && augmentPanel.gameObject.activeInHierarchy) yield return null;
             choosingNodes = false;
             hud.SetNextDayButton(false);
         }
