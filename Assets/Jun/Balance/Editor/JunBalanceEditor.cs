@@ -17,10 +17,10 @@ public class JunBalanceEditor : Editor
         (nameof(JunBalance.chain), "연쇄")
     };
 
-    private static readonly string[] ZoneFields = { "name", "floorHp", "shelfHp", "reward", "lost", "grow", "infect" };
-    private static readonly string[] ZoneTitles = { "층", "층 벽 단단함", "선반 단단함", "영양 (배)", "인원 피해 (배)", "성장 (배)", "감염 (배)" };
-    private static readonly string[] FoodFields = { "id", "name", "nutrition", "moisture", "shell", "range" };
-    private static readonly string[] FoodTitles = { "ID", "이름", "영양", "수분", "껍질", "감염 범위 (배)" };
+    private static readonly string[] ZoneFields = { "name", "floorHp", "shelfHp", "reward", "grow", "infect" };
+    private static readonly string[] ZoneTitles = { "층", "층 벽 단단함", "선반 단단함", "영양 (배)", "성장 (배)", "감염 (배)" };
+    private static readonly string[] FoodFields = { "id", "name", "nutrition", "moisture", "lost", "shell", "range" };
+    private static readonly string[] FoodTitles = { "ID", "이름", "영양", "수분", "승객 피해", "껍질", "감염 범위 (배)" };
 
     private readonly HashSet<string> openNodes = new HashSet<string>(); // 펼쳐 둔 노드
     private string search = "";

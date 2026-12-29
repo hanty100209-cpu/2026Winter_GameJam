@@ -13,14 +13,13 @@ MonoBehaviour:
   m_Name: JunBalance
   m_EditorClassIdentifier: Assembly-CSharp::JunBalance
   day:
-    startMoisture: 13
+    startMoisture: 14
     maxMoisture: 100
     drain: 1
     drainGrowth: 0.04
-    drainAccel: 0.003
-    survivors: 10000
-    lostPerFood: 4
-    lastDay: 30
+    drainAccel: .016
+    survivors: 4000
+    lastDay: 40
     sureNodeDays: 9
     menuStart: 2
     menuEvery: 2
@@ -119,28 +118,24 @@ MonoBehaviour:
     floorHp: 0
     shelfHp: 20
     reward: 1
-    lost: 1
     grow: 1
     infect: 1
   - name: "\uCC44\uC18C\xB7\uACFC\uC77C \uCE78"
-    floorHp: 40
+    floorHp: 20
     shelfHp: 20
     reward: 1
-    lost: 1.5
     grow: 1
     infect: 1
   - name: "\uACE0\uAE30\xB7\uC0DD\uC120 \uCE78"
-    floorHp: 100
+    floorHp: 55
     shelfHp: 50
     reward: 1
-    lost: 2.5
     grow: 1
     infect: 0.75
   - name: "\uB0C9\uB3D9\uACE0"
-    floorHp: 330
+    floorHp: 150
     shelfHp: 165
     reward: 1
-    lost: 7
     grow: 0.65
     infect: 0.6
   foods:
@@ -148,312 +143,364 @@ MonoBehaviour:
     name: "\uAE30\uBCF8 \uC74C\uC2DD"
     nutrition: 6
     moisture: 3
+    lost: 1
     shell: 0
     range: 1
   - id: Tomato
     name: "\uD1A0\uB9C8\uD1A0"
-    nutrition: 4
+    nutrition: 12
     moisture: 5
+    lost: 12
     shell: 0
     range: 1
   - id: Cheese
     name: "\uCE58\uC988"
     nutrition: 7
     moisture: 2
+    lost: 2
     shell: 0
     range: 1
   - id: Watermelon
     name: "\uC218\uBC15"
-    nutrition: 7
+    nutrition: 26
     moisture: 6
+    lost: 53
     shell: 0
     range: 1
   - id: Strawberry
     name: "\uB538\uAE30"
-    nutrition: 6
+    nutrition: 10
     moisture: 4
+    lost: 9
     shell: 0
     range: 1
   - id: Meat
     name: "\uACE0\uAE30"
-    nutrition: 11
+    nutrition: 64
     moisture: 5
+    lost: 400
     shell: 0
     range: 1
   - id: Bread
     name: "\uC2DD\uBE75"
-    nutrition: 7
+    nutrition: 6
     moisture: 3
+    lost: 1
     shell: 0
     range: 1
   - id: Egg
     name: "\uB2EC\uAC40"
-    nutrition: 5
+    nutrition: 6
     moisture: 3
+    lost: 1
     shell: 6
     range: 1
   - id: Kimchi
     name: "\uAE40\uCE58"
-    nutrition: 8
+    nutrition: 28
     moisture: 4
+    lost: 60
     shell: 0
     range: 1
   - id: Milk
     name: "\uC6B0\uC720"
-    nutrition: 5
+    nutrition: 4
     moisture: 5
+    lost: 1
     shell: 0
     range: 1
   - id: Tuna
     name: "\uCC38\uCE58\uCE94"
-    nutrition: 7
+    nutrition: 37
     moisture: 6
+    lost: 170
     shell: 0
     range: 1
   - id: Pumpkin
     name: "\uB2E8\uD638\uBC15"
-    nutrition: 11
+    nutrition: 25
     moisture: 4
+    lost: 42
     shell: 0
     range: 1
   - id: Grape
     name: "\uD3EC\uB3C4"
-    nutrition: 10
+    nutrition: 18
     moisture: 3
+    lost: 24
     shell: 0
     range: 1
   - id: Sausage
     name: "\uC18C\uC2DC\uC9C0"
-    nutrition: 12
+    nutrition: 47
     moisture: 4
+    lost: 230
     shell: 0
     range: 1
   - id: Cola
     name: "\uCF5C\uB77C"
-    nutrition: 5
+    nutrition: 6
     moisture: 4
+    lost: 1
     shell: 0
     range: 1
   - id: Pudding
     name: "\uD478\uB529"
-    nutrition: 5
+    nutrition: 4
     moisture: 3
+    lost: 1
     shell: 0
     range: 1
   - id: Honey
     name: "\uAFC0"
     nutrition: 8
     moisture: 2
+    lost: 2
     shell: 0
     range: 1
   - id: EggTray
     name: "\uB2EC\uAC40 \uD55C \uD310"
     nutrition: 7
     moisture: 5
+    lost: 2
     shell: 0
     range: 1
   - id: YogurtTub
     name: "\uC694\uAD6C\uB974\uD2B8 \uD1B5"
-    nutrition: 5
+    nutrition: 6
     moisture: 4
+    lost: 1
     shell: 0
     range: 1
   - id: Butter
     name: "\uBC84\uD130"
-    nutrition: 9
+    nutrition: 8
     moisture: 1
+    lost: 2
     shell: 0
     range: 1
   - id: Yakult
     name: "\uC57C\uCFE0\uB974\uD2B8"
-    nutrition: 5
+    nutrition: 4
     moisture: 3
+    lost: 1
     shell: 0
     range: 1
   - id: Mozzarella
     name: "\uBAA8\uCC28\uB810\uB77C"
-    nutrition: 6
+    nutrition: 7
     moisture: 3
+    lost: 2
     shell: 0
     range: 1
   - id: Apple
     name: "\uC0AC\uACFC"
-    nutrition: 7
+    nutrition: 12
     moisture: 3
+    lost: 12
     shell: 0
     range: 1
   - id: Tangerine
     name: "\uADE4"
-    nutrition: 7
+    nutrition: 12
     moisture: 4
+    lost: 12
     shell: 0
     range: 1
   - id: Cabbage
     name: "\uC591\uBC30\uCD94"
-    nutrition: 6
+    nutrition: 13
     moisture: 5
+    lost: 15
     shell: 0
     range: 1
   - id: Pineapple
     name: "\uD30C\uC778\uC560\uD50C"
-    nutrition: 9
+    nutrition: 20
     moisture: 4
+    lost: 30
     shell: 0
     range: 1
   - id: Banana
     name: "\uBC14\uB098\uB098"
-    nutrition: 12
+    nutrition: 20
     moisture: 3
+    lost: 27
     shell: 0
     range: 1
   - id: Carrot
     name: "\uB2F9\uADFC"
-    nutrition: 8
+    nutrition: 17
     moisture: 5
+    lost: 21
     shell: 0
     range: 1
   - id: Broccoli
     name: "\uBE0C\uB85C\uCF5C\uB9AC"
-    nutrition: 7
+    nutrition: 15
     moisture: 4
+    lost: 18
     shell: 0
     range: 1
   - id: Chicken
     name: "\uD1B5\uB2ED"
-    nutrition: 12
+    nutrition: 69
     moisture: 6
+    lost: 460
     shell: 0
     range: 1
   - id: Ham
     name: "\uD584"
-    nutrition: 8
+    nutrition: 42
     moisture: 6
+    lost: 200
     shell: 0
     range: 1
   - id: Mackerel
     name: "\uACE0\uB4F1\uC5B4"
-    nutrition: 11
+    nutrition: 54
     moisture: 6
+    lost: 290
     shell: 0
     range: 1
   - id: Salmon
     name: "\uC5F0\uC5B4\uCD08\uBC25"
-    nutrition: 10
+    nutrition: 50
     moisture: 6
+    lost: 250
     shell: 0
     range: 1
   - id: Drumstick
     name: "\uB2ED\uB2E4\uB9AC"
-    nutrition: 9
+    nutrition: 40
     moisture: 5
+    lost: 180
     shell: 0
     range: 1
   - id: Shrimp
     name: "\uC0C8\uC6B0"
-    nutrition: 5
+    nutrition: 30
     moisture: 7
+    lost: 90
     shell: 0
     range: 1
   - id: PorkBelly
     name: "\uC0BC\uACB9\uC0B4"
-    nutrition: 15
+    nutrition: 79
     moisture: 4
+    lost: 520
     shell: 0
     range: 1
   - id: IceCreamTub
     name: "\uC544\uC774\uC2A4\uD06C\uB9BC \uD1B5"
-    nutrition: 14
+    nutrition: 163
     moisture: 6
+    lost: 750
     shell: 0
     range: 1
   - id: FrozenPizza
     name: "\uB0C9\uB3D9 \uD53C\uC790"
-    nutrition: 17
+    nutrition: 238
     moisture: 6
+    lost: 1130
     shell: 0
     range: 1
   - id: DumplingBag
     name: "\uB9CC\uB450 \uBD09\uC9C0"
-    nutrition: 16
+    nutrition: 193
     moisture: 6
+    lost: 900
     shell: 0
     range: 1
   - id: IceBag
     name: "\uC5BC\uC74C \uBD09\uC9C0"
-    nutrition: 7
+    nutrition: 89
     moisture: 12
+    lost: 450
     shell: 0
     range: 1
   - id: IceBar
     name: "\uD558\uB4DC"
-    nutrition: 11
+    nutrition: 119
     moisture: 8
+    lost: 560
     shell: 0
     range: 1
   - id: IceCreamCone
     name: "\uC544\uC774\uC2A4\uD06C\uB9BC\uCF58"
-    nutrition: 15
+    nutrition: 178
     moisture: 6
+    lost: 790
     shell: 0
     range: 1
   - id: Dumpling
     name: "\uB9CC\uB450"
-    nutrition: 12
+    nutrition: 134
     moisture: 5
+    lost: 600
     shell: 0
     range: 1
   - id: CornDog
     name: "\uD56B\uB3C4\uADF8"
-    nutrition: 16
+    nutrition: 208
     moisture: 5
+    lost: 980
     shell: 0
     range: 1
   - id: IceTray
     name: "\uC5BC\uC74C\uD2C0"
-    nutrition: 8
+    nutrition: 97
     moisture: 13
+    lost: 490
     shell: 0
     range: 1
   - id: BlackBag
     name: "\uAC80\uC740 \uBD09\uC9C0"
-    nutrition: 14
+    nutrition: 149
     moisture: 8
+    lost: 680
     shell: 0
     range: 1
   - id: Tofu
     name: "\uB450\uBD80"
-    nutrition: 5
+    nutrition: 4
     moisture: 3
+    lost: 1
     shell: 0
     range: 1
   - id: Potato
     name: "\uAC10\uC790"
-    nutrition: 10
+    nutrition: 18
     moisture: 3
+    lost: 24
     shell: 0
     range: 1
   - id: Onion
     name: "\uC591\uD30C"
-    nutrition: 7
+    nutrition: 13
     moisture: 4
+    lost: 15
     shell: 0
     range: 1
   - id: Mushroom
     name: "\uBC84\uC12F"
-    nutrition: 6
+    nutrition: 13
     moisture: 5
+    lost: 15
     shell: 0
     range: 1
   - id: Chili
     name: "\uACE0\uCD94"
-    nutrition: 7
+    nutrition: 15
     moisture: 4
+    lost: 18
     shell: 0
     range: 1
   - id: Corn
     name: "\uC625\uC218\uC218"
-    nutrition: 12
+    nutrition: 21
     moisture: 2
+    lost: 33
     shell: 0
     range: 1
   tree: {fileID: 11400000, guid: b17af831c7e6e4d459d86748db9be7d2, type: 2}

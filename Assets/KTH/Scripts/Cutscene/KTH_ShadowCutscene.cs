@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using HTY.Fridge;
 using HTY.Sound;
 using UnityEngine;
@@ -47,6 +48,7 @@ public class KTH_ShadowCutscene : MonoBehaviour
     private Action finished;
 
     private readonly List<KTH_ShadowFoodPull> pulls = new List<KTH_ShadowFoodPull>();
+    private readonly List<KTH_ShadowFoodVanish> vanishes = new List<KTH_ShadowFoodVanish>();
     private readonly List<KTH_ShadowBody.Bone> bones = new List<KTH_ShadowBody.Bone>();
     private readonly List<KTH_ShadowGiant.Shot> shots = new List<KTH_ShadowGiant.Shot>();
     private readonly Vector4[] boneEnds = new Vector4[48], boneSizes = new Vector4[48];
@@ -71,7 +73,7 @@ public class KTH_ShadowCutscene : MonoBehaviour
     private int nextSound, nextDust;
 
     /// <summary>컷신을 재생한다.</summary>
-    /// <param name="foods">사람이 가져가는 음식.</param>
+    /// <param name="foods">사람이 가져가는 음식. 몇 개만 집어 가는 모습을 보여 주고 나머지는 그늘 속에서 사라진다.</param>
     /// <param name="falls">쓰러지는 사람 수. 0이면 걸어 나가고 끝난다.</param>
     /// <param name="keepFoods">미리보기처럼 음식을 다시 보이게 할지. false면 뽑힌 음식은 보이지 않는 채로 남는다.</param>
     public static KTH_ShadowCutscene Play(IReadOnlyList<KTH_Food> foods, int falls, bool keepFoods, Action finished = null)
@@ -90,11 +92,22 @@ public class KTH_ShadowCutscene : MonoBehaviour
         return cutscene;
     }
 
+    /// <summary>집어 가는 모습을 보여 줄 음식을 고른다. 종류가 겹치지 않게, 많이 썩은 것부터 고른다.</summary>
+    public static List<KTH_Food> PickPulled(IEnumerable<KTH_Food> foods, int max) =>
+        foods.OrderByDescending(food => food.InfectionRatio)
+            .GroupBy(food => food.FoodId)
+            .SelectMany(kind => kind.Select((food, order) => (food, order)))
+            .OrderBy(pick => pick.order)
+            .Take(max)
+            .Select(pick => pick.food)
+            .ToList();
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => IsPlaying = false;
 
-    private void Begin(IReadOnlyList<KTH_Food> foods, int falls)
+    private void Begin(IReadOnlyList<KTH_Food> taken, int falls)
     {
+        List<KTH_Food> foods = PickPulled(taken, settings.maxPulls);
         IsPlaying = true;
         view = Camera.main;
         aspect = view.aspect;
@@ -127,6 +140,12 @@ public class KTH_ShadowCutscene : MonoBehaviour
             looks[i] = new Vector2(Mathf.Clamp(at.x / 22f, -1f, 1f), Mathf.Clamp((at.y - cameraFar.y) / (frameHeight * 0.5f), -1f, 1f));
             pulls.Add(new KTH_ShadowFoodPull(sorted[i], Line.PullStart(i), OverlayOrder + 10 + i, layer));
         }
+
+        // 나머지는 같은 방향으로 훑으며, 사람이 음식을 집는 동안 하나씩 사라진다.
+        List<KTH_Food> rest = taken.Except(foods).OrderBy(food => food.transform.position.x).ToList();
+        float firstVanish = Line.PullStart(0), lastVanish = Line.leaveStart - KTH_ShadowFoodVanish.FadeTime;
+        for (int i = 0; i < rest.Count; i++)
+            vanishes.Add(new KTH_ShadowFoodVanish(rest[i], Mathf.Lerp(firstVanish, lastVanish, i / Mathf.Max(1f, rest.Count - 1f))));
 
         CreateVisuals(layer);
         ScheduleSounds();
@@ -174,6 +193,7 @@ public class KTH_ShadowCutscene : MonoBehaviour
         IsPlaying = false;
         Time.timeScale = timeScale;
         foreach (KTH_ShadowFoodPull pull in pulls) pull.Restore(keepFoods);
+        foreach (KTH_ShadowFoodVanish vanish in vanishes) vanish.Restore(keepFoods);
         foreach (Behaviour behaviour in pausedBehaviours)
             if (behaviour != null) behaviour.enabled = true;
         foreach ((VisualElement root, Vector3 translate, float opacity) in hiddenRoots)
@@ -247,7 +267,19 @@ public class KTH_ShadowCutscene : MonoBehaviour
             triangles = new[] { 0, 2, 1, 1, 2, 3 },
         };
         wallMesh.RecalculateBounds();
-        CreateRenderer("Wall", wallMesh, wallMaterial).transform.position = new Vector3(0f, 0f, fridge != null ? 46f : WallZ);
+        // 주방은 연출용 냉장고와 함께 나타나고 사라진다. 기존 타일 벽은 주방 뒤로 보낸다.
+        float wallDepth = fridge != null ? 46f : WallZ;
+        if (fridge != null && settings.galleyBackground != null)
+        {
+            var kitchen = Instantiate(settings.galleyBackground, fridge.transform, false);
+            wallDepth = fridge.transform.TransformPoint(Vector3.forward).z;
+            // 타이틀에서 구운 어두운 정점색만 보정한다. 컷신의 빛과 그림자는 그대로 쓴다.
+            var paint = new MaterialPropertyBlock();
+            paint.SetVector("_BaseColor", new Vector4(15f, 15f, 15f, 1f));
+            foreach (var surface in kitchen.GetComponentsInChildren<MeshRenderer>())
+                surface.SetPropertyBlock(paint);
+        }
+        CreateRenderer("Wall", wallMesh, wallMaterial).transform.position = new Vector3(0f, 0f, wallDepth);
         wallMaterial.SetColor("_WallColor", settings.wallColor);
         wallMaterial.SetColor("_GroutColor", settings.groutColor);
         wallMaterial.SetVector("_FridgeBox", fridge != null
@@ -459,6 +491,7 @@ public class KTH_ShadowCutscene : MonoBehaviour
         var chest = new Vector2(cameraFar.x, cameraFar.y - frameHeight * 0.12f);
         float shadow = Mathf.Lerp(1f, 0.24f, KTH_ShadowEase.Smooth(Clock, KTH_ShadowTimeline.DoorTime + 1.05f, KTH_ShadowTimeline.DoorTime + 1.35f));
         foreach (KTH_ShadowFoodPull pull in pulls) pull.Evaluate(returning ? Clock + 1000f : Clock, chest, shadow);
+        foreach (KTH_ShadowFoodVanish vanish in vanishes) vanish.Evaluate(returning ? Clock + 1000f : Clock);
         EmitDust(step);
     }
 
