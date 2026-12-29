@@ -19,6 +19,7 @@
                 </ui:VisualElement>
                 <ui:Label name="order-time" class="order__time" />
             </ui:VisualElement>
+            <ui:Button name="order-skip" class="small-button order__skip" text="기다리지 않고 넘기기" focusable="false" />
         </ui:VisualElement>
         <ui:Label name="order-result" class="order__result hidden" />
         <ui:Label name="order-next-day" class="order__next-day" />
