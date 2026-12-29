@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: GooFx_HTY
+  m_Name: StreakFx_HTY
   m_Shader: {fileID: 4800000, guid: 4407b2114c331e0489ac01f9e4b1fe38, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0

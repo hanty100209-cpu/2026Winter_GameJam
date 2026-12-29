@@ -8,10 +8,10 @@ using UnityEngine.SceneManagement;
 namespace HTY.Juice
 {
     /// <summary>
-    /// 균사를 당기고, 쏘고, 음식에 닿고, 다 썩게 할 때 쫀득한 손맛을 더한다. 보이기만 하고 게임 규칙에는 영향이 없다.
+    /// 균사를 당기고, 쏘고, 음식에 닿고, 다 썩게 할 때 빠르고 날렵한 손맛을 더한다. 보이기만 하고 게임 규칙에는 영향이 없다.
     /// 균사가 있는 씬이면 Resources/JuiceFx_HTY 프리팹이 자동으로 생기므로 씬에 놓지 않아도 된다. 색과 세기는 프리팹에서 바꾼다.
     /// </summary>
-    [RequireComponent(typeof(GooFx_HTY), typeof(FoodJelly_HTY))]
+    [RequireComponent(typeof(StreakFx_HTY), typeof(FoodJelly_HTY))]
     public class JuiceFx_HTY : MonoBehaviour
     {
         const string PrefabName = "JuiceFx_HTY";
@@ -19,26 +19,28 @@ namespace HTY.Juice
         const float WallInterval = 0.05f;
 
         [Header("색")]
-        [SerializeField] Color hyphaColor = new Color(0.96f, 0.92f, 0.8f);
-        [SerializeField] Color moldColor = new Color(0.52f, 0.68f, 0.44f);
+        [SerializeField] Color hyphaColor = new Color(1f, 0.97f, 0.86f);
+        [SerializeField] Color moldColor = new Color(0.74f, 0.95f, 0.46f);
 
         [Header("세기")]
-        [Tooltip("끈적한 덩어리의 크기")]
-        [SerializeField, Range(0f, 2f)] float gooSize = 1f;
-        [Tooltip("튀는 포자의 양")]
+        [Tooltip("선의 두께")]
+        [SerializeField, Range(0f, 2f)] float thickness = 1f;
+        [Tooltip("선이 뻗는 길이")]
+        [SerializeField, Range(0f, 2f)] float reach = 1f;
+        [Tooltip("선과 포자의 양")]
         [SerializeField, Range(0f, 2f)] float amount = 1f;
         [Tooltip("음식이 눌리는 정도")]
-        [SerializeField, Range(0f, 0.5f)] float squash = 0.16f;
+        [SerializeField, Range(0f, 0.5f)] float squash = 0.1f;
         [Tooltip("음식이 흔들리는 각도")]
-        [SerializeField, Range(0f, 20f)] float tilt = 6f;
+        [SerializeField, Range(0f, 20f)] float tilt = 4f;
         [Tooltip("음식이 완전히 감염될 때 화면이 흔들리는 거리")]
         [SerializeField, Range(0f, 0.5f)] float shake = 0.1f;
 
-        // 자라는 줄기 끝에 매달린 덩어리. 꼬리가 늦게 따라와서 늘어난다.
+        // 자라는 줄기 끝을 앞서가는 뾰족한 머리. 꼬리가 늦게 따라와서 빠를수록 길어진다.
         class Head
         {
             public Vector2 position, tail;
-            public float age;
+            public float untilSpark;
             public bool alive;
         }
 
@@ -47,20 +49,16 @@ namespace HTY.Juice
         readonly Dictionary<object, Head> heads = new Dictionary<object, Head>();
         readonly List<object> finished = new List<object>();
         readonly Dictionary<KTH_Food, float> touchTimes = new Dictionary<KTH_Food, float>();
-        GooFx_HTY goo;
+        StreakFx_HTY fx;
         FoodJelly_HTY jelly;
         KTH_MyceliumNetwork network;
-        KTH_MyceliumShooter shooter;
+        ShooterAim_HTY aim;
         KTH_MoldBurst moldBurst;
         KTH_FoodManager foods;
         IList tips;
         FieldInfo tipPosition, tipHeading, tipDepth;
-        FieldInfo aimActive, aimOrigin, aimDirection, aimLength;
         float nextWallTime;
-
-        // 잡아당긴 덩어리. 손을 따라 조금 늦게 늘어난다.
-        bool pulling;
-        Vector2 pullOrigin, pull, pullVelocity;
+        float nextChargeTime;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void AttachToEveryScene()
@@ -80,28 +78,28 @@ namespace HTY.Juice
         public static void Clear()
         {
             if (instance == null) return;
-            instance.goo.Clear();
+            instance.fx.Clear();
             instance.heads.Clear();
         }
 
         /// <summary>쥐가 균사에 감염된 순간.</summary>
         public static void ShowRatInfected(Vector2 position)
         {
-            if (instance != null) instance.Burst(position, 0.35f, 6);
+            if (instance != null) instance.Burst(position, 0.3f, 8);
         }
 
         void Awake()
         {
             instance = this;
-            goo = GetComponent<GooFx_HTY>();
+            fx = GetComponent<StreakFx_HTY>();
             jelly = GetComponent<FoodJelly_HTY>();
         }
 
         void Start()
         {
             network = FindFirstObjectByType<KTH_MyceliumNetwork>();
-            shooter = FindFirstObjectByType<KTH_MyceliumShooter>();
-            FindFields();
+            aim = new ShooterAim_HTY();
+            FindTips();
             network.Shot += OnShot;
             network.FoodTouched += OnFoodTouched;
             network.WallHit += OnWallHit;
@@ -131,8 +129,8 @@ namespace HTY.Juice
             if (foods != null) foods.FullyInfected -= OnFullyInfected;
         }
 
-        // 자라는 끝과 조준은 KTH가 공개하지 않아 이름으로 찾는다. 이름이 바뀌면 그 이펙트만 나오지 않는다.
-        void FindFields()
+        // 자라는 끝은 KTH가 공개하지 않아 이름으로 찾는다. 이름이 바뀌면 머리 이펙트만 나오지 않는다.
+        void FindTips()
         {
             const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
             tips = typeof(KTH_MyceliumNetwork).GetField("tips", Private)?.GetValue(network) as IList;
@@ -142,66 +140,34 @@ namespace HTY.Juice
             tipDepth = tip?.GetField("depth");
             if (tipPosition == null || tipHeading == null || tipDepth == null) tips = null;
             if (tips == null) Debug.LogWarning("KTH_MyceliumNetwork에서 자라는 끝(tips)을 찾지 못해 균사 머리 이펙트가 나오지 않습니다.", this);
-
-            System.Type aim = typeof(KTH_MyceliumShooter);
-            aimActive = aim.GetField("aiming", Private);
-            aimOrigin = aim.GetField("origin", Private);
-            aimDirection = aim.GetField("direction", Private);
-            aimLength = aim.GetField("length", Private);
-            if (aimActive != null && aimOrigin != null && aimDirection != null && aimLength != null) return;
-            shooter = null;
-            Debug.LogWarning("KTH_MyceliumShooter에서 조준 값을 찾지 못해 당기는 이펙트가 나오지 않습니다.", this);
         }
 
         void LateUpdate()
         {
-            float deltaTime = Mathf.Min(Time.deltaTime, 0.05f);
-            DrawPull(deltaTime);
-            DrawHeads(deltaTime);
+            if (aim.HasArrow) Charge();
+            DrawHeads(Mathf.Min(Time.deltaTime, 0.05f));
         }
 
-        // ---------- 당기기 ----------
+        // ---------- 균사 ----------
 
-        void DrawPull(float deltaTime)
+        // 당기는 동안 가는 선이 시작점으로 빨려 든다. 많이 당길수록 잦다.
+        void Charge()
         {
-            bool aiming = shooter != null && shooter.isActiveAndEnabled && (bool)aimActive.GetValue(shooter);
-            Vector2 target = Vector2.zero;
-            if (aiming)
-            {
-                if (!pulling) pull = pullVelocity = Vector2.zero;
-                pullOrigin = (Vector2)aimOrigin.GetValue(shooter);
-                // 많이 당길수록 뻑뻑해진다.
-                float length = (float)aimLength.GetValue(shooter);
-                target = (Vector2)aimDirection.GetValue(shooter) * (1.5f * (1f - Mathf.Exp(-length * 0.6f)));
-            }
-            pulling = aiming;
-            if (!aiming && pull.sqrMagnitude < 0.0004f && pullVelocity.sqrMagnitude < 0.01f)
-            {
-                pull = pullVelocity = Vector2.zero;
-                return;
-            }
-
-            // 용수철. 놓으면 원래 자리를 지나쳤다가 돌아온다.
-            const float Stiffness = 520f, Damping = 17f;
-            pullVelocity += ((target - pull) * Stiffness - pullVelocity * Damping) * deltaTime;
-            pull += pullVelocity * deltaTime;
-
-            float stretch = pull.magnitude;
-            float size = aiming ? 1f : Mathf.Clamp01(stretch * 3f);
-            float thin = 1f / (1f + stretch * 0.6f);
-            goo.Draw(pullOrigin, pullOrigin + pull, 0.24f * gooSize * thin * size, 0.075f * gooSize * size, Mathf.Clamp(stretch * 0.55f, 0f, 0.6f), hyphaColor);
+            if (Time.time < nextChargeTime || amount <= 0f) return;
+            nextChargeTime = Time.time + 0.09f / (amount * (0.6f + aim.Length * 0.4f));
+            Vector2 direction = Random.insideUnitCircle.normalized;
+            float distance = Random.Range(0.45f, 0.75f) * reach;
+            fx.AddStreak(aim.Origin + direction * distance, -direction, distance * 0.85f, 0.03f * thickness, 0.2f, hyphaColor);
         }
 
         void OnShot(Vector2 position)
         {
             Vector2 direction = tips != null && tips.Count > 0 ? ToDirection((float)tipHeading.GetValue(tips[tips.Count - 1])) : Vector2.up;
-            goo.AddBlob(position, direction, 0.24f * gooSize, 1.1f, 0.6f, hyphaColor);
-            // 떨어지기 싫은 듯 가닥이 딸려 나갔다가 돌아온다.
-            for (int i = -1; i <= 1; i++) goo.AddStrand(position, Rotate(direction, i * 26f), i == 0 ? 0.95f : 0.55f, 0.075f * gooSize, i == 0 ? 0.42f : 0.36f, hyphaColor);
-            Spores(position, -direction, 60f, 6, 2.6f, hyphaColor);
+            // 앞으로 길게 한 줄이 꿰뚫고, 뒤로는 짧은 선이 갈라져 튄다.
+            fx.AddStreak(position, direction, 3f * reach, 0.1f * thickness, 0.32f, hyphaColor);
+            for (int i = -1; i <= 1; i += 2) fx.AddStreak(position, Rotate(direction, i * 14f), 1.7f * reach, 0.055f * thickness, 0.26f, hyphaColor);
+            Fan(position, -direction, 55f, 6, 0.9f, hyphaColor);
         }
-
-        // ---------- 자라는 끝 ----------
 
         void DrawHeads(float deltaTime)
         {
@@ -214,24 +180,26 @@ namespace HTY.Juice
                 if (!heads.TryGetValue(tip, out Head head)) heads[tip] = head = new Head { tail = position };
                 head.alive = true;
                 head.position = position;
-                head.age += deltaTime;
-                head.tail = Vector2.Lerp(head.tail, position, 1f - Mathf.Exp(-9f * deltaTime));
+                head.tail = Vector2.Lerp(head.tail, position, 1f - Mathf.Exp(-5.5f * deltaTime));
+                Vector2 direction = ToDirection((float)tipHeading.GetValue(tip));
+                fx.Draw(head.tail, position + direction * 0.22f, 0.075f * thickness, 0.8f, hyphaColor);
 
-                // 꿀렁꿀렁 부풀었다 줄었다 하며 나아간다.
-                float pulse = 1f + 0.22f * Mathf.Sin(head.age * 26f);
-                float grown = Mathf.Clamp01(head.age * 8f);
-                goo.Draw(head.position, head.tail, 0.125f * gooSize * pulse * grown, 0.03f * gooSize, 0.15f, hyphaColor);
+                // 지나간 자리 양옆으로 가는 선이 갈라져 나간다.
+                head.untilSpark -= deltaTime * amount;
+                if (head.untilSpark > 0f) continue;
+                head.untilSpark = 0.055f;
+                float side = Random.value < 0.5f ? -1f : 1f;
+                fx.AddStreak(position, Rotate(-direction, side * Random.Range(18f, 40f)), Random.Range(0.35f, 0.7f) * reach, 0.03f * thickness, 0.24f, hyphaColor);
             }
 
             finished.Clear();
             foreach (KeyValuePair<object, Head> pair in heads) if (!pair.Value.alive) finished.Add(pair.Key);
             foreach (object tip in finished)
             {
-                // 멈추면 관성으로 눌렸다가 출렁인다.
                 Head head = heads[tip];
                 heads.Remove(tip);
                 Vector2 direction = (head.position - head.tail).normalized;
-                if (direction != Vector2.zero) goo.AddBlob(head.position, direction, 0.15f * gooSize, -1f, 0.55f, hyphaColor);
+                if (direction != Vector2.zero) Fan(head.position, direction, 50f, 4, 0.6f, hyphaColor);
             }
         }
 
@@ -239,11 +207,10 @@ namespace HTY.Juice
         {
             if (Time.time < nextWallTime) return;
             nextWallTime = Time.time + WallInterval;
-            goo.AddBlob(position + normal * 0.05f, normal, 0.17f * gooSize, -1.5f, 0.5f, hyphaColor);
-            Spores(position, normal, 65f, 4, 2f, hyphaColor);
+            Fan(position, normal, 70f, 6, 0.8f, hyphaColor);
         }
 
-        void OnSporeExploded(Vector2 position) => Burst(position, 0.2f, 8);
+        void OnSporeExploded(Vector2 position) => Burst(position, 0.15f, 12);
 
         // ---------- 음식 ----------
 
@@ -254,15 +221,9 @@ namespace HTY.Juice
 
             Vector2 center = food.GetComponent<SpriteRenderer>().bounds.center;
             Vector2 outward = (position - center).normalized;
-            Color color = Color.Lerp(hyphaColor, moldColor, 0.45f);
-            // 철퍽 달라붙어 음식 겉을 따라 퍼진다.
-            goo.AddBlob(position, outward, 0.24f * gooSize, -1.7f, 0.75f, color);
-            for (int i = -2; i <= 2; i++)
-            {
-                float length = Random.Range(0.35f, 0.6f) * (i == 0 ? 0.6f : 1f);
-                goo.AddStrand(position, Rotate(outward, i * 42f + Random.Range(-10f, 10f)), length, 0.07f * gooSize, Random.Range(0.4f, 0.55f), color);
-            }
-            Spores(position, outward, 70f, 6, 2.4f, color);
+            // 안쪽으로 한 줄이 꿰뚫고 바깥으로 튄다.
+            fx.AddStreak(position + outward * 0.3f, -outward, food.Radius * 1.5f + 0.3f, 0.085f * thickness, 0.3f, moldColor);
+            Fan(position, outward, 75f, 9, 1.1f, moldColor);
             jelly.Hit(food, -outward, squash, tilt);
         }
 
@@ -270,47 +231,47 @@ namespace HTY.Juice
         {
             Vector2 center = food.GetComponent<SpriteRenderer>().bounds.center;
             touchTimes.Remove(food);
-            Burst(center, food.Radius, 13, food);
-            jelly.Hit(food, Vector2.down, squash * 1.7f, tilt * 1.3f);
+            Burst(center, food.Radius, 22, food);
+            jelly.Hit(food, Vector2.down, squash * 1.8f, tilt);
             if (shake > 0f && IsOnScreen(center) && Camera.main.TryGetComponent(out FridgeCamera_HTY fridgeCamera)) fridgeCamera.Shake(shake);
         }
 
         // ---------- 모양 ----------
 
-        /// <summary>둘레에서 가닥이 사방으로 늘어났다 돌아오고 포자가 터진다.</summary>
-        void Burst(Vector2 center, float radius, int strandCount, KTH_Food food = null)
+        /// <summary>가는 선이 사방으로 시원하게 뻗어 나간다. 긴 선과 짧은 선이 번갈아 나온다.</summary>
+        void Burst(Vector2 center, float radius, int count, KTH_Food food = null)
         {
             // 음식이면 납작하거나 네모난 모양이라도 겉에서 시작한다.
             Vector2 Edge(Vector2 direction) => food != null
                 ? Vector2.Lerp(center, food.ClosestPoint(center + direction * (radius * 1.5f)), 0.9f)
                 : center + direction * (radius * 0.8f);
 
+            count = Scale(count);
             float offset = Random.Range(0f, 360f);
-            for (int i = 0; i < strandCount; i++)
+            for (int i = 0; i < count; i++)
             {
-                Vector2 direction = Rotate(Vector2.right, offset + (i + Random.Range(-0.25f, 0.25f)) * 360f / strandCount);
-                Color color = Color.Lerp(moldColor, hyphaColor, Random.value * 0.35f);
-                goo.AddStrand(Edge(direction), direction, Random.Range(0.55f, 1.05f), Random.Range(0.06f, 0.1f) * gooSize, Random.Range(0.5f, 0.75f), color, Random.Range(0f, 0.05f));
+                bool isLong = i % 2 == 0;
+                Vector2 direction = Rotate(Vector2.right, offset + (i + Random.Range(-0.3f, 0.3f)) * 360f / count);
+                float length = (isLong ? Random.Range(1.6f, 2.6f) : Random.Range(0.7f, 1.2f)) * reach * (0.6f + radius * 0.5f);
+                fx.AddStreak(Edge(direction), direction, length, (isLong ? 0.085f : 0.05f) * thickness, isLong ? Random.Range(0.34f, 0.46f) : Random.Range(0.24f, 0.34f),
+                    isLong ? moldColor : hyphaColor, isLong ? 0f : 0.05f);
             }
-            for (int i = Scale(10); i > 0; i--)
+            for (int i = count; i > 0; i--)
             {
                 Vector2 direction = Random.insideUnitCircle.normalized;
-                goo.AddPuff(Edge(direction), direction * Random.Range(1.2f, 4f), Random.Range(0.1f, 0.24f), Random.Range(0.35f, 0.7f), Color.Lerp(moldColor, hyphaColor, Random.value));
-            }
-            for (int i = Scale(18); i > 0; i--)
-            {
-                Vector2 direction = Random.insideUnitCircle.normalized;
-                goo.AddSpeck(Edge(direction), direction * Random.Range(1.5f, 5f), Random.Range(0.025f, 0.055f), Random.Range(0.35f, 0.8f), Color.Lerp(moldColor, hyphaColor, Random.value));
+                fx.AddSpeck(Edge(direction), direction * Random.Range(3f, 9f), Random.Range(0.03f, 0.06f), Random.Range(0.35f, 0.7f), Color.Lerp(moldColor, hyphaColor, Random.value));
             }
         }
 
-        void Spores(Vector2 position, Vector2 direction, float spread, int count, float speed, Color color)
+        /// <summary>direction을 중심으로 부채꼴로 튀는 짧은 선과 포자.</summary>
+        void Fan(Vector2 position, Vector2 direction, float spread, int count, float length, Color color)
         {
-            for (int i = Scale(count); i > 0; i--)
+            count = Scale(count);
+            for (int i = 0; i < count; i++)
             {
-                Vector2 velocity = Rotate(direction, Random.Range(-spread, spread)) * (speed * Random.Range(0.3f, 1f));
-                if (i % 2 == 0) goo.AddPuff(position, velocity * 0.7f, Random.Range(0.06f, 0.12f), Random.Range(0.22f, 0.4f), color);
-                else goo.AddSpeck(position, velocity, Random.Range(0.025f, 0.05f), Random.Range(0.25f, 0.5f), color);
+                float angle = count > 1 ? Mathf.Lerp(-spread, spread, i / (count - 1f)) + Random.Range(-8f, 8f) : 0f;
+                fx.AddStreak(position, Rotate(direction, angle), length * Random.Range(0.55f, 1.1f) * reach, 0.045f * thickness, Random.Range(0.18f, 0.28f), color);
+                fx.AddSpeck(position, Rotate(direction, Random.Range(-spread, spread)) * Random.Range(1.5f, 5f), Random.Range(0.025f, 0.045f), Random.Range(0.25f, 0.45f), color);
             }
         }
 

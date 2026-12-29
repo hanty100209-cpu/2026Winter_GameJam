@@ -4,7 +4,7 @@ using UnityEngine;
 namespace HTY.Juice
 {
     /// <summary>
-    /// 음식을 젤리처럼 출렁이게 한다. 음식의 크기는 KTH, JCY, 쥐가 함께 쓰므로 화면에 그리는 동안에만 바꾸고 다음 프레임이 시작될 때 되돌린다.
+    /// 음식이 맞은 쪽으로 눌렸다가 빠르게 튕겨 돌아오게 한다. 음식의 크기는 KTH, JCY, 쥐가 함께 쓰므로 화면에 그리는 동안에만 바꾸고 다음 프레임이 시작될 때 되돌린다.
     /// </summary>
     [DefaultExecutionOrder(-10000)] // 다른 스크립트가 크기를 읽기 전에 되돌리고, 테두리 빛과 쥐가 위치를 읽기 전에 바꾼다
     public class FoodJelly_HTY : MonoBehaviour
@@ -18,7 +18,7 @@ namespace HTY.Juice
             public Quaternion rotation;
         }
 
-        const float Duration = 0.9f;
+        const float Duration = 0.5f;
 
         readonly List<Jelly> jellies = new List<Jelly>();
 
@@ -54,14 +54,14 @@ namespace HTY.Juice
                 jelly.rotation = jelly.target.rotation;
                 jelly.changed = true;
 
-                float wave = GooFx_HTY.Jiggle(jelly.age);
+                float wave = Mathf.Exp(-10f * jelly.age) * Mathf.Cos(32f * jelly.age);
                 float width = 1f - jelly.squash * wave;
                 float height = 1f + jelly.squash * wave;
                 // 선반에 놓인 바닥은 움직이지 않게 한다.
                 float bottom = jelly.target.TryGetComponent(out SpriteRenderer sprite) ? jelly.position.y - sprite.bounds.min.y : 0f;
                 jelly.target.localScale = Vector3.Scale(jelly.scale, new Vector3(width, height, 1f));
                 jelly.target.SetPositionAndRotation(jelly.position + Vector3.up * (bottom * (height - 1f)),
-                    jelly.rotation * Quaternion.Euler(0f, 0f, jelly.tilt * Mathf.Exp(-5f * jelly.age) * Mathf.Sin(20f * jelly.age)));
+                    jelly.rotation * Quaternion.Euler(0f, 0f, jelly.tilt * Mathf.Exp(-9f * jelly.age) * Mathf.Sin(32f * jelly.age)));
             }
         }
 
