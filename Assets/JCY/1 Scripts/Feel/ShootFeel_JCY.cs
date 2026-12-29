@@ -1,11 +1,10 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace JCY
 {
     /// <summary>
     /// 쏘는 맛. 멀리 당길수록 화살표가 굵어지며 떨리고, 끝까지 당기면 딱 소리가 난다.
-    /// 쏘면 포자 가루가 뒤로 튀며 화면이 밀리고, 수분이 모자라면 수분 숫자가 흔들린다. 벽에 부딪치면 먼지가 난다.
+    /// 쏘면 포자 가루가 뒤로 튀며 화면이 밀린다. 벽에 부딪치면 먼지가 난다.
     /// 조준 상태는 KTH_MyceliumShooter가 그려 둔 화살표에서 읽으므로, 그 스크립트를 고치지 않아도 된다.
     /// </summary>
     [DisallowMultipleComponent]
@@ -23,13 +22,13 @@ namespace JCY
         private const float FullPull = 0.995f;
         private const float WallDustInterval = 0.05f;
 
+        private static readonly Color SporeColor = new Color32(0xf0, 0xd5, 0x8a, 0xff);
         private static readonly Color DustColor = new Color32(0xb8, 0xb8, 0xb0, 0xff);
 
         private KTH_MyceliumNetwork network;
         private BurstEffect_JCY effect;
         private LineRenderer shaft, head, circle;
         private bool wasAiming;
-        private bool isShot;
         private bool isFull;
         private Vector2 direction;
         private float pull; // 최대 사거리에 대한 비율 (0~1)
@@ -79,12 +78,8 @@ namespace JCY
             }
             else
             {
-                // 화살표가 보이다가 손을 뗐는데 쏘지 못했다면 수분이 모자란 것이다.
-                bool isReleased = Pointer.current != null && Pointer.current.press.wasReleasedThisFrame;
-                if (wasAiming && isReleased && !isShot) Deny();
                 wasAiming = isFull = false;
             }
-            isShot = false;
         }
 
         private void ReadAim()
@@ -111,7 +106,7 @@ namespace JCY
             {
                 isFull = true;
                 MyceliumSound_JCY.Play(ClickSound_JCY.Snap, 0.35f);
-                effect.Ring(shaft.GetPosition(1), 0.35f, 0.2f, FoodTraits_JCY.SporeColor);
+                effect.Ring(shaft.GetPosition(1), 0.35f, 0.2f, SporeColor);
             }
             else if (pull < 0.95f)
             {
@@ -121,16 +116,9 @@ namespace JCY
 
         private void OnShot(Vector2 origin)
         {
-            isShot = true;
             if (!wasAiming) return; // 손으로 쏜 것이 아니다
-            effect.Spray(origin, -direction, 40f, Mathf.RoundToInt(Mathf.Lerp(8f, 26f, pull)), Mathf.Lerp(1.5f, 4.5f, pull), FoodTraits_JCY.SporeColor);
+            effect.Spray(origin, -direction, 40f, Mathf.RoundToInt(Mathf.Lerp(8f, 26f, pull)), Mathf.Lerp(1.5f, 4.5f, pull), SporeColor);
             ScreenShake_JCY.Kick(-direction, recoil * Mathf.Lerp(0.3f, 1f, pull), 0.16f);
-        }
-
-        private static void Deny()
-        {
-            MyceliumSound_JCY.Play(ClickSound_JCY.Deny, 0.5f);
-            HudFeel_JCY.ShakeMoisture();
         }
 
         private void OnWallHit(Vector2 position, Vector2 normal)

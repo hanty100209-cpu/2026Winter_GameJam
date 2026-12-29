@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -8,32 +7,49 @@ using UnityEngine;
 /// </summary>
 public enum KTH_MyceliumStat
 {
-    [InspectorName("사거리")] ShootLength = 0,
-    [InspectorName("성장 속도")] GrowSpeed = 1,
+    [InspectorName("줄기 길이")] ShootLength = 0,
+    [InspectorName("줄기 속도")] GrowSpeed = 1,
     [InspectorName("줄기 굵기 (픽셀)")] Thickness = 2,
-    [InspectorName("곁가지 확률")] BranchChance = 3,
-    [InspectorName("곁가지 단계")] BranchDepth = 4,
-    [InspectorName("더 나아갈 확률")] ContinueChance = 5,
-    [InspectorName("더 나아가는 길이")] ContinueLength = 6,
-    [InspectorName("벽에 꺾이는 횟수")] Bounces = 7,
+    [InspectorName("가지 확률")] BranchChance = 3,
+    [InspectorName("튕기는 횟수")] Bounces = 7,
     [InspectorName("감염 범위")] InfectionRange = 8,
-    [InspectorName("수분 소모")] MoistureCost = 9,
-    [InspectorName("싹틔움 확률")] SproutChance = 10,
-    [InspectorName("자동 성장 속도 (유닛/초)")] AutoGrowSpeed = 11,
+    [InspectorName("수분이 마르는 속도")] MoistureCost = 9,
+    [InspectorName("추가 성장 확률 (1이면 항상)")] SproutChance = 10,
+    [InspectorName("자동 성장 속도")] AutoGrowSpeed = 11,
     [InspectorName("폭발적 성장 확률")] BurstChance = 12,
-    [InspectorName("음식 추적 범위 (유닛)")] FoodSenseRange = 13,
-    [InspectorName("자동 성장 주기 (초)")] AutoGrowInterval = 14,
-    [InspectorName("추가 잔가지 확률")] SubBranchChance = 15,
-    [InspectorName("포자 확률")] SporeChance = 16,
-    [InspectorName("포자 폭발 위력 (유닛)")] SporePower = 17,
-    [InspectorName("영양 획득량 (배율)")] NutritionGain = 18,
-    [InspectorName("수분 획득량 (배율)")] MoistureGain = 19,
+    [InspectorName("잔가지 확률")] SubBranchChance = 15,
+    [InspectorName("포자가 생길 확률")] SporeChance = 16,
+    [InspectorName("영양 획득 (배율)")] NutritionGain = 18,
+    [InspectorName("음식에서 얻는 수분 (배율, 처음 0)")] MoistureGain = 19,
     [InspectorName("감염 속도 (배율)")] InfectionSpeed = 20,
-    [InspectorName("개화 확률")] BloomChance = 21,
-    [InspectorName("개화 범위 (유닛)")] BloomRange = 22,
-    [InspectorName("즉시 완료 구간 (0.3이면 70%부터)")] InstantInfect = 23,
-    [InspectorName("NPC 감염 (0보다 크면 가능)")] NpcInfection = 24,
-    [InspectorName("음식을 뚫을 때 더 나아가는 길이 (유닛)")] PierceLength = 25
+    [InspectorName("음식 폭발 확률")] BloomChance = 21,
+    [InspectorName("음식 폭발 범위")] BloomRange = 22,
+    [InspectorName("빠른 감염 (0.3이면 70%부터)")] InstantInfect = 23,
+    [InspectorName("쥐 감염 (0보다 크면 가능)")] NpcInfection = 24,
+    [InspectorName("뿌리 사용 (0보다 크면 가능)")] RootOn = 26,
+    [InspectorName("뿌리 가닥 수")] RootCount = 27,
+    [InspectorName("뿌리 거리")] RootRange = 28,
+    [InspectorName("뿌리가 쓰는 수분")] RootCost = 29,
+    [InspectorName("추가 성장 길이")] SproutLength = 30,
+    [InspectorName("튕기기+ (0보다 크면 가능)")] BounceBoost = 31,
+    [InspectorName("포자 수분")] SporeWater = 32,
+    [InspectorName("포자 폭발 (0보다 크면 가능)")] SporeBurst = 33,
+    [InspectorName("포자 폭발 방향 단계")] SporeWays = 34,
+    [InspectorName("포자 폭발 길이")] SporeLength = 35,
+    [InspectorName("유도 포자 (0보다 크면 가능)")] SporeHoming = 36,
+    [InspectorName("포자 폭발+ (0보다 크면 가능)")] SporeChain = 37,
+    [InspectorName("버섯이 자랄 확률")] MushroomChance = 39,
+    [InspectorName("버섯이 뿜는 포자 (배율)")] MushroomSpores = 40,
+    [InspectorName("버섯 폭발 (0보다 크면 가능)")] MushroomBlast = 41,
+    [InspectorName("연쇄마다 영양 (0.05면 5%)")] ComboBonus = 42,
+    [InspectorName("연쇄마다 줄기 속도 (0.1이면 10%)")] ComboSpeed = 43,
+    [InspectorName("연쇄가 이어지는 시간")] ComboTime = 44,
+    [InspectorName("연쇄 수분 (0보다 크면 가능)")] ComboWater = 45,
+    [InspectorName("대감염: 폭발에 감염되면 바로 많이 썩음 (0보다 크면 가능)")] BlastInfect = 46,
+    [InspectorName("시작 수분")] StartMoisture = 47,
+    [InspectorName("천천히 번지는 속도 (배율)")] CreepSpeed = 48,
+    [InspectorName("연쇄 폭발: 버섯과 포자가 서로 터뜨림 (0보다 크면 가능)")] ChainBlast = 49,
+    [InspectorName("뿌리가 벽을 파는 힘")] RootPower = 50
 }
 
 /// <summary>
@@ -42,55 +58,45 @@ public enum KTH_MyceliumStat
 /// </summary>
 public class KTH_MyceliumStats
 {
-    private readonly Dictionary<KTH_MyceliumUpgrade, int> levels = new Dictionary<KTH_MyceliumUpgrade, int>();
     private readonly Dictionary<KTH_MyceliumStat, float> added = new Dictionary<KTH_MyceliumStat, float>();
     private readonly Dictionary<KTH_MyceliumStat, float> percents = new Dictionary<KTH_MyceliumStat, float>();
+    private readonly Dictionary<KTH_MyceliumStat, float> nodeAdded = new Dictionary<KTH_MyceliumStat, float>(); // 증강 노드가 더한 값
+    private readonly Dictionary<KTH_MyceliumStat, float> nodePercents = new Dictionary<KTH_MyceliumStat, float>();
+    private readonly Dictionary<KTH_MyceliumStat, float> boosts = new Dictionary<KTH_MyceliumStat, float>(); // 잠깐 걸리는 퍼센트
 
-    /// <summary>업그레이드가 적용된 직후 (업그레이드, 새 레벨).</summary>
-    public event Action<KTH_MyceliumUpgrade, int> Upgraded;
-
-    public int GetLevel(KTH_MyceliumUpgrade upgrade) => levels.GetValueOrDefault(upgrade);
-    public bool CanApply(KTH_MyceliumUpgrade upgrade) => GetLevel(upgrade) < upgrade.MaxLevel;
-
-    /// <summary>업그레이드를 한 단계 올린다. 이미 최대 레벨이면 false.</summary>
-    public bool TryApply(KTH_MyceliumUpgrade upgrade)
+    /// <summary>노드와 상관없이 효과 하나를 바로 더한다. 노드를 다시 계산해도 지워지지 않는다.</summary>
+    public void AddEffect(KTH_MyceliumStat stat, float add, float percent = 0f)
     {
-        if (!CanApply(upgrade)) return false;
-
-        int level = GetLevel(upgrade) + 1;
-        levels[upgrade] = level;
-        foreach (KTH_MyceliumUpgrade.Effect effect in upgrade.Effects) AddEffect(effect);
-        Upgraded?.Invoke(upgrade, level);
-        return true;
+        added[stat] = added.GetValueOrDefault(stat) + add;
+        percents[stat] = percents.GetValueOrDefault(stat) + percent;
     }
 
-    /// <summary>레벨과 상관없이 효과 하나를 바로 더한다. 증강 노드가 쓴다.</summary>
-    public void AddEffect(KTH_MyceliumUpgrade.Effect effect)
+    /// <summary>증강 노드의 효과를 더한다.</summary>
+    public void AddNodeEffect(KTH_MyceliumStat stat, float add, float percent)
     {
-        added[effect.stat] = added.GetValueOrDefault(effect.stat) + effect.add;
-        percents[effect.stat] = percents.GetValueOrDefault(effect.stat) + effect.percent;
+        nodeAdded[stat] = nodeAdded.GetValueOrDefault(stat) + add;
+        nodePercents[stat] = nodePercents.GetValueOrDefault(stat) + percent;
     }
 
-    /// <summary>증강 노드가 더한 효과를 모두 지운다. TryApply로 얻은 업그레이드는 남는다.</summary>
+    /// <summary>증강 노드가 더한 효과를 모두 지운다. 다른 곳에서 더한 효과는 남는다.</summary>
     public void ClearNodeEffects()
     {
-        added.Clear();
-        percents.Clear();
-        foreach (KeyValuePair<KTH_MyceliumUpgrade, int> entry in levels)
-        {
-            for (int i = 0; i < entry.Value; i++)
-            {
-                foreach (KTH_MyceliumUpgrade.Effect effect in entry.Key.Effects) AddEffect(effect);
-            }
-        }
+        nodeAdded.Clear();
+        nodePercents.Clear();
     }
+
+    /// <summary>잠깐 동안 퍼센트를 더한다. 0이면 없앤다.</summary>
+    public void SetBoost(KTH_MyceliumStat stat, float percent) => boosts[stat] = percent;
 
     /// <summary>최종값 = (기본값 + 더하기 합) x (1 + 퍼센트 합 / 100). 음수가 되지는 않는다.</summary>
     public float Get(KTH_MyceliumStat stat, float baseValue)
     {
-        float value = (baseValue + added.GetValueOrDefault(stat)) * (1f + percents.GetValueOrDefault(stat) / 100f);
-        return Mathf.Max(0f, value);
+        float percent = percents.GetValueOrDefault(stat) + nodePercents.GetValueOrDefault(stat) + boosts.GetValueOrDefault(stat);
+        return Mathf.Max(0f, (baseValue + added.GetValueOrDefault(stat) + nodeAdded.GetValueOrDefault(stat)) * (1f + percent / 100f));
     }
+
+    /// <summary>0보다 크면 켜지는 능력을 가졌는지.</summary>
+    public bool Has(KTH_MyceliumStat stat) => Get(stat, 0f) > 0f;
 
     public int GetInt(KTH_MyceliumStat stat, int baseValue) => Mathf.RoundToInt(Get(stat, baseValue));
 }

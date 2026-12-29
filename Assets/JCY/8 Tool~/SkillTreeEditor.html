@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>증강 트리 편집기</title>
+<style>
+:root{--bg:#0f1719;--panel:#162124;--node:#1b282d;--line:#43565b;--text:#e6ecea;--dim:#93a3a4;--gold:#e8c55a;--edge:#34474c;--red:#ef8a80}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template:auto 1fr/1fr 300px;background:var(--bg);color:var(--text);font:14px/1.45 "Malgun Gothic","Apple SD Gothic Neo",sans-serif;overflow:hidden}
+header{grid-column:1/3;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--edge)}
+header h1{font-size:15px;margin:0 10px 0 0}
+#status{margin-left:auto;color:var(--dim);font-size:13px}
+#status.dirty{color:var(--gold)}
+button,input,select,textarea{font:inherit;color:inherit;background:#22333a;border:1px solid var(--edge);border-radius:6px;padding:5px 10px}
+button{cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled){background:#2c424a}
+button:disabled{opacity:.4;cursor:default}
+button.main{background:var(--gold);border-color:var(--gold);color:#1d1a0c;font-weight:700}
+button.main:hover{background:#f3d472}
+button.danger{color:var(--red)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+#stage{position:relative;overflow:hidden;cursor:grab;touch-action:none;user-select:none}
+#stage.pan{cursor:grabbing}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#world svg{position:absolute;left:0;top:0;overflow:visible;width:1px;height:1px}
+.group{fill:#162124}
+.gname{fill:var(--dim);font-size:26px}
+.link{stroke:var(--line);stroke-width:5}
+.hit{stroke:transparent;stroke-width:26;cursor:pointer;pointer-events:stroke}
+.hit:hover+.link{stroke:#8ba3a6}
+.link.near{stroke:#a9bdb0}
+.link.sel{stroke:var(--gold);stroke-width:8}
+.arrow{fill:#6d8488;pointer-events:none}
+.arrow.near{fill:#a9bdb0}
+.arrow.sel{fill:var(--gold)}
+.guide{stroke:var(--gold);stroke-width:2;stroke-dasharray:10 8;opacity:.7}
+.node{position:absolute;width:176px;height:112px;margin:-56px 0 0 -88px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--node);border:3px solid var(--edge);border-radius:46px;cursor:move;padding:4px 8px}
+.node.up{border-radius:12px}
+.node.sel{border-color:var(--gold);box-shadow:0 0 0 5px #e8c55a44}
+.node.target{border-color:#90ca78;box-shadow:0 0 0 5px #90ca7855}
+.node b{font-size:25px;line-height:1.15;word-break:keep-all}
+.node span{font-size:21px;color:var(--gold);line-height:1.3}
+.node span i{font-style:normal;color:var(--dim)}
+.dot{position:absolute;left:50%;bottom:-15px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:var(--gold);border:4px solid var(--bg);cursor:crosshair;opacity:0}
+.node:hover .dot,.node.sel .dot{opacity:1}
+#box{position:absolute;border:1px solid var(--gold);background:#e8c55a22;display:none;pointer-events:none}
+aside{overflow:auto;background:var(--panel);border-left:1px solid var(--edge);padding:14px}
+aside h2{font-size:16px;margin:0 0 10px}
+aside h3{font-size:13px;margin:18px 0 6px;color:var(--dim)}
+label{display:block;margin:0 0 9px;font-size:13px;color:var(--dim)}
+label input,label select,label textarea{display:block;width:100%;margin-top:3px;color:var(--text);font-size:14px}
+label textarea{resize:vertical;min-height:70px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.wrap{display:flex;flex-wrap:wrap;gap:6px}
+.note{color:var(--dim);font-size:13px;margin:0 0 10px}
+.levels{font-variant-numeric:tabular-nums;color:var(--gold);font-size:13px;margin:0 0 10px}
+dl{margin:0;font-size:13px}dt{font-weight:700;margin-top:9px}dd{margin:0;color:var(--dim)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2c424a;border:1px solid var(--edge);border-radius:8px;padding:10px 16px;max-width:80vw;visibility:hidden}
+#toast.on{visibility:visible}
+</style>
+</head>
+<body>
+<header>
+  <h1>증강 트리 편집기</h1>
+  <button id="bOpen">파일 열기</button>
+  <button id="bSave" class="main" title="Ctrl+S">저장</button>
+  <button id="bUndo" title="Ctrl+Z">되돌리기</button>
+  <button id="bRedo" title="Ctrl+Y">다시 하기</button>
+  <button id="bAdd">노드 추가</button>
+  <button id="bFit">화면 맞추기</button>
+  <button id="bReset">처음 상태로</button>
+  <span id="status" role="status"></span>
+</header>
+<main id="stage"><div id="world"><svg id="svg"></svg><div id="nodes"></div></div><div id="box"></div></main>
+<aside id="side"></aside>
+<div id="toast" role="alert"></div>
+<script type="text/plain" id="source">%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acd1fa5ed76e4f87aacf6df5e70f35f7, type: 3}
+  m_Name: KTH_AugmentTree
+  m_EditorClassIdentifier: Assembly-CSharp::KTH_AugmentTree
+  nodes:
+  - id: root
+    position: {x: 0, y: 0}
+    parentIds: []
+    displayName: "\uade0\uc0ac\uccb4"
+    description: "\ubaa8\ub4e0 \ub2a5\ub825\uc774 \uc5ec\uae30\uc11c \uc2dc\uc791\ub429\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 0
+    size: 150
+    unlockedAtStart: 1
+    type: 0
+    maxLevel: 5
+    priceGrowth: 2
+    ability:
+      rid: 5570730180157374465
+  - id: jun_branch
+    position: {x: -1180, y: -230}
+    parentIds:
+    - root
+    displayName: "\uac00\uc9c0"
+    description: "\uc904\uae30\uc5d0\uc11c \uac00\uc9c0\uac00 \ub3cb\uc544\ub0a9\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 5
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416256
+  - id: jun_branchUp
+    position: {x: -1480, y: -415}
+    parentIds:
+    - jun_branch
+    displayName: "\uac00\uc9c0 \uc99d\uac00"
+    description: "\uac00\uc9c0\uac00 \ub3cb\uc744 \ud655\ub960\uc774 15% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 10
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416257
+  - id: jun_speed
+    position: {x: -1180, y: -415}
+    parentIds:
+    - jun_branch
+    displayName: "\uc904\uae30 \uc18d\ub3c4"
+    description: "\uc904\uae30\uac00 {n}% \ub354 \ube68\ub9ac \uc790\ub78d\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 10
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416258
+  - id: jun_length
+    position: {x: -914, y: -415}
+    parentIds:
+    - jun_branch
+    displayName: "\uc904\uae30 \uae38\uc774"
+    description: "\uc904\uae30\uac00 {n}% \ub354 \uae38\uac8c \uc790\ub78d\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 10
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416259
+  - id: jun_root
+    position: {x: -1066, y: -600}
+    parentIds:
+    - jun_speed
+    - jun_length
+    displayName: "\ubfcc\ub9ac"
+    description: "\uafb9 \ub204\ub974\uace0 \uc788\uc73c\uba74 \ubfcc\ub9ac\uac00 \ubcbd\uc744 \ub6ab\uc2b5\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 20
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416260
+  - id: jun_rootUp
+    position: {x: -1277, y: -600}
+    parentIds:
+    - jun_root
+    displayName: "\ubfcc\ub9ac \uc99d\uac00"
+    description: "\ubfcc\ub9ac\uac00 4\uac00\ub2e5 \ub298\uc5b4\ub098\uace0 15% \ub354 \uae38\uac8c \ubed7\uc2b5\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 15
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416261
+  - id: jun_twig
+    position: {x: -1480, y: -785}
+    parentIds:
+    - jun_branchUp
+    displayName: "\uc794\uac00\uc9c0"
+    description: "\uac00\uc9c0\uc5d0\uc11c \uc794\uac00\uc9c0\uac00 \ub3cb\uc544\ub0a9\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 50
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416262
+  - id: jun_burst
+    position: {x: -1277, y: -785}
+    parentIds:
+    - jun_root
+    displayName: "\ud3ed\ubc1c\uc801 \uc131\uc7a5"
+    description: "\uc904\uae30\uac00 \uac00\ub054 \ud6e8\uc52c \ube60\ub974\uace0 \uae38\uac8c \uc790\ub78d\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 50
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416263
+  - id: jun_sprout
+    position: {x: -1066, y: -785}
+    parentIds:
+    - jun_root
+    displayName: "\ucd94\uac00 \uc131\uc7a5"
+    description: "\uc904\uae30\uac00 \ub2e4 \uc790\ub780 \ub4a4 \uc870\uae08 \ub354 \uc790\ub78d\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 50
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416264
+  - id: jun_bounce
+    position: {x: -860, y: -785}
+    parentIds:
+    - jun_root
+    displayName: "\ud295\uae30\uae30"
+    description: "\uc904\uae30\uac00 \ubcbd\uc5d0 \ubd80\ub52a\ud788\uba74 2\ubc88\uae4c\uc9c0 \ud295\uae41\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 50
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416265
+  - id: jun_bounceUp
+    position: {x: -860, y: -1027}
+    parentIds:
+    - jun_bounce
+    displayName: "\ud295\uae30\uae30+"
+    description: "2\ubc88 \ub354 \ud295\uae30\uace0, \ud295\uae38 \ub54c\ub9c8\ub2e4 \ube60\ub974\uace0 \uae38\uc5b4\uc9d1\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 200
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416266
+  - id: jun_twigUp
+    position: {x: -1480, y: -1027}
+    parentIds:
+    - jun_twig
+    displayName: "\uc794\uac00\uc9c0 \uc99d\uac00"
+    description: "\uc794\uac00\uc9c0\uac00 \ub3cb\uc744 \ud655\ub960\uc774 15% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 110
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 3
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416267
+  - id: jun_burstUp
+    position: {x: -1277, y: -1027}
+    parentIds:
+    - jun_burst
+    displayName: "\ud3ed\ubc1c\uc801 \uc131\uc7a5 \uc99d\uac00"
+    description: "\ud3ed\ubc1c\uc801 \uc131\uc7a5\uc774 \ub098\uc62c \ud655\ub960\uc774 15% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 110
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 3
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416268
+  - id: jun_sproutUp
+    position: {x: -1066, y: -1027}
+    parentIds:
+    - jun_sprout
+    displayName: "\ucd94\uac00 \uc131\uc7a5 \uac15\ud654"
+    description: "\ucd94\uac00 \uc131\uc7a5\uc774 30% \ub354 \uae38\uc5b4\uc9d1\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 110
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 3
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416269
+  - id: jun_auto
+    position: {x: -1180, y: -1283}
+    parentIds:
+    - jun_sproutUp
+    - jun_burstUp
+    - jun_twigUp
+    - jun_bounceUp
+    displayName: "\uc790\ub3d9 \uc131\uc7a5"
+    description: "\uc904\uae30\uac00 \uc2a4\uc2a4\ub85c \uacc4\uc18d \uc790\ub78d\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 500
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416270
+  - id: jun_spore
+    position: {x: 0, y: -230}
+    parentIds:
+    - root
+    displayName: "\ud3ec\uc790"
+    description: "\uc904\uae30 \ub05d\uc5d0\uc11c \uac00\ub054 \ud3ec\uc790\uac00 \uc0dd\uae30\uace0, \uc904\uae30\uac00 \ub2ff\uc73c\uba74 \uc218\ubd84\uc744 \uc5bb\uc2b5\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 5
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416271
+  - id: jun_sporeUp
+    position: {x: 0, y: -415}
+    parentIds:
+    - jun_spore
+    displayName: "\ud3ec\uc790 \uc99d\uac00"
+    description: "\ud3ec\uc790\uac00 \uc0dd\uae38 \ud655\ub960\uc774 15% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 10
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416272
+  - id: jun_sporeWet
+    position: {x: 228.00002, y: -415}
+    parentIds:
+    - jun_spore
+    displayName: "\ud3ec\uc790 \uc218\ubd84"
+    description: "\ud3ec\uc790\uc5d0\uc11c \uc5bb\ub294 \uc218\ubd84\uc774 20% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 10
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416273
+  - id: jun_shroom
+    position: {x: -218, y: -415}
+    parentIds:
+    - jun_spore
+    displayName: "\ubc84\uc12f"
+    description: "\ub2e4 \uc369\uc740 \uc74c\uc2dd\uc5d0\uc11c \uac00\ub054 \ubc84\uc12f\uc774 \uc790\ub77c \ud3ec\uc790\ub97c \ubfdc\uc2b5\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 10
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416274
+  - id: jun_shroomUp
+    position: {x: -106, y: -623}
+    parentIds:
+    - jun_shroom
+    displayName: "\ubc84\uc12f \uc99d\uac00"
+    description: "\ubc84\uc12f\uc774 \uc790\ub784 \ud655\ub960\uc774 10% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 15
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416275
+  - id: jun_pop
+    position: {x: 114, y: -623}
+    parentIds:
+    - jun_sporeUp
+    - jun_sporeWet
+    displayName: "\ud3ec\uc790 \ud3ed\ubc1c"
+    description: "\ud3ec\uc790\uc5d0 \uc904\uae30\uac00 \ub2ff\uc73c\uba74 \ud3ed\ubc1c\ud569\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 20
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416276
+  - id: jun_popUp
+    position: {x: 359, y: -623}
+    parentIds:
+    - jun_pop
+    displayName: "\ud3ec\uc790 \ud3ed\ubc1c \uac15\ud654"
+    description: "\ud3ec\uc790\uac00 \ucd5c\ub300 8\ubc29\ud5a5\uc73c\ub85c, 35% \ub354 \uba40\ub9ac \ud3ed\ubc1c\ud569\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 15
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 3
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416277
+  - id: jun_shroomSpore
+    position: {x: -307, y: -623}
+    parentIds:
+    - jun_shroom
+    displayName: "\ubc84\uc12f \ud3ec\uc790"
+    description: "\ubc84\uc12f\uc774 \ubfdc\ub294 \ud3ec\uc790\uac00 20% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 15
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416278
+  - id: jun_homing
+    position: {x: -34, y: -1027}
+    parentIds:
+    - jun_shroomPop
+    displayName: "\uc720\ub3c4 \ud3ec\uc790"
+    description: "\ud3ec\uc790\uac00 \uac00\uae4c\uc6b4 \uc74c\uc2dd\uc73c\ub85c \ub0a0\uc544\uac00 \uac10\uc5fc\uc2dc\ud0b5\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 200
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416279
+  - id: jun_shroomPop
+    position: {x: -218, y: -873}
+    parentIds:
+    - jun_shroomUp
+    - jun_shroomSpore
+    displayName: "\ubc84\uc12f \ud3ed\ubc1c"
+    description: "\ubc84\uc12f\uc5d0 \uc904\uae30\uac00 \ub2ff\uc73c\uba74 \ud06c\uac8c \ud3ed\ubc1c\ud569\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 110
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416280
+  - id: jun_popChain
+    position: {x: 114, y: -873}
+    parentIds:
+    - jun_homing
+    - jun_pop
+    displayName: "\ud3ec\uc790 \ud3ed\ubc1c+"
+    description: "\ud3ec\uc790\uac00 \ud3ed\ubc1c\ud558\uba74 \uc8fc\ubcc0 \ud3ec\uc790\ub3c4 \ud3ed\ubc1c\ud569\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 110
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416281
+  - id: jun_chainBlast
+    position: {x: -34, y: -1283}
+    parentIds:
+    - jun_homing
+    displayName: "\uc5f0\uc1c4 \ud3ed\ubc1c"
+    description: "\ud3ec\uc790\uc640 \ubc84\uc12f\uc774 \ud3ed\ubc1c\ud558\uba74 \uc8fc\ubcc0\uc758 \ud3ec\uc790\uc640 \ubc84\uc12f\ub3c4 \ud3ed\ubc1c\ud569\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 500
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416282
+  - id: jun_water
+    position: {x: 971, y: -230}
+    parentIds:
+    - root
+    displayName: "\uc218\ubd84 \ud761\uc218"
+    description: "\uc74c\uc2dd\uc774 \ub2e4 \uc369\uc73c\uba74 \uc218\ubd84\uc744 \uc5bb\uc2b5\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 5
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416283
+  - id: jun_nutri
+    position: {x: 705, y: -415}
+    parentIds:
+    - jun_water
+    displayName: "\uc601\uc591 \uc99d\uac00"
+    description: "\uc5bb\ub294 \uc601\uc591\uc774 20% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 10
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416284
+  - id: jun_waterUp
+    position: {x: 850, y: -623}
+    parentIds:
+    - jun_store
+    displayName: "\uc218\ubd84 \ud761\uc218 \uac15\ud654"
+    description: "\uc74c\uc2dd\uc5d0\uc11c \uc5bb\ub294 \uc218\ubd84\uc774 20% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 15
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416285
+  - id: jun_infect
+    position: {x: 1232, y: -415}
+    parentIds:
+    - jun_water
+    displayName: "\uac10\uc5fc \uc18d\ub3c4"
+    description: "\uc74c\uc2dd\uc774 25% \ub354 \ube68\ub9ac \uac10\uc5fc\ub429\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 20
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416286
+  - id: jun_save
+    position: {x: 1070, y: -623}
+    parentIds:
+    - jun_store
+    displayName: "\uc218\ubd84 \uc808\uc57d"
+    description: "\uc218\ubd84\uc774 8% \ub354 \ucc9c\ucc9c\ud788 \uc904\uc5b4\ub4ed\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 15
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416287
+  - id: jun_store
+    position: {x: 971, y: -415}
+    parentIds:
+    - jun_water
+    displayName: "\uc2dc\uc791 \uc218\ubd84"
+    description: "\ud558\ub8e8\ub97c \uc2dc\uc791\ud560 \ub54c \uc218\ubd84\uc774 5 \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 10
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416288
+  - id: jun_bloom
+    position: {x: 1319, y: -785}
+    parentIds:
+    - jun_infect
+    displayName: "\uc74c\uc2dd \ud3ed\ubc1c"
+    description: "\ub2e4 \uc369\uc740 \uc74c\uc2dd\uc774 \ud3ed\ubc1c\ud574 \uc8fc\ubcc0\uc744 \uac10\uc5fc\uc2dc\ud0b5\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 50
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416289
+  - id: jun_bloomUp
+    position: {x: 1319, y: -1002}
+    parentIds:
+    - jun_bloom
+    displayName: "\uc74c\uc2dd \ud3ed\ubc1c \uac15\ud654"
+    description: "\uc74c\uc2dd \ud3ed\ubc1c \ubc94\uc704\uac00 25% \ub113\uc5b4\uc9d1\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 110
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 3
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416290
+  - id: jun_combo
+    position: {x: 705, y: -785}
+    parentIds:
+    - jun_nutri
+    displayName: "\uc5f0\uc1c4 \ubcf4\ub108\uc2a4"
+    description: "\uc5f0\uc1c4\ub9c8\ub2e4 \uc601\uc591\uc744 5% \ub354 \uc5bb\uace0, 5\uc5f0\uc1c4\ub9c8\ub2e4 \uc904\uae30\uac00 10% \ube68\ub77c\uc9d1\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 50
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416291
+  - id: jun_instant
+    position: {x: 1137, y: -785}
+    parentIds:
+    - jun_infect
+    displayName: "\ube60\ub978 \uac10\uc5fc"
+    description: "\uc74c\uc2dd\uc774 70% \uac10\uc5fc\ub418\uba74 \ubc14\ub85c \ub2e4 \uc369\uc2b5\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 50
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416292
+  - id: jun_comboUp
+    position: {x: 705, y: -1002}
+    parentIds:
+    - jun_combo
+    - jun_comboWet
+    displayName: "\uc5f0\uc1c4 \uc720\uc9c0"
+    description: "\uc5f0\uc1c4\uac00 0.3\ucd08 \ub354 \uc774\uc5b4\uc9d1\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 110
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 3
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416293
+  - id: jun_comboWet
+    position: {x: 951, y: -785}
+    parentIds:
+    - jun_waterUp
+    - jun_save
+    displayName: "\uc5f0\uc1c4 \uc218\ubd84"
+    description: "10\uc5f0\uc1c4\ub9c8\ub2e4 \uc218\ubd84\uc744 \uc5bb\uc2b5\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 50
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416294
+  - id: jun_sweep
+    position: {x: 951, y: -1283}
+    parentIds:
+    - a303605b8e95491989095ae197fc1ce3
+    - jun_bloomUp
+    - jun_comboUp
+    displayName: "\ub300\uac10\uc5fc"
+    description: "\ud3ed\ubc1c\uc5d0 \ub2ff\uc740 \uc74c\uc2dd\uc774 \ubc14\ub85c 50% \uac10\uc5fc\ub429\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 500
+    size: 125
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 1
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416295
+  - id: a303605b8e95491989095ae197fc1ce3
+    position: {x: 1070, y: -1002}
+    parentIds:
+    - jun_instant
+    displayName: "\uac10\uc5fc \uc18d\ub3c4 \uac15\ud654"
+    description: "\uc74c\uc2dd\uc774 25% \ub354 \ube68\ub9ac \uac10\uc5fc\ub429\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 110
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 3
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416296
+  - id: 6b51b1161ddf47c5abe9dc95fafc9168
+    position: {x: -860, y: -600}
+    parentIds:
+    - jun_root
+    displayName: "\ubfcc\ub9ac \uac15\ud654"
+    description: "\ubfcc\ub9ac\uac00 \ubcbd\uc744 \ub6ab\ub294 \ud798\uc774 10% \uac15\ud574\uc9d1\ub2c8\ub2e4!"
+    icon: {fileID: 0}
+    price: 15
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416297
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
+    - rid: 5570730180157374465
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 1
+          add: 0
+          percent: 30
+    - rid: 6049172795352416256
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 3
+          add: 0.15
+          percent: 0
+        steps: []
+    - rid: 6049172795352416257
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 3
+          add: 0.15
+          percent: 0
+        steps: []
+    - rid: 6049172795352416258
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 1
+          add: 0
+          percent: 0
+        steps:
+        - 20
+        - 30
+        - 40
+        - 50
+        - 60
+    - rid: 6049172795352416259
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 0
+          add: 0
+          percent: 0
+        steps:
+        - 20
+        - 30
+        - 40
+        - 50
+        - 60
+    - rid: 6049172795352416260
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 26
+          add: 1
+          percent: 0
+        steps: []
+    - rid: 6049172795352416261
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 27
+          add: 4
+          percent: 0
+        - stat: 28
+          add: 0
+          percent: 15
+        steps: []
+    - rid: 6049172795352416262
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 15
+          add: 0.15
+          percent: 0
+        steps: []
+    - rid: 6049172795352416263
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 12
+          add: 0.15
+          percent: 0
+        steps: []
+    - rid: 6049172795352416264
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 10
+          add: 1
+          percent: 0
+        steps: []
+    - rid: 6049172795352416265
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 7
+          add: 2
+          percent: 0
+        steps: []
+    - rid: 6049172795352416266
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 31
+          add: 1
+          percent: 0
+        - stat: 7
+          add: 2
+          percent: 0
+        steps: []
+    - rid: 6049172795352416267
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 15
+          add: 0.15
+          percent: 0
+        steps: []
+    - rid: 6049172795352416268
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 12
+          add: 0.15
+          percent: 0
+        steps: []
+    - rid: 6049172795352416269
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 30
+          add: 0
+          percent: 30
+        steps: []
+    - rid: 6049172795352416270
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 11
+          add: 0.9
+          percent: 0
+        steps: []
+    - rid: 6049172795352416271
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 16
+          add: 0.35
+          percent: 0
+        steps: []
+    - rid: 6049172795352416272
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 16
+          add: 0.15
+          percent: 0
+        steps: []
+    - rid: 6049172795352416273
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 32
+          add: 0
+          percent: 20
+        steps: []
+    - rid: 6049172795352416274
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 39
+          add: 0.25
+          percent: 0
+        steps: []
+    - rid: 6049172795352416275
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 39
+          add: 0.1
+          percent: 0
+        steps: []
+    - rid: 6049172795352416276
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 33
+          add: 1
+          percent: 0
+        steps: []
+    - rid: 6049172795352416277
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 35
+          add: 0
+          percent: 35
+        - stat: 34
+          add: 1
+          percent: 0
+        steps: []
+    - rid: 6049172795352416278
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 40
+          add: 0
+          percent: 20
+        steps: []
+    - rid: 6049172795352416279
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 36
+          add: 1
+          percent: 0
+        steps: []
+    - rid: 6049172795352416280
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 41
+          add: 1
+          percent: 0
+        steps: []
+    - rid: 6049172795352416281
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 37
+          add: 1
+          percent: 0
+        steps: []
+    - rid: 6049172795352416282
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 49
+          add: 1
+          percent: 0
+        steps: []
+    - rid: 6049172795352416283
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 19
+          add: 1
+          percent: 0
+        steps: []
+    - rid: 6049172795352416284
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 18
+          add: 0
+          percent: 20
+        steps: []
+    - rid: 6049172795352416285
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 19
+          add: 0
+          percent: 20
+        steps: []
+    - rid: 6049172795352416286
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 20
+          add: 0
+          percent: 25
+        steps: []
+    - rid: 6049172795352416287
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 9
+          add: 0
+          percent: -8
+        steps: []
+    - rid: 6049172795352416288
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 47
+          add: 5
+          percent: 0
+        steps: []
+    - rid: 6049172795352416289
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 21
+          add: 1
+          percent: 0
+        steps: []
+    - rid: 6049172795352416290
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 22
+          add: 0
+          percent: 25
+        steps: []
+    - rid: 6049172795352416291
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 42
+          add: 0.05
+          percent: 0
+        - stat: 43
+          add: 0.1
+          percent: 0
+        steps: []
+    - rid: 6049172795352416292
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 23
+          add: 0.3
+          percent: 0
+        steps: []
+    - rid: 6049172795352416293
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 44
+          add: 0.3
+          percent: 0
+        steps: []
+    - rid: 6049172795352416294
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 45
+          add: 1
+          percent: 0
+        steps: []
+    - rid: 6049172795352416295
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 46
+          add: 1
+          percent: 0
+        steps: []
+    - rid: 6049172795352416296
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 20
+          add: 0
+          percent: 25
+        steps: []
+    - rid: 6049172795352416297
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 50
+          add: 0
+          percent: 10
+        steps: []
+</script>
+<script>
+'use strict';
+const FILE='KTH_AugmentTree.asset', PATH='Assets/KTH/So/'+FILE, STORE='augment-tree-editor';
+const GROUPS={jun_branch:'파워',jun_spore:'포자 · 버섯',jun_water:'오염'};
+const W=176,H=112,$=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const lf=s=>s.replace(/\r\n/g,'\n'), num=v=>String(+(+v).toFixed(3));
+
+// ---------- 유니티 에셋 읽고 쓰기 ----------
+function unquote(rows){
+  let s=rows[0].trim();
+  for(const r of rows.slice(1)){
+    const t=r.trim();
+    if(s.endsWith('\\')&&!s.endsWith('\\\\'))s=s.slice(0,-1)+t;
+    else s+=(t===''?'\\n':(s.endsWith('\\n')?'':' ')+t);
+  }
+  if(s[0]==='"')return JSON.parse(s.replace(/\\(x[0-9A-Fa-f]{2}|.)/g,(m,c)=>c.length===3?'\\u00'+c.slice(1):m));
+  if(s[0]==="'")return s.slice(1,-1).replace(/''/g,"'");
+  return s;
+}
+const quote=s=>JSON.stringify(s).replace(/[^\x20-\x7e]/g,c=>'\\u'+c.charCodeAt(0).toString(16).toUpperCase().padStart(4,'0'));
+function split(text){
+  const lines=lf(text).split('\n'), s=lines.indexOf('  nodes:');
+  if(s<0)throw Error('노드 목록이 없는 파일입니다');
+  let e=s+1; while(e<lines.length&&!(/^  \S/.test(lines[e])&&!lines[e].startsWith('  - '))&&lines[e]!=='')e++;
+  const blocks=[];
+  for(let i=s+1;i<e;i++){ if(lines[i].startsWith('  - '))blocks.push([]); blocks.at(-1).push(lines[i]); }
+  return {head:lines.slice(0,s+1),blocks,tail:lines.slice(e)};
+}
+function fields(block){
+  const out={}; let cur;
+  block.forEach((l,i)=>{const m=/^(?:  - |    )(\w+):(?: (.*))?$/.exec(l);
+    if(m)cur=out[m[1]]={at:i,n:1,rows:[m[2]||'']}; else {cur.n++;cur.rows.push(l);}});
+  return out;
+}
+function readNode(block){
+  const f=fields(block), v=k=>unquote(f[k].rows), p=/x: ([^,]+), y: ([^}]+)/.exec(f.position.rows[0]);
+  return {id:v('id'),x:+p[1],y:+p[2],parents:f.parentIds.rows.slice(1).map(r=>r.trim().slice(2)),
+    name:v('displayName'),desc:v('description'),price:+v('price'),size:+v('size'),start:+v('unlockedAtStart'),
+    type:+v('type'),max:+v('maxLevel'),growth:+v('priceGrowth'),rid:f.ability?f.ability.rows[1].trim().slice(5):'-2'};
+}
+const readTree=text=>{const n=split(text).blocks.map(readNode); if(!n.length)throw Error('노드가 없습니다'); return n;};
+const ROWS={
+  position:n=>[`    position: {x: ${num(n.x)}, y: ${num(n.y)}}`],
+  parentIds:n=>n.parents.length?['    parentIds:',...n.parents.map(p=>'    - '+p)]:['    parentIds: []'],
+  displayName:n=>['    displayName: '+quote(n.name)], description:n=>['    description: '+quote(n.desc)],
+  price:n=>['    price: '+num(n.price)], size:n=>['    size: '+num(n.size)], type:n=>['    type: '+n.type],
+  maxLevel:n=>['    maxLevel: '+n.max], priceGrowth:n=>['    priceGrowth: '+num(n.growth)]};
+/** 바뀐 항목의 줄만 갈아 끼운다. 능력과 나머지 줄은 그대로 둔다. */
+function writeTree(text,nodes){
+  const doc=split(text), old=new Map(doc.blocks.map(b=>[readNode(b).id,b])), keep=new Set(nodes.map(n=>n.id)), body=[];
+  // 순서를 지킨다: 원래 있던 노드 먼저, 새 노드는 뒤에
+  const mine=new Map(nodes.map(n=>[n.id,n]));
+  for(const [id,b] of old){
+    const n=mine.get(id); if(!n)continue;
+    const was=readNode(b), f=fields(b), rows=[...b];
+    for(const k of Object.keys(ROWS).filter(k=>f[k]).sort((a,c)=>f[c].at-f[a].at))
+      if(ROWS[k](n).join()!==ROWS[k](was).join())rows.splice(f[k].at,f[k].n,...ROWS[k](n));
+    body.push(...rows);
+  }
+  for(const n of nodes)if(!old.has(n.id))body.push('  - id: '+n.id,...ROWS.position(n),...ROWS.parentIds(n),...ROWS.displayName(n),...ROWS.description(n),
+    '    icon: {fileID: 0}',...ROWS.price(n),...ROWS.size(n),'    unlockedAtStart: 0',...ROWS.type(n),...ROWS.maxLevel(n),...ROWS.priceGrowth(n),'    ability:','      rid: -2');
+  // 지운 노드의 능력도 같이 지운다
+  const dead=new Set([...old].filter(([id])=>!keep.has(id)).map(([,b])=>readNode(b).rid)); dead.delete('-2');
+  const tail=[]; let skip=false;
+  for(const l of doc.tail){const m=/^    - rid: (\S+)/.exec(l); if(m)skip=dead.has(m[1]); else if(!/^     /.test(l))skip=false; if(!skip)tail.push(l);}
+  const refs=tail.indexOf('    RefIds:');
+  if(body.includes('      rid: -2')&&refs>=0&&!tail.includes('    - rid: -2'))tail.splice(refs+1,0,'    - rid: -2','      type: {class: , ns: , asm: }');
+  return [...doc.head,...body,...tail].join('\n');
+}
+
+// ---------- 상태 ----------
+const original=lf($('source').textContent);
+let base=original, nodes=readTree(base), sel=new Set(), link=null, handle=null, past=[], future=[], last;
+let view={x:0,y:0,z:.5}, guides=[], drag=null;
+const find=id=>nodes.find(n=>n.id===id), copy=()=>JSON.stringify(nodes);
+const isDirty=()=>copy()!==JSON.stringify(readTree(base));
+const picked=()=>nodes.filter(n=>sel.has(n.id));
+const isAbove=(a,n,seen=new Set())=>n.parents.some(id=>{if(id===a.id)return true; if(seen.has(id))return false; seen.add(id); const p=find(id); return p&&isAbove(a,p,seen);});
+function keepDraft(){try{localStorage.setItem(STORE,JSON.stringify({original,base,nodes}))}catch{}}
+function commit(){const now=copy(); if(now!==last){past.push(last);future=[];last=now;keepDraft();} render(); }
+function travel(from,to){if(!from.length)return; to.push(last); last=from.pop(); nodes=JSON.parse(last); sel=new Set([...sel].filter(find)); link=null; keepDraft(); render();}
+function load(text,list){base=lf(text);nodes=list||readTree(base);last=copy();past=[];future=[];sel.clear();link=null;keepDraft();render();}
+let toastTimer; function toast(t){$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('on'),4500);}
+
+// ---------- 그리기 ----------
+const levelPrices=n=>n.type===2?[]:n.type===1?Array.from({length:n.max},(_,i)=>Math.round(n.price*n.growth**i)):[n.price];
+function groupOf(n){const seen=new Set();while(!seen.has(n.id)){seen.add(n.id);const p=find(n.parents[0]);if(!p||p.start)return n.start?null:n.id;n=p;}return null;}
+function drawTree(){
+  const box={};
+  for(const n of nodes){const g=groupOf(n);if(!g)continue;const b=box[g]??=[1e9,1e9,-1e9,-1e9];
+    b[0]=Math.min(b[0],n.x-W/2-14);b[1]=Math.min(b[1],-n.y-H/2-56);b[2]=Math.max(b[2],n.x+W/2+14);b[3]=Math.max(b[3],-n.y+H/2+16);}
+  let s='';
+  for(const g in box){const b=box[g];s+=`<rect class="group" x="${b[0]}" y="${b[1]}" width="${b[2]-b[0]}" height="${b[3]-b[1]}" rx="18"/><text class="gname" x="${b[0]+16}" y="${b[1]+36}">${esc(GROUPS[g]||find(g).name)}</text>`;}
+  for(const n of nodes)for(const id of n.parents){const p=find(id);if(!p)continue;
+    const c=link&&link[0]===id&&link[1]===n.id?' sel':sel.has(id)||sel.has(n.id)?' near':'',q=`x1="${p.x}" y1="${-p.y}" x2="${n.x}" y2="${-n.y}"`;
+    s+=`<line class="hit" data-link="${esc(id)}|${esc(n.id)}" ${q}/><line class="link${c}" ${q} pointer-events="none"/><path class="arrow${c}" d="M14 0L-9 -11L-9 11Z" transform="translate(${(p.x+n.x)/2} ${-(p.y+n.y)/2}) rotate(${Math.atan2(p.y-n.y,n.x-p.x)*180/Math.PI})"/>`;}
+  for(const g of guides)s+=`<line class="guide" x1="${g[0]}" y1="${g[1]}" x2="${g[2]}" y2="${g[3]}"/>`;
+  if(drag?.kind==='link')s+=`<line class="link sel" x1="${drag.node.x}" y1="${-drag.node.y}" x2="${drag.to.x}" y2="${-drag.to.y}" pointer-events="none"/>`;
+  $('svg').innerHTML=s;
+  $('nodes').innerHTML=nodes.map(n=>`<div class="node${n.type===1?' up':''}${sel.has(n.id)?' sel':''}${drag?.over===n.id?' target':''}" data-id="${esc(n.id)}" style="left:${n.x}px;top:${-n.y}px"><b>${esc(n.name)}</b>${n.type===2?'':`<span>${n.start?'<i>시작 노드</i>':num(n.price)+(n.type===1?` <i>(${n.max}단계)</i>`:'')}</span>`}<div class="dot" data-dot="1"></div></div>`).join('');
+  $('world').style.transform=`translate(${view.x}px,${view.y}px) scale(${view.z})`;
+}
+function drawStatus(){
+  const d=isDirty(), sum=nodes.filter(n=>!n.start).flatMap(levelPrices).reduce((a,b)=>a+b,0);
+  $('status').textContent=`노드 ${nodes.length}개 · 전부 찍는 값 ${sum.toLocaleString()} · ${d?'저장 안 된 변경 있음':'변경 없음'}`;
+  $('status').className=d?'dirty':''; $('bUndo').disabled=!past.length; $('bRedo').disabled=!future.length;
+}
+const field=(k,label,v,attr='type="number"')=>`<label>${label}<input data-k="${k}" ${attr} value="${esc(v)}"></label>`;
+function drawSide(){
+  const list=picked(), n=list[0]; let s='';
+  if(link){
+    s=`<h2>연결</h2><p class="note">${esc(find(link[0])?.name)} → ${esc(find(link[1])?.name)}</p><button class="danger" data-do="cut">연결 끊기</button>`;
+  }else if(!n){
+    s=`<h2>사용법</h2><dl><dt>위치</dt><dd>노드를 끌어 옮깁니다. 다른 노드와 줄이 맞으면 달라붙고, Alt를 누르면 달라붙지 않습니다. 방향키로 조금씩 옮깁니다.</dd>
+    <dt>가격과 이름</dt><dd>노드를 누르면 여기에서 고칩니다. 더블클릭하면 가격 칸으로 바로 갑니다.</dd>
+    <dt>연결</dt><dd>노드 아래 노란 점을 다른 노드로 끌면 이어집니다. 한 번 더 하면 끊깁니다. 화살표는 먼저 찍는 노드에서 다음 노드로 향합니다. 선을 누르고 Delete를 눌러도 끊깁니다.</dd>
+    <dt>여러 개 고르기</dt><dd>Shift를 누르고 빈 곳을 끌거나 노드를 누릅니다. 가격, 배율, 최대 단계를 한 번에 고칠 수 있습니다.</dd>
+    <dt>화면</dt><dd>빈 곳을 끌면 움직이고, 휠로 확대합니다.</dd>
+    <dt>저장</dt><dd>처음 한 번 ${PATH} 파일을 고르면 그 파일에 바로 저장됩니다. 유니티로 돌아가면 적용됩니다.</dd></dl>`;
+  }else if(list.length>1){
+    const paid=list.filter(hasPrice),ups=list.filter(o=>o.type===1),same=(l,k)=>l.every(o=>o[k]===l[0][k])?num(l[0][k]):'',mix='placeholder="서로 다름"';
+    s=`<h2>노드 ${list.length}개</h2><p class="note">값을 적으면 고른 노드에 모두 들어갑니다.</p>
+    ${paid.length?field('price','가격',same(paid,'price'),'type="number" min="0" '+mix)+`<label for="times">지금 가격에 곱하기</label><div class="row"><input id="times" type="number" min="0" step="0.1" value="1.5" style="width:100%"><button data-do="times">곱하기</button></div>`:''}
+    ${ups.length?`<h3>여러 번 찍는 노드 ${ups.length}개에만</h3><div class="two">${field('max','최대 단계',same(ups,'max'),'type="number" min="1" max="30" '+mix)}${field('growth','단계마다 곱하기',same(ups,'growth'),'type="number" min="1" step="0.1" '+mix)}</div>`:''}
+    ${paid.length?'<h3>단계별 가격</h3><div id="levels"></div>':''}
+    <h3>정렬</h3><div class="wrap"><button data-do="row">가로로 나란히</button><button data-do="col">세로로 나란히</button><button data-do="gapx" ${list.length<3?'disabled':''}>가로 간격 같게</button><button data-do="gapy" ${list.length<3?'disabled':''}>세로 간격 같게</button></div>
+    <h3>삭제</h3><button class="danger" data-do="del">고른 노드 삭제</button>`;
+  }else{
+    const p=levelPrices(n), can=nodes.filter(o=>o!==n&&!n.parents.includes(o.id)&&!isAbove(n,o));
+    s=`<h2>${esc(n.name)}</h2>${field('name','이름',n.name,'type="text"')}<label>설명<textarea data-k="desc">${esc(n.desc)}</textarea></label>
+    <label>종류<select data-k="type">${['한 번 찍는 노드','여러 번 찍는 노드','이름만 있는 노드'].map((t,i)=>`<option value="${i}"${n.type===i?' selected':''}>${t}</option>`).join('')}</select></label>
+    ${n.type===2?'':field('price','가격',num(n.price),'type="number" min="0"')}
+    ${n.type===1?`<div class="two">${field('max','최대 단계',n.max,'type="number" min="1" max="30"')}${field('growth','단계마다 곱하기',num(n.growth),'type="number" min="1" step="0.1"')}</div><p class="levels" id="levels"></p>`:''}
+    <div class="two">${field('x','가로 위치',num(n.x))}${field('y','세로 위치',num(n.y))}</div>
+    <h3>먼저 찍어야 하는 노드 (모두)</h3>${n.parents.map(id=>`<div class="row"><span>${esc(find(id)?.name??id)}</span><button data-cut="${esc(id)}">끊기</button></div>`).join('')||'<p class="note">없음. 처음부터 찍을 수 있습니다.</p>'}
+    <label>잇기<select data-link-add><option value="">노드 고르기</option>${can.map(o=>`<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select></label>
+    ${n.rid==='-2'?'<p class="note">능력이 없는 노드입니다. 저장한 뒤 유니티의 KTH > 증강 노드 에디터에서 능력을 골라 주세요.</p>':''}
+    <h3>삭제</h3><button class="danger" data-do="del">노드 삭제</button>`;
+  }
+  $('side').innerHTML=s; drawLevels();
+}
+function drawLevels(){const e=$('levels'),l=picked();if(!e)return;
+  if(l.length>1)e.innerHTML=l.filter(hasPrice).map(n=>`<div>${esc(n.name)}</div><p class="levels">${levelPrices(n).join(' → ')}</p>`).join('');
+  else{const p=levelPrices(l[0]);e.textContent=p.join(' → ')+' (합계 '+p.reduce((a,b)=>a+b,0).toLocaleString()+')';}}
+function render(){drawTree();drawStatus();drawSide();}
+
+// ---------- 고치기 ----------
+const hasPrice=n=>n.type!==2&&!n.start;
+/** 여러 개를 골랐을 때 이 항목이 들어갈 노드. 단계는 여러 번 찍는 노드에만, 가격은 살 수 있는 노드에만 넣는다. */
+const targets=k=>sel.size<2?picked():picked().filter(k==='price'?hasPrice:k==='max'||k==='growth'?n=>n.type===1:()=>true);
+function toggleLink(p,c){
+  if(!p||!c||p===c)return;
+  if(c.parents.includes(p.id))c.parents=c.parents.filter(i=>i!==p.id);
+  else if(p.parents.includes(c.id))p.parents=p.parents.filter(i=>i!==c.id);
+  else if(isAbove(c,p))return toast('서로 꼬리를 무는 연결은 만들 수 없습니다.');
+  else c.parents.push(p.id);
+  commit();
+}
+function cutLink(){const c=find(link[1]);c.parents=c.parents.filter(i=>i!==link[0]);link=null;commit();}
+function remove(){
+  for(const n of picked()){
+    nodes=nodes.filter(o=>o!==n);
+    for(const o of nodes)if(o.parents.includes(n.id))o.parents=[...new Set(o.parents.flatMap(i=>i===n.id?n.parents:[i]))];
+  }
+  sel.clear();commit();
+}
+const actions={cut:cutLink,del:remove,
+  times(){const v=+$('times').value;if($('times').value===''||!(v>=0))return toast('곱할 숫자를 적어 주세요.');
+    for(const n of targets('price'))n.price=Math.min(1e6,Math.round(n.price*v));commit();$('times').value=v;},
+  row(){const l=picked(),y=l.reduce((a,n)=>a+n.y,0)/l.length;l.forEach(n=>n.y=Math.round(y));commit();},
+  col(){const l=picked(),x=l.reduce((a,n)=>a+n.x,0)/l.length;l.forEach(n=>n.x=Math.round(x));commit();},
+  gapx(){spread('x');},gapy(){spread('y');}};
+function spread(k){const l=picked().sort((a,b)=>a[k]-b[k]),a=l[0][k],b=l.at(-1)[k];l.forEach((n,i)=>n[k]=Math.round(a+(b-a)*i/(l.length-1)));commit();}
+$('side').addEventListener('click',e=>{const d=e.target.dataset;if(d.do)actions[d.do]();else if(d.cut)toggleLink(find(d.cut),picked()[0]);});
+$('side').addEventListener('input',e=>{
+  const k=e.target.dataset.k;if(!k)return;const v=e.target.value,text=k==='name'||k==='desc';
+  if(!text&&(v===''||!isFinite(v)))return;
+  const min={price:0,max:1,growth:1}[k]??-1e6,max=k==='max'?30:1e6;
+  let x=text?v:Math.min(max,Math.max(min,+v)); if(k==='price'||k==='max')x=Math.round(x);
+  for(const n of targets(k)){n[k]=x;if(k==='type'){n.size=x===1?(n.size===125?110:n.size):(n.size===110?125:n.size);if(x===1&&n.max===1)n.max=5;}}
+  drawTree();drawStatus();drawLevels();
+});
+$('side').addEventListener('change',e=>{if('linkAdd' in e.target.dataset)toggleLink(find(e.target.value),picked()[0]);else{
+  // 칸을 옮겨 다니는 중일 수 있어 다시 그린 뒤 초점을 돌려준다
+  setTimeout(()=>{const k=document.activeElement?.dataset?.k,b=document.activeElement?.dataset;if(b?.do||b?.cut)return;commit();if(k)$('side').querySelector(`[data-k="${k}"]`)?.focus();});}});
+
+// ---------- 마우스 ----------
+const stage=$('stage');
+const toTree=e=>{const r=stage.getBoundingClientRect();return{x:(e.clientX-r.left-view.x)/view.z,y:-(e.clientY-r.top-view.y)/view.z};};
+const nodeAt=p=>nodes.findLast(n=>Math.abs(n.x-p.x)<=W/2&&Math.abs(n.y-p.y)<=H/2);
+stage.addEventListener('pointerdown',e=>{
+  if(e.button===2)return; document.activeElement?.blur?.();
+  stage.setPointerCapture(e.pointerId);
+  const el=e.target.closest('.node'),n=el&&find(el.dataset.id),p=toTree(e);
+  if(e.button===1){e.preventDefault();drag={kind:'pan',sx:e.clientX,sy:e.clientY,x:view.x,y:view.y};}
+  else if(n&&e.target.dataset.dot){sel=new Set([n.id]);link=null;drag={kind:'link',node:n,to:p};}
+  else if(n){
+    link=null;
+    if(e.shiftKey){sel.has(n.id)?sel.delete(n.id):sel.add(n.id);}
+    else if(!sel.has(n.id))sel=new Set([n.id]);
+    drag={kind:'move',node:n,p,from:picked().map(o=>[o,o.x,o.y])};
+  }
+  else if(e.target.dataset.link){link=e.target.dataset.link.split('|');sel.clear();}
+  else if(e.shiftKey)drag={kind:'box',p,sx:e.clientX,sy:e.clientY};
+  else{drag={kind:'pan',sx:e.clientX,sy:e.clientY,x:view.x,y:view.y,clear:true};stage.classList.add('pan');}
+  render();
+});
+stage.addEventListener('pointermove',e=>{
+  if(!drag)return;const p=toTree(e);
+  if(drag.kind==='pan'){view.x=drag.x+e.clientX-drag.sx;view.y=drag.y+e.clientY-drag.sy;if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>4)drag.clear=false;}
+  else if(drag.kind==='link'){drag.to=p;const o=nodeAt(p);drag.over=o&&o!==drag.node?o.id:null;}
+  else if(drag.kind==='box'){
+    const r=stage.getBoundingClientRect(),b=$('box').style;b.display='block';
+    b.left=Math.min(e.clientX,drag.sx)-r.left+'px';b.top=Math.min(e.clientY,drag.sy)-r.top+'px';b.width=Math.abs(e.clientX-drag.sx)+'px';b.height=Math.abs(e.clientY-drag.sy)+'px';
+    sel=new Set(nodes.filter(n=>n.x>=Math.min(p.x,drag.p.x)&&n.x<=Math.max(p.x,drag.p.x)&&n.y>=Math.min(p.y,drag.p.y)&&n.y<=Math.max(p.y,drag.p.y)).map(n=>n.id));
+  }
+  else{
+    let dx=p.x-drag.p.x,dy=p.y-drag.p.y;
+    if(!drag.moved&&Math.hypot(dx,dy)*view.z<4)return; drag.moved=true; guides=[];
+    const me=drag.from.find(f=>f[0]===drag.node);
+    if(me&&!e.altKey){
+      const rest=nodes.filter(n=>!sel.has(n.id)),near=(k,v)=>rest.map(n=>[Math.abs(n[k]-v),n]).filter(a=>a[0]<12/Math.max(view.z,.4)).sort((a,b)=>a[0]-b[0])[0]?.[1];
+      const a=near('x',me[1]+dx),b=near('y',me[2]+dy);
+      if(a)dx=a.x-me[1]; if(b)dy=b.y-me[2];
+      const x=me[1]+dx,y=me[2]+dy; if(a)guides.push([x,-y,a.x,-a.y]); if(b)guides.push([x,-y,b.x,-b.y]);
+    }
+    for(const [n,x,y] of drag.from){n.x=Math.round(x+dx);n.y=Math.round(y+dy);}
+  }
+  drawTree();
+});
+let click={id:null,at:0}; // 누를 때마다 노드를 다시 그려 dblclick이 오지 않으므로 직접 잰다
+function release(e){
+  if(!drag)return;const d=drag;drag=null;guides=[];stage.classList.remove('pan');$('box').style.display='none';
+  if(d.kind==='link'&&e.type==='pointerup'){const o=nodeAt(toTree(e));if(o&&o!==d.node)return toggleLink(d.node,o),render();}
+  if(d.clear){sel.clear();link=null;}
+  if(d.moved)commit();else render();
+  const id=d.kind==='move'&&!d.moved&&!e.shiftKey?d.node.id:null;
+  if(id&&click.id===id&&e.timeStamp-click.at<400){const i=$('side').querySelector('[data-k="price"]');i?.focus();i?.select();}
+  click={id,at:e.timeStamp};
+}
+stage.addEventListener('pointerup',release);stage.addEventListener('pointercancel',release);
+stage.addEventListener('wheel',e=>{
+  e.preventDefault();const r=stage.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,z=Math.min(2,Math.max(.15,view.z*Math.exp(-e.deltaY*.0012)));
+  view.x=x-(x-view.x)*z/view.z;view.y=y-(y-view.y)*z/view.z;view.z=z;drawTree();
+},{passive:false});
+function fit(){
+  const x=nodes.map(n=>n.x),y=nodes.map(n=>-n.y),a=Math.min(...x)-130,b=Math.max(...x)+130,c=Math.min(...y)-90,d=Math.max(...y)+90;
+  const z=Math.max(.15,Math.min(1,stage.clientWidth/(b-a),stage.clientHeight/(d-c)));
+  view={z,x:(stage.clientWidth-(a+b)*z)/2,y:(stage.clientHeight-(c+d)*z)/2};drawTree();
+}
+
+// ---------- 파일 ----------
+function db(run){return new Promise((ok,no)=>{const q=indexedDB.open(STORE,1);q.onupgradeneeded=()=>q.result.createObjectStore('h');q.onerror=no;q.onsuccess=()=>{const r=run(q.result.transaction('h','readwrite').objectStore('h'));r.onsuccess=()=>ok(r.result);r.onerror=no;};});}
+async function pick(){
+  const [h]=await showOpenFilePicker({id:'augment-tree',types:[{description:'유니티 에셋',accept:{'application/octet-stream':['.asset']}}]});
+  readTree(await (await h.getFile()).text()); // 트리 파일이 아니면 여기서 멈춘다
+  handle=h; db(s=>s.put(h,'file')).catch(()=>{}); return h;
+}
+function download(text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/octet-stream'}));a.download=FILE;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e4);}
+async function open(){
+  if(isDirty()&&!confirm('저장하지 않은 변경이 사라집니다. 파일을 열까요?'))return;
+  if(!window.showOpenFilePicker)return toast('이 브라우저는 파일을 바로 열 수 없습니다. Chrome이나 Edge로 열어 주세요.');
+  await pick();load(await (await handle.getFile()).text());fit();toast('파일을 열었습니다.');
+}
+async function save(){
+  document.activeElement?.blur?.(); await new Promise(r=>setTimeout(r,20)); // 적던 칸을 먼저 확정한다
+  if(!window.showOpenFilePicker){download(writeTree(base,nodes).replace(/\n/g,'\r\n'));return toast(`내려받은 파일을 ${PATH}에 덮어쓰세요.`);}
+  if(!handle){toast(`${PATH} 파일을 골라 주세요.`);await pick();}
+  if(await handle.requestPermission({mode:'readwrite'})!=='granted')return toast('파일 쓰기를 허용해야 저장할 수 있습니다.');
+  const raw=await (await handle.getFile()).text(), now=lf(raw);
+  if(now!==base&&!confirm('이 화면에 불러온 뒤로 파일이 다른 곳에서 바뀌었습니다.\n노드의 위치, 가격, 연결, 이름, 설명을 이 화면의 값으로 덮어쓸까요?\n(취소하면 저장하지 않습니다. 파일 열기로 최신 내용을 불러올 수 있습니다)'))return;
+  const text=writeTree(now,nodes), w=await handle.createWritable();
+  await w.write(raw.includes('\r\n')?text.replace(/\n/g,'\r\n'):text);await w.close();
+  base=text;nodes=readTree(base);last=copy();keepDraft();render();toast('저장했습니다. 유니티로 돌아가면 적용됩니다.');
+}
+const guard=f=>()=>f().catch(e=>{if(e.name!=='AbortError')toast('실패했습니다: '+e.message);});
+$('bOpen').onclick=guard(open);$('bSave').onclick=guard(save);
+$('bUndo').onclick=()=>travel(past,future);$('bRedo').onclick=()=>travel(future,past);$('bFit').onclick=fit;
+$('bReset').onclick=()=>{nodes=readTree(base);sel.clear();link=null;commit();toast('마지막으로 불러오거나 저장한 상태로 돌렸습니다. 되돌리기로 취소할 수 있습니다.');};
+$('bAdd').onclick=()=>{
+  const p=picked()[0],n={id:crypto.randomUUID().replace(/-/g,''),x:Math.round(p?p.x:(stage.clientWidth/2-view.x)/view.z),y:Math.round(p?p.y-185:-(stage.clientHeight/2-view.y)/view.z),parents:p?[p.id]:[],name:'새 노드',desc:'',price:10,size:125,start:0,type:0,max:1,growth:2,rid:'-2'};
+  nodes.push(n);sel=new Set([n.id]);link=null;commit();
+};
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase(),c=e.ctrlKey||e.metaKey;
+  if(c&&k==='s'){e.preventDefault();return $('bSave').click();}
+  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
+  if(c&&k==='z'){e.preventDefault();e.shiftKey?travel(future,past):travel(past,future);}
+  else if(c&&k==='y'){e.preventDefault();travel(future,past);}
+  else if(c&&k==='a'){e.preventDefault();sel=new Set(nodes.map(n=>n.id));link=null;render();}
+  else if(k==='delete'||k==='backspace'){if(link)cutLink();else if(sel.size)remove();}
+  else if(k==='escape'){sel.clear();link=null;render();}
+  else if(k.startsWith('arrow')&&sel.size){e.preventDefault();const s=e.shiftKey?20:1;for(const n of picked()){n.x+=k==='arrowleft'?-s:k==='arrowright'?s:0;n.y+=k==='arrowup'?s:k==='arrowdown'?-s:0;}commit();}
+});
+addEventListener('resize',fit);
+
+// ---------- 시작 ----------
+let draft=null;try{draft=JSON.parse(localStorage.getItem(STORE));}catch{}
+// 심어 둔 원문이 새 것으로 바뀌었으면, 초안에서 직접 고친 항목만 새 원문 위에 다시 얹는다.
+function mergeDraft(d){
+  const before=readTree(d.base),out=[];
+  for(const n of readTree(original)){
+    const b=before.find(x=>x.id===n.id),mine=d.nodes.find(x=>x.id===n.id);
+    if(b&&!mine)continue;
+    if(mine)for(const k in mine)if(k!=='rid'&&JSON.stringify(mine[k])!==JSON.stringify(b?.[k]))n[k]=mine[k];
+    out.push(n);
+  }
+  for(const m of d.nodes)if(!out.some(n=>n.id===m.id)&&!before.some(b=>b.id===m.id))out.push(m);
+  for(const n of out)n.parents=n.parents.filter(id=>out.some(x=>x.id===id));
+  return out;
+}
+if(!draft)load(original);
+else if(draft.original===original)load(draft.base,draft.nodes);
+else{let merged=null;try{merged=mergeDraft(draft);}catch{}load(original,merged);}
+if(isDirty())toast('지난번에 고치던 내용을 이어서 불러왔습니다.');
+db(s=>s.get('file')).then(h=>{if(h&&!handle)handle=h;}).catch(()=>{});
+fit();
+</script>
+</body>
+</html>

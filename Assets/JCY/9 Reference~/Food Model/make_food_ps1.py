@@ -179,9 +179,9 @@ def corn():
     m.grid(rev([(0,.016),(.030,.018),(.037,.045),(.037,.090),(.034,.130),(.027,.165),(.015,.190),(0,.198)],12),k)
     m.grid(rev([(0,0),(.013,0),(.012,.014),(.020,.022)],8),st,part='s')
     for q in range(6):
-        a=math.tau*q/6+.52; big=q%2; H=.15 if big else .115; O2=.085 if big else .07; P=[]
+        a=math.tau*q/6+.52; big=q%2; H=.15 if big else .115; O2=.054 if big else .050; P=[]
         for j in range(6):
-            t=j/5; r=.017+.030*math.sin(min(1,t*2)*math.pi/2)+max(0,t-.45)**2*(O2-.040)*3.0; z=.008+H*t-max(0,t-.7)**2*.22
+            t=j/5; r=.017+.026*math.sin(min(1,t*2)*math.pi/2)+max(0,t-.45)**2*(O2-.040)*3.0; z=.008+H*t-max(0,t-.7)**2*.22
             w=[.55,.62,.56,.44,.26,.02][j]; w*=(.04/max(r,.04))*1.05
             P.append([(r*(1+.05*(i==1))*math.cos(a+w*(i-1)),r*(1+.05*(i==1))*math.sin(a+w*(i-1)),z) for i in range(3)])
         m.grid(P,lf,closed=False,part=('l',q),double=True)

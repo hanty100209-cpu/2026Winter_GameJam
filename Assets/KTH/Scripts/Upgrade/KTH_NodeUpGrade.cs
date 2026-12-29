@@ -1,22 +1,21 @@
 using System;
 
 /// <summary>
-/// 증강 노드에 들어가는 능력의 부모 클래스.
+/// 증강 노드에 들어가는 능력의 부모 클래스. 지금은 JunNodePower 하나로 모든 노드를 만든다.
 /// 상속한 클래스에 [Serializable]을 붙이면 노드 에디터의 능력 목록에 자동으로 나온다.
-/// [SerializeField]로 둔 값은 노드마다 따로 저장된다.
 /// </summary>
 [Serializable]
 public abstract class KTH_NodeUpGrade
 {
-    /// <summary>진화 노드는 진화할 때 한 번, 업그레이드 노드는 레벨이 오를 때마다 한 번씩 불린다.</summary>
-    public abstract void Apply(KTH_MyceliumNetwork network);
-
     /// <summary>
-    /// 노드를 초기화할 때 불린다. network.Stats에 더한 효과는 저절로 지워지므로,
-    /// 다른 곳에 값을 더하는 능력만 여기서 처음으로 되돌린다.
+    /// 지금 레벨만큼의 효과를 더한다. 노드가 바뀔 때마다 효과를 모두 지우고 처음부터 다시 부르므로,
+    /// network.Stats.AddNodeEffect로만 더해야 한다.
     /// </summary>
-    public virtual void Clear(KTH_MyceliumNetwork network) { }
+    public abstract void Apply(KTH_MyceliumNetwork network, int level);
 
-    /// <summary>노드를 초기화할 때 쓴 영양을 돌려주는지. 받는 즉시 써 버릴 수 있는 능력은 false로 한다.</summary>
-    public virtual bool IsRefundable => true;
+    /// <summary>설명창에 보일 글. level은 지금 레벨이다.</summary>
+    public virtual string Describe(string text, int level) => text;
+
+    /// <summary>이 레벨까지 올렸을 때 모두 얼마나 좋아지는지 (예: 30%). 보여 줄 것이 없으면 빈 글.</summary>
+    public virtual string DescribeAmount(int level) => "";
 }

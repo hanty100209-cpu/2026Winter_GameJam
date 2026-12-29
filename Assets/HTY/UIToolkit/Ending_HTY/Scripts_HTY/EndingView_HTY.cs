@@ -9,7 +9,8 @@ namespace HTY.Hud
         const string HiddenClass = "hidden";
         const string ShownClass = "ending--shown";
         const long ShowDelay = 50; // 화면에 놓인 다음 프레임에 클래스를 바꿔야 서서히 나타난다 (밀리초)
-        const int TitleSceneIndex = 0; // Build Settings의 첫 씬
+        /// <summary>돌아갈 타이틀 씬. Build Settings에 들어 있어야 한다.</summary>
+        public const string TitleScene = "Assets/Jun/Title/JunTitle.unity";
 
         readonly VisualElement screen;
         readonly Label kind, title, text;
@@ -21,7 +22,7 @@ namespace HTY.Hud
             title = root.Q<Label>("ending-title");
             text = root.Q<Label>("ending-text");
             root.Q<Button>("ending-retry").clicked += Retry;
-            root.Q<Button>("ending-home").clicked += () => SceneManager.LoadScene(TitleSceneIndex);
+            root.Q<Button>("ending-home").clicked += () => SceneManager.LoadScene(TitleScene);
         }
 
         /// <summary>해피 엔딩: 기한 안에 인간이 모두 사라졌다.</summary>

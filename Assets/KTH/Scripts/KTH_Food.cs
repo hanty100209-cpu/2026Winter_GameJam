@@ -1,18 +1,12 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
-using Random = UnityEngine.Random;
 
 [RequireComponent(typeof(SpriteRenderer))]
 public class KTH_Food : MonoBehaviour
 {
-    [Tooltip("KTH_FoodRewards.csv의 음식ID. 완전히 감염되면 이 줄에 적힌 재화를 준다")]
+    [Tooltip("JunBalance 음식 표의 ID. 영양, 수분, 껍질, 감염 범위를 이 줄에서 읽는다")]
     [SerializeField] private string foodId = "Default";
-
-    [Header("감염")]
-    [Tooltip("한 번 닿았을 때 빠르게 퍼지는 감염 반지름 (최소, 최대). 그 뒤로는 천천히 계속 번진다")]
-    [SerializeField] private Vector2 infectionRange = new Vector2(0.4f, 0.9f);
 
     [Header("이벤트")]
     [SerializeField] private UnityEvent onFirstInfected = new UnityEvent();
@@ -28,19 +22,22 @@ public class KTH_Food : MonoBehaviour
 
     private readonly Vector4[] spots = new Vector4[MaxSpots]; // xy = 위치, z = 현재 반지름
     private readonly float[] targetRadii = new float[MaxSpots];
-    private readonly List<Vector2> samplePoints = new List<Vector2>();  // 모든 표본점
     private readonly List<Vector2> healthyPoints = new List<Vector2>(); // 아직 감염되지 않은 표본점
     private SpriteRenderer spriteRenderer;
     private Collider2D foodCollider;
     private KTH_FoodModel model;
     private MaterialPropertyBlock block;
     private KTH_FoodManager manager;
-    private KTH_FoodReward reward;
     private Matrix4x4 lastMatrix;
-    private int spotCount;
-    private float rushSpeed;
+    private int spotCount, sampleCount;
+    private float brokenShell; // 지금까지 깎인 껍질
+    private float size = 1f;   // 넓이의 제곱근
+    private int floor;
+    private float pierceScale = 1f;
+    private JunBalance.Food row;
+    private int rowVersion = -1; // 표를 고치면 다시 찾는다
 
-    /// <summary>KTH_FoodRewards.csv의 음식ID.</summary>
+    /// <summary>JunBalance 음식 표의 ID.</summary>
     public string FoodId => foodId;
     /// <summary>감염된 면적 비율 (0~1).</summary>
     public float InfectionRatio { get; private set; }
@@ -49,10 +46,26 @@ public class KTH_Food : MonoBehaviour
     public bool IsInfected => spotCount > 0;
     public bool IsFullyInfected { get; private set; }
 
-    /// <summary>음식마다 다른 규칙. 닿은 위치를 받아 감염 범위의 배율을 돌려준다. 0이면 그 접촉은 감염되지 않는다.</summary>
-    public Func<Vector2, float> InfectRule { get; set; }
-    /// <summary>이 음식만의 감염 속도 배율.</summary>
-    public float SpeedScale { get; set; } = 1f;
+    /// <summary>영양, 수분, 껍질이 적힌 줄. 표에 없으면 null.</summary>
+    public JunBalance.Food Row
+    {
+        get
+        {
+            if (rowVersion == JunBalance.Version) return row;
+            rowVersion = JunBalance.Version;
+            return row = JunBalance.Current.FindFood(foodId);
+        }
+    }
+    /// <summary>놓여 있는 층.</summary>
+    public JunBalance.Zone Zone => JunBalance.Current.GetZone(floor);
+    public int Floor => floor;
+    /// <summary>남은 껍질의 단단함. 0이 되어야 감염된다.</summary>
+    public float Shell => Mathf.Max(0f, (Row?.shell ?? 0f) - brokenShell);
+    /// <summary>껍질이 깎인 정도 (0~1).</summary>
+    public float ShellWorn => Shell > 0f ? brokenShell / (brokenShell + Shell) : 1f;
+    /// <summary>다 썩으면서 준 영양과 수분.</summary>
+    public float GivenNutrition { get; private set; }
+    public float GivenMoisture { get; private set; }
 
     public UnityEvent OnFirstInfected => onFirstInfected;
     public UnityEvent OnFullyInfected => onFullyInfected;
@@ -85,7 +98,8 @@ public class KTH_Food : MonoBehaviour
 
     private void Start()
     {
-        reward = manager.GetReward(foodId, this);
+        if (Row == null) Debug.LogError($"{name}: 음식 ID '{foodId}'이(가) JunBalance의 음식 표에 없습니다.", this);
+        floor = JunZones.FloorAt(Bounds.min.y + 0.3f);
         CreateSamples();
         ApplyToRenderer();
     }
@@ -97,7 +111,6 @@ public class KTH_Food : MonoBehaviour
         // 화면 밖에서는 계산만 하고, 다시 보일 때 KTH_FoodModel이 RefreshRenderer를 부른다.
         bool isVisible = model == null || model.IsOnScreen;
         if (isVisible && (changed || lastMatrix != transform.localToWorldMatrix)) ApplyToRenderer();
-        if (IsFullyInfected) GiveCurrency(reward.nutritionPerSecond * Time.deltaTime, reward.moisturePerSecond * Time.deltaTime);
     }
 
     /// <summary>음식 가운데에서 가장자리까지의 대략적인 거리.</summary>
@@ -116,12 +129,12 @@ public class KTH_Food : MonoBehaviour
     public void Infect(Vector2 worldPoint, float rangeScale = 1f)
     {
         if (IsFullyInfected) return;
-        if (InfectRule != null) rangeScale *= InfectRule(worldPoint);
-        if (rangeScale <= 0f) return;
+        if (Shell > 0f) return; // 껍질을 먼저 깨야 한다
         ContactCount++;
 
         Vector2 point = WorldToFood().MultiplyPoint3x4(new Vector3(worldPoint.x, worldPoint.y, transform.position.z));
-        float range = Random.Range(infectionRange.x, infectionRange.y) * rangeScale;
+        JunBalance.InfectRules rules = JunBalance.Current.infect;
+        float range = (rules.rangeBase + rules.rangePerSize * size) * (Row?.range ?? 1f) * Random.Range(1f, Mathf.Max(1f, rules.rangeMax)) * rangeScale;
 
         if (spotCount == MaxSpots)
         {
@@ -136,48 +149,66 @@ public class KTH_Food : MonoBehaviour
         if (spotCount == 1) onFirstInfected.Invoke();
     }
 
-    /// <summary>이제부터 범위에 상관없이 이 속도(유닛/초)로 끝까지 번진다.</summary>
-    public void Rush(float speed) => rushSpeed = Mathf.Max(rushSpeed, speed);
-
-    /// <summary>감염 부위의 반지름을 줄여 되돌린다. 다 줄어들면 감염되지 않은 상태가 된다.</summary>
-    public void Recover(float amount)
+    /// <summary>이미 닿은 자리들을 한꺼번에 넓혀, 감염된 면적이 바로 ratio(0~1)가 되게 한다. 이미 그만큼 썩었으면 그대로다.</summary>
+    public void InfectTo(float ratio)
     {
-        if (IsFullyInfected || spotCount == 0) return;
-        float rangeScale = manager.GetRangeScale(ContactCount);
-        for (int i = spotCount - 1; i >= 0; i--)
-        {
-            spots[i].z -= amount;
-            targetRadii[i] = Mathf.Min(targetRadii[i], spots[i].z / rangeScale);
-            if (spots[i].z > 0f) continue;
-            spotCount--;
-            spots[i] = spots[spotCount];
-            targetRadii[i] = targetRadii[spotCount];
-        }
-        if (spotCount == 0) ContactCount = 0;
+        if (IsFullyInfected || !IsInfected) return;
+        int left = Mathf.CeilToInt(Mathf.Clamp01(ratio) * sampleCount) - (sampleCount - healthyPoints.Count);
+        if (left <= 0) return;
 
-        healthyPoints.Clear();
-        foreach (Vector2 point in samplePoints)
+        // 표본점마다 감염 부위가 얼마나 더 커져야 닿는지 재서, 모자란 수만큼 덮일 때까지 넓힌다.
+        var gaps = new List<float>(healthyPoints.Count);
+        foreach (Vector2 point in healthyPoints)
         {
-            if (!IsCovered(point)) healthyPoints.Add(point);
+            float gap = float.MaxValue;
+            for (int i = 0; i < spotCount; i++) gap = Mathf.Min(gap, Vector2.Distance(spots[i], point) - spots[i].z);
+            gaps.Add(gap);
         }
-        InfectionRatio = 1f - (float)healthyPoints.Count / samplePoints.Count;
+        gaps.Sort();
+        float growth = Mathf.Max(0f, gaps[left - 1]) + 0.001f;
+        for (int i = 0; i < spotCount; i++) spots[i].z += growth;
+        UpdateInfectionRatio();
         ApplyToRenderer();
     }
+
+    /// <summary>껍질을 깎는다. 껍질이 없거나 이번에 깨졌으면 true.</summary>
+    public bool Crack(float amount)
+    {
+        if (Shell <= 0f) return true;
+        brokenShell += amount;
+        if (Shell > 0f) return false;
+        if (TryGetComponent(out KTH_FoodBreak shell)) shell.Break();
+        return true;
+    }
+
+    /// <summary>뿌리가 파고든 음식은 속부터 scale배 빨리 썩는다.</summary>
+    public void Pierce(float scale) => pierceScale = Mathf.Max(pierceScale, scale);
+
+    /// <summary>이 음식이 준 영양과 수분을 적어 둔다. 숫자로 빨려 드는 방울의 양이 된다.</summary>
+    public void SetGiven(float nutrition, float moisture)
+    {
+        GivenNutrition = nutrition;
+        GivenMoisture = moisture;
+    }
+
+    /// <summary>주어진 위치가 음식 안쪽인지.</summary>
+    public bool Contains(Vector2 worldPoint) =>
+        foodCollider != null && foodCollider.bounds.SqrDistance(new Vector3(worldPoint.x, worldPoint.y, foodCollider.bounds.center.z)) <= 0f && foodCollider.OverlapPoint(worldPoint);
 
     // 정해진 범위까지는 빠르게, 그 뒤로는 완전히 감염될 때까지 천천히 번진다.
     private bool GrowSpots()
     {
-        if (IsFullyInfected || spotCount == 0) return false;
+        if (IsFullyInfected || spotCount == 0 || !manager.IsRunning) return false;
 
-        float growth = manager.GetSpreadSpeed(ContactCount) * SpeedScale * Time.deltaTime;
-        float creep = manager.GetCreepSpeed(ContactCount) * SpeedScale * Time.deltaTime;
+        float speed = pierceScale * Zone.infect * Time.deltaTime;
+        float growth = manager.GetSpreadSpeed(ContactCount) * speed;
+        float creep = manager.GetCreepSpeed(ContactCount) * speed;
         float rangeScale = manager.GetRangeScale(ContactCount);
         bool changed = false;
         for (int i = 0; i < spotCount; i++)
         {
             float target = targetRadii[i] * rangeScale;
             float radius = spots[i].z < target ? Mathf.Min(spots[i].z + growth, target) : spots[i].z + creep;
-            if (rushSpeed > 0f) radius = spots[i].z + Mathf.Max(growth, rushSpeed * Time.deltaTime);
             if (radius == spots[i].z) continue;
             spots[i].z = radius;
             changed = true;
@@ -191,22 +222,19 @@ public class KTH_Food : MonoBehaviour
         {
             if (IsCovered(healthyPoints[i])) healthyPoints.RemoveAt(i);
         }
-        InfectionRatio = 1f - (float)healthyPoints.Count / samplePoints.Count;
-        if (InfectionRatio < manager.FullInfectionRatio) return;
-
-        InfectionRatio = 1f;
-        IsFullyInfected = true;
-        GiveCurrency(reward.nutrition, reward.moisture);
-        onFullyInfected.Invoke();
-        manager.NotifyFullyInfected(this);
+        InfectionRatio = 1f - (float)healthyPoints.Count / sampleCount;
+        if (InfectionRatio >= manager.FullInfectionRatio) FinishInfection();
     }
 
-    private void GiveCurrency(float nutrition, float moisture)
+    /// <summary>바로 다 썩게 한다.</summary>
+    public void FinishInfection()
     {
-        KTH_CurrencyManager currency = KTH_CurrencyManager.Instance;
-        if (currency == null) return;
-        currency.Add(KTH_Currency.Nutrition, nutrition * manager.GetGain(KTH_Currency.Nutrition));
-        currency.Add(KTH_Currency.Moisture, moisture * manager.GetGain(KTH_Currency.Moisture));
+        if (IsFullyInfected) return;
+        InfectionRatio = 1f;
+        IsFullyInfected = true;
+        ApplyToRenderer();
+        onFullyInfected.Invoke();
+        manager.NotifyFullyInfected(this);
     }
 
     private bool IsCovered(Vector2 point)
@@ -250,9 +278,10 @@ public class KTH_Food : MonoBehaviour
                     if (foodCollider.OverlapPoint(point)) healthyPoints.Add(worldToFood.MultiplyPoint3x4(point));
                 }
             }
+            size = Mathf.Sqrt(bounds.size.x * bounds.size.y * healthyPoints.Count / (SampleGrid * SampleGrid));
         }
         if (healthyPoints.Count == 0) healthyPoints.Add(Vector2.zero);
-        samplePoints.AddRange(healthyPoints);
+        sampleCount = healthyPoints.Count;
     }
 
     // 크기를 뺀 음식 기준 좌표. 음식이 움직이거나 돌아도 감염 부위가 따라가고, 반지름은 월드 단위로 유지된다.
@@ -276,11 +305,5 @@ public class KTH_Food : MonoBehaviour
         block.SetFloat(FullId, IsFullyInfected ? 1f : 0f);
         block.SetMatrix(WorldToFoodId, WorldToFood());
         spriteRenderer.SetPropertyBlock(block);
-    }
-
-    private void OnValidate()
-    {
-        infectionRange.x = Mathf.Max(0.01f, infectionRange.x);
-        infectionRange.y = Mathf.Max(infectionRange.x, infectionRange.y);
     }
 }

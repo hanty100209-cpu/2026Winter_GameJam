@@ -12,7 +12,7 @@ namespace HTY.Hud
         public const int MaxStars = 5;
 
         [Header("기본 정보")]
-        [Tooltip("재료를 가리키는 이름. KTH_FoodRewards.csv의 음식ID와 똑같이 적는다. 겹치면 안 되고, 정한 뒤에는 바꾸지 않는다")]
+        [Tooltip("재료를 가리키는 이름. JunBalance 음식 표의 ID와 똑같이 적는다. 겹치면 안 되고, 정한 뒤에는 바꾸지 않는다")]
         [SerializeField] string id;
         [SerializeField] string displayName;
         [SerializeField] Sprite image;
@@ -20,18 +20,18 @@ namespace HTY.Hud
         [SerializeField, Range(1, MaxStars)] int stars = 1;
         [SerializeField, TextArea(3, 6)] string description;
 
-        [Header("썩힐 때 효과 (실제 동작은 JCY의 FoodTrait_JCY에 있다)")]
+        [Header("썩힐 때 효과")]
         [Tooltip("이 재료를 썩힐 때의 특별한 규칙. 비워 두면 레시피 북에 나오지 않는다")]
         [SerializeField, TextArea(2, 4)] string rotEffect;
         [Tooltip("잘못 썩히면 어떻게 되는지")]
         [SerializeField, TextArea(1, 3)] string rotMistake;
 
-        [Header("얻는 자원 (KTH_FoodRewards.csv에 같은 ID가 있으면 플레이할 때 그 값을 쓴다)")]
+        [Header("얻는 자원 (JunBalance의 음식 표에 같은 ID가 있으면 플레이할 때 그 값을 쓴다)")]
         [SerializeField, Min(0)] int nutrition;
         [SerializeField, Min(0)] int moisture;
 
         [Header("감염도")]
-        [Tooltip("1분마다 줄어드는 사람 수")]
+        [Tooltip("다 썩힌 것을 가져갈 때 줄어드는 사람 수. 플레이할 때 JunBalance의 값을 쓴다")]
         [SerializeField, Min(0)] int infection;
 
         [Header("해석도")]
@@ -54,10 +54,11 @@ namespace HTY.Hud
         public int SpeedPerAnalysis => speedPerAnalysis;
 
         /// <summary>얻는 양을 바꾼다. 에셋 원본이 아니라 플레이 중에 만든 복사본에만 쓴다.</summary>
-        internal void SetGains(int newNutrition, int newMoisture)
+        internal void SetGains(int newNutrition, int newMoisture, int newInfection)
         {
             nutrition = newNutrition;
             moisture = newMoisture;
+            infection = newInfection;
         }
     }
 }

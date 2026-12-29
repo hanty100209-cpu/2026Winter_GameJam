@@ -23,7 +23,6 @@ namespace JCY
             if (network == null) return;
             Ensure<BurstEffect_JCY>(network);
             Ensure<ScreenShake_JCY>(network);
-            Ensure<HudFeel_JCY>(network);
             Ensure<RotChain_JCY>(network);
             Ensure<FoodPop_JCY>(network);
             Ensure<ShootFeel_JCY>(network);

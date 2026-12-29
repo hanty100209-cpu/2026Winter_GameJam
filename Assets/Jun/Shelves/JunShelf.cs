@@ -21,23 +21,24 @@ public sealed class JunShelf : MonoBehaviour
     readonly List<Vector2> spans = new List<Vector2>();
     Vector2 size, offset;
     float step;
-    int hits;
-    byte[] wear, origins;
+    byte[] wear, origins; // 금 간 정도. 255면 뚫린 칸이다
+    float[] hurt;         // 칸마다 지금까지 받은 피해
+    float nextChips;
     MeshFilter model;
     Mesh cut;
     JunFractures marks;
 
-    public void Initialize(Material material, int strength, float width, string saved)
+    public void Initialize(Material material, float width, string saved)
     {
         var box = GetComponent<BoxCollider2D>();
         boxes.Add(box);
         size = box.size;
         offset = box.offset;
         model = GetComponentInChildren<MeshFilter>();
-        hits = Mathf.Clamp(strength, 2, 100);
         int count = isFloor ? FloorPanels : Mathf.Max(1, Mathf.RoundToInt(size.x / width));
         wear = new byte[count];
         origins = new byte[count];
+        hurt = new float[count];
         step = size.x / wear.Length;
         marks = new JunFractures(transform, material, size, offset,
             transform.InverseTransformPoint(model.GetComponent<Renderer>().bounds.min).z - .012f);
@@ -52,6 +53,7 @@ public sealed class JunShelf : MonoBehaviour
                 Array.Copy(data, count, origins, 0, count);
             }
             else ImportOldDamage(Convert.FromBase64String(saved));
+            for (int i = 0; i < count; i++) hurt[i] = Hp * wear[i] / Broken;
             Damaged = true;
             Refresh(Array.IndexOf(wear, (byte)Broken) >= 0);
         }
@@ -95,22 +97,51 @@ public sealed class JunShelf : MonoBehaviour
         }
     }
 
-    public void Strike(Vector2 world)
+    /// <summary>칸 하나의 단단함. 층과 층 사이의 칸막이는 아래층의 값을 쓴다.</summary>
+    float Hp
+    {
+        get
+        {
+            float hp = isFloor ? JunZones.At(transform.TransformPoint(offset).y - 1f).floorHp : JunZones.At(transform.TransformPoint(offset).y).shelfHp;
+            return Mathf.Max(0.1f, hp);
+        }
+    }
+
+    public bool IsOpened => Array.IndexOf(wear, (byte)Broken) >= 0;
+    public bool IsSolid(int tile) => wear[tile] != Broken;
+    /// <summary>칸이 닳은 정도 (0~1).</summary>
+    public float GetWorn(int tile) => wear[tile] == Broken ? 1f : Mathf.Clamp01(hurt[tile] / Hp);
+
+    /// <summary>world에 있는 칸. 이미 뚫린 칸의 모서리면 바로 옆의 남은 칸을 고른다.</summary>
+    public int TileAt(Vector2 world)
     {
         float x = transform.InverseTransformPoint(world).x - offset.x + size.x * .5f;
-        int index = Mathf.Clamp(Mathf.FloorToInt(x / step), 0, wear.Length - 1);
-        // 열린 틈 쪽에서 모서리를 때리면 실제로 맞은 쪽의 타일을 선택한다.
-        if (wear[index] == Broken)
+        int tile = Mathf.Clamp(Mathf.FloorToInt(x / step), 0, wear.Length - 1);
+        if (wear[tile] != Broken) return tile;
+        int next = Mathf.Clamp(tile + (x < (tile + .5f) * step ? -1 : 1), 0, wear.Length - 1);
+        return next;
+    }
+
+    /// <summary>한 칸을 amount만큼 깎는다. 단단함만큼 깎이면 뚫린다.</summary>
+    public void Dig(int tile, float amount, Vector2 world)
+    {
+        if (wear[tile] == Broken) return;
+        if (wear[tile] == 0)
         {
-            index += x < (index + .5f) * step ? -1 : 1;
-            if (index < 0 || index >= wear.Length || wear[index] == Broken) return;
+            float x = transform.InverseTransformPoint(world).x - offset.x + size.x * .5f;
+            origins[tile] = (byte)Mathf.RoundToInt(255f * Mathf.Clamp(x / step - tile, .15f, .85f));
         }
-        if (wear[index] == 0)
-            origins[index] = (byte)Mathf.RoundToInt(255f * Mathf.Clamp(x / step - index, .15f, .85f));
-        wear[index] = (byte)Mathf.Min(Broken, wear[index] + Mathf.CeilToInt((float)Broken / hits));
-        bool opened = wear[index] == Broken;
+        hurt[tile] += amount;
+        bool opened = hurt[tile] >= Hp;
+        byte next = opened ? (byte)Broken : (byte)Mathf.Clamp(Mathf.FloorToInt(hurt[tile] / Hp * Broken), 1, Broken - 1);
         Damaged = true;
-        Refresh(opened);
+        if (opened || next - wear[tile] >= 4 || wear[tile] == 0)
+        {
+            wear[tile] = next;
+            Refresh(opened);
+        }
+        if (!opened && Time.time < nextChips) return;
+        nextChips = Time.time + .25f;
         marks.Scatter(world, opened);
     }
 

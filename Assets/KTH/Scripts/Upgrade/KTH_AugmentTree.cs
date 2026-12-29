@@ -26,7 +26,7 @@ public class KTH_AugmentNode
 
     public KTH_AugmentNodeType type;
     [Tooltip("몇 번까지 강화할 수 있는지"), Min(1)] public int maxLevel = 5;
-    [Tooltip("한 번 강화할 때마다 가격에 곱하는 값. 1이면 가격이 그대로다"), Min(1f)] public float priceGrowth = 1.5f;
+    [Tooltip("한 번 강화할 때마다 가격에 곱하는 값. 1이면 가격이 그대로다"), Min(1f)] public float priceGrowth = 2f;
 
     [SerializeReference] public KTH_NodeUpGrade ability;
 
@@ -36,7 +36,12 @@ public class KTH_AugmentNode
     public int MaxLevel => IsEmpty ? 0 : IsUpgrade ? maxLevel : 1;
 
     /// <summary>지금 레벨에서 다음 레벨로 올리는 가격.</summary>
-    public int GetPrice(int level) => IsUpgrade ? Mathf.RoundToInt(price * Mathf.Pow(priceGrowth, level)) : price;
+    public int GetPrice(int level) =>
+        Mathf.RoundToInt(price * (IsUpgrade ? Mathf.Pow(priceGrowth, level) : 1f) * JunBalance.Current.priceScale);
+    /// <summary>레벨에 맞춘 설명.</summary>
+    public string Describe(int level) => ability != null ? ability.Describe(description, level) : description;
+    /// <summary>이 레벨까지 올렸을 때 모두 얼마나 좋아지는지 (예: 30%). 보여 줄 것이 없으면 빈 글.</summary>
+    public string DescribeAmount(int level) => ability != null ? ability.DescribeAmount(level) : "";
 }
 
 /// <summary>증강 노드들과 연결 관계. 메뉴 KTH > 증강 노드 에디터에서 편집한다.</summary>
@@ -44,6 +49,9 @@ public class KTH_AugmentNode
 public class KTH_AugmentTree : ScriptableObject
 {
     public List<KTH_AugmentNode> nodes = new List<KTH_AugmentNode>();
+
+    /// <summary>플레이 중에 노드를 고쳤을 때.</summary>
+    public static event Action Edited;
 
     public KTH_AugmentNode Find(string id) => nodes.Find(node => node.id == id);
 
@@ -59,5 +67,6 @@ public class KTH_AugmentTree : ScriptableObject
                 used.Add(node.id);
             }
         }
+        Edited?.Invoke();
     }
 }

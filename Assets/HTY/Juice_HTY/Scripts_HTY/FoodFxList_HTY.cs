@@ -71,7 +71,7 @@ namespace HTY.Juice
     [Serializable]
     public class FoodEffect_HTY
     {
-        [Tooltip("KTH_FoodRewards.csv의 음식ID")]
+        [Tooltip("JunBalance 음식 표의 ID")]
         public string foodId;
         [Tooltip("균사가 처음 닿은 자리에서 나온다")]
         public List<FoodBurst_HTY> start = new List<FoodBurst_HTY>();
