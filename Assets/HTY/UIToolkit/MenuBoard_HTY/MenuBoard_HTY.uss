@@ -127,7 +127,20 @@
 .ingredient:disabled .ingredient__image { width: 30px; height: 33px; opacity: 0.6; }
 .hud .ingredient:disabled .ingredient__name { color: var(--menu-gold-dim); }
 
-.menu-time { position: absolute; left: 0; right: 0; bottom: 22px; font-size: 13px; -unity-text-align: middle-center; color: var(--menu-text-dim); }
+/* 닫기 버튼 아래의 남은 시간 */
+.hud .menu-time {
+    position: absolute;
+    right: -108px; top: 50px;
+    width: 76px; height: 76px;
+    font-size: 40px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: var(--menu-gold);
+    background-color: var(--menu-sheet);
+    border-width: 2px;
+    border-color: var(--menu-gold);
+    border-radius: 38px;
+}
 
 /* 메뉴판 바깥 오른쪽 위의 닫기 버튼 */
 .menu-close {

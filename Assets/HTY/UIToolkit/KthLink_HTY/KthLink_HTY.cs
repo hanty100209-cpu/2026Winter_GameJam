@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using JCY;
 using UnityEngine;
 
 namespace HTY.Hud
@@ -22,6 +23,8 @@ namespace HTY.Hud
         [SerializeField] KTH_MyceliumNetwork network;
         [SerializeField] KTH_OnUpgrade augmentUI;
         [SerializeField] KTH_AugmentPanel augmentPanel;
+        [Tooltip("증강 창과 같은 트리. 다음 날에 시작 수분 특성을 다시 준다")]
+        [SerializeField] KTH_AugmentTree augmentTree;
         [Tooltip("KTH_FoodRewards.csv. 레시피 북의 얻는 영양과 수분을 실제 보상과 맞춘다")]
         [SerializeField] TextAsset rewardCsv;
 
@@ -29,7 +32,7 @@ namespace HTY.Hud
         [Tooltip("켜면 영양과 수분도 처음 양으로 되돌린다")]
         [SerializeField] bool resetCurrency = true;
 
-        // KTH_MyceliumNetwork에는 초기화 기능이 없어서, 자란 균사를 담아 둔 목록을 이름으로 찾아 비운다.
+        // 자란 균사를 담아 둔 KTH_MyceliumNetwork의 목록들.
         static readonly string[] GrownLists = { "nodes", "segments", "tips", "stemEnds" };
 
         readonly HashSet<KTH_Food> linkedFoods = new HashSet<KTH_Food>();
@@ -78,10 +81,10 @@ namespace HTY.Hud
         {
             foreach (string listName in GrownLists)
             {
-                FieldInfo field = typeof(KTH_MyceliumNetwork).GetField(listName, BindingFlags.Instance | BindingFlags.NonPublic);
-                if (field?.GetValue(network) is IList list) list.Clear();
-                else Debug.LogError($"KTH_MyceliumNetwork에서 '{listName}' 목록을 찾지 못해 균사를 다 지우지 못했습니다. 이름이 바뀌었는지 확인하세요.", this);
+                FindPrivateList(network, listName)?.Clear();
             }
+            ClearSpores();
+            ClearPuddles();
             network.GetComponentInChildren<KTH_MyceliumCanvas>().Clear();
             network.SendMessage("Start"); // 시작점의 마디를 다시 만든다.
             linkedFoods.Clear();
@@ -98,6 +101,49 @@ namespace HTY.Hud
             if (!resetCurrency) return;
             SetCurrency(KTH_Currency.Nutrition, startNutrition);
             SetCurrency(KTH_Currency.Moisture, startMoisture);
+            GiveStartMoisture();
+        }
+
+        // 날아가던 포자가 다음 날에 터지지 않게 치운다.
+        void ClearSpores()
+        {
+            if (!network.TryGetComponent(out KTH_MoldBurst moldBurst)) return;
+            IList spores = FindPrivateList(moldBurst, "spores");
+            if (spores == null) return;
+            foreach (object spore in spores)
+            {
+                if (spore.GetType().GetField("transform")?.GetValue(spore) is Transform sporeTransform) Destroy(sporeTransform.gameObject);
+            }
+            spores.Clear();
+        }
+
+        // 음식에서 새어 나온 웅덩이는 FoodLeak_JCY가 사라질 때 함께 치워지므로, 같은 설정으로 새로 붙인다.
+        void ClearPuddles()
+        {
+            if (!network.TryGetComponent(out FoodLeak_JCY leak)) return;
+            GameObject owner = leak.gameObject;
+            string settings = JsonUtility.ToJson(leak);
+            DestroyImmediate(leak); // 하나만 붙일 수 있어서 바로 지워야 새로 붙는다.
+            JsonUtility.FromJsonOverwrite(settings, owner.AddComponent<FoodLeak_JCY>());
+        }
+
+        // 시작 수분 특성은 찍은 순간 한 번만 주므로, 처음 양으로 되돌린 뒤 찍은 만큼 다시 준다.
+        void GiveStartMoisture()
+        {
+            foreach (KTH_AugmentNode node in augmentTree.nodes)
+            {
+                if (node.ability is not KTH_NodeUpGrade_StartMoisture) continue;
+                for (int i = augmentPanel.GetLevel(node); i > 0; i--) node.ability.Apply(network);
+            }
+        }
+
+        // 팀원의 스크립트에 초기화 기능이 없어서 목록을 이름으로 찾는다. 이름이 바뀌면 알 수 있게 에러를 남긴다.
+        IList FindPrivateList(Object owner, string listName)
+        {
+            FieldInfo field = owner.GetType().GetField(listName, BindingFlags.Instance | BindingFlags.NonPublic);
+            if (field?.GetValue(owner) is IList list) return list;
+            Debug.LogError($"{owner.GetType().Name}에서 '{listName}' 목록을 찾지 못해 다 지우지 못했습니다. 이름이 바뀌었는지 확인하세요.", this);
+            return null;
         }
 
         void SetCurrency(KTH_Currency type, int amount)

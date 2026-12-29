@@ -31,6 +31,7 @@ namespace HTY.Hud
         [Tooltip("이 목록에서 무작위로 고른다. 냉장고에 재료가 하나도 없는 요리는 나오지 않는다")]
         [SerializeField] MenuList_HTY menuList;
         [SerializeField] KthLink_HTY link;
+        [SerializeField] IngredientGlow_HTY glow;
 
         [Header("일차")]
         [Tooltip("하루에 받는 주문 수. 다 받으면 다음 날로 넘어간다")]
@@ -96,6 +97,7 @@ namespace HTY.Hud
                 if (menuTime > 0f) menuBoard.Show(Current, menuTime, image);
                 while (menuBoard.IsShowing) yield return null;
                 RevealCard();
+                glow.Show(Current);
 
                 for (; TimeLeft > 0f; TimeLeft -= Time.deltaTime)
                 {
@@ -103,6 +105,7 @@ namespace HTY.Hud
                     yield return null;
                 }
                 TimeLeft = 0f;
+                glow.Hide();
 
                 Serve(Current);
                 Current = null;

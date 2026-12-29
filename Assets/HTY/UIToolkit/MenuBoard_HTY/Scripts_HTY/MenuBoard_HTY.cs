@@ -150,7 +150,7 @@ namespace HTY.Hud
             if (timeLeft <= 0f) Close();
         }
 
-        void RefreshTime() => timeLabel.text = $"{Mathf.Max(0, Mathf.CeilToInt(timeLeft))}초 뒤 닫힘";
+        void RefreshTime() => timeLabel.text = Mathf.Max(0, Mathf.CeilToInt(timeLeft)).ToString();
 
         void OpenIngredient(string id)
         {

@@ -29,11 +29,12 @@
                 </ui:VisualElement>
                 <!-- 재료 칸은 MenuBoard_HTY.cs가 채운다 -->
                 <ui:VisualElement name="menu-ingredients" class="ingredients" />
-                <ui:Label name="menu-time" class="menu-time" />
             </ui:VisualElement>
             <!-- 바느질 선과 금색 모서리 장식은 MenuBoard_HTY.cs가 그린다 -->
             <ui:VisualElement name="menu-corners" class="menu-corners" picking-mode="Ignore" />
 
+            <!-- 닫힐 때까지 남은 초 -->
+            <ui:Label name="menu-time" class="menu-time" picking-mode="Ignore" />
             <ui:Button name="menu-close" text="닫기" class="menu-close" focusable="false" />
         </ui:VisualElement>
     </ui:VisualElement>
