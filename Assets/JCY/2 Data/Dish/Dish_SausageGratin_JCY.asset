@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8da6c97cc9f73b43b2fe5a4a2d18a97, type: 3}
+  m_Name: Dish_SausageGratin_JCY
+  m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.DishSO_HTY
+  id: SausageGratin
+  displayName: "\uC18C\uC2DC\uC9C0 \uCE58\uC988 \uADF8\uB77C\uD0F1"
+  image: {fileID: 21300000, guid: 9c3d5ccf266e4b72aaeb4e424e269be3, type: 3}
+  ingredients:
+  - {fileID: 11400000, guid: 9ca369b550864eb4a329fd855f29d109, type: 2}
+  - {fileID: 11400000, guid: 9d473ef7bf44bc4418585208b588ecd5, type: 2}
+  - {fileID: 11400000, guid: 68112ffe11599464d85410c8bb0817cd, type: 2}
+  - {fileID: 11400000, guid: 7f19ddda3dea456baddea776d7251225, type: 2}
+  description: "\uAC10\uC790\uC640 \uC18C\uC2DC\uC9C0\uC5D0 \uCE58\uC988\uB97C \uB36E\uC5B4 \uB178\uB987\uD558\uAC8C \uAD6C\uC6E0\uB2E4."
