@@ -383,8 +383,11 @@ namespace HTY.Hud
             IsEnded = true;
             Time.timeScale = 0f; // 씬을 떠날 때 OnDestroy가 푼다.
             bool isHappy = hud.Survivors == 0;
-            if (isHappy) ending.ShowHappy(Day);
-            else ending.ShowBad(Day, hud.Survivors);
+            KTH_EndingVideo.Play(() =>
+            {
+                if (isHappy) ending.ShowHappy(Day);
+                else ending.ShowBad(Day, hud.Survivors);
+            });
             Ended?.Invoke(isHappy);
         }
 
