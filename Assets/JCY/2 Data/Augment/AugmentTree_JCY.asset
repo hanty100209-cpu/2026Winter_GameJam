@@ -28,7 +28,7 @@ MonoBehaviour:
     ability:
       rid: -2
   - id: speed
-    position: {x: -90, y: 337.83545}
+    position: {x: -170.99352, y: 231.43211}
     parentIds: []
     displayName: "\uBE60\uB978 \uC131\uC7A5"
     description: "\uAC15\uD654\uD560 \uB54C\uB9C8\uB2E4 \uADE0\uC0AC\uAC00 \uC790\uB77C\uB294
@@ -43,7 +43,7 @@ MonoBehaviour:
     ability:
       rid: 5570730180157374465
   - id: branch
-    position: {x: 250, y: 240}
+    position: {x: 210.29733, y: 263.82172}
     parentIds:
     - root
     displayName: "\uC794\uAC00\uC9C0"
@@ -95,7 +95,8 @@ MonoBehaviour:
     parentIds:
     - cont
     displayName: "\uC2F9\uD2D4\uC6C0"
-    description: "\uC904\uAE30\uAC00 \uB05D\uB0A0 \uB54C \uC808\uBC18\uC758 \uD655\uB960\uB85C \uC2F9\uC774 \uD130\uC11C \uC870\uAE08 \uB354 \uC790\uB780\uB2E4."
+    description: "\uC904\uAE30\uAC00 \uB05D\uB0A0 \uB54C \uC808\uBC18\uC758 \uD655\uB960\uB85C
+      \uC2F9\uC774 \uD130\uC11C \uC870\uAE08 \uB354 \uC790\uB780\uB2E4."
     icon: {fileID: 0}
     price: 15
     size: 130
@@ -110,7 +111,8 @@ MonoBehaviour:
     parentIds:
     - cont
     displayName: "\uC790\uB3D9 \uC131\uC7A5"
-    description: "\uC904\uAE30 \uB05D\uC774 \uC800\uC808\uB85C \uCC9C\uCC9C\uD788 \uC790\uB780\uB2E4."
+    description: "\uC904\uAE30 \uB05D\uC774 \uC800\uC808\uB85C \uCC9C\uCC9C\uD788
+      \uC790\uB780\uB2E4."
     icon: {fileID: 0}
     price: 25
     size: 130
@@ -125,7 +127,9 @@ MonoBehaviour:
     parentIds:
     - root
     displayName: "\uD3EC\uC790"
-    description: "\uB9C8\uB514\uC5D0\uC11C \uD3EC\uC790\uAC00 \uB0A0\uC544\uC62C\uB77C \uB5A0\uB2E4\uB2CC\uB2E4. \uB2E4\uB978 \uAC00\uC9C0\uAC00 \uB2FF\uC73C\uBA74 \uD130\uC9C0\uBA70 \uC0C8 \uAC00\uC9C0\uB4E4\uC774 \uD37C\uC9C4\uB2E4."
+    description: "\uB9C8\uB514\uC5D0\uC11C \uD3EC\uC790\uAC00 \uB0A0\uC544\uC62C\uB77C
+      \uB5A0\uB2E4\uB2CC\uB2E4. \uB2E4\uB978 \uAC00\uC9C0\uAC00 \uB2FF\uC73C\uBA74
+      \uD130\uC9C0\uBA70 \uC0C8 \uAC00\uC9C0\uB4E4\uC774 \uD37C\uC9C4\uB2E4."
     icon: {fileID: 0}
     price: 25
     size: 130
@@ -140,7 +144,8 @@ MonoBehaviour:
     parentIds:
     - root
     displayName: "\uC74C\uC2DD \uD3ED\uBC1C"
-    description: "\uC74C\uC2DD\uC774 \uC644\uC804\uD788 \uC369\uC73C\uBA74 \uD130\uC9C0\uBA74\uC11C \uADF8 \uB458\uB808\uB85C \uAC00\uC9C0\uAC00 \uC0AC\uBC29\uC5D0 \uBED7\uB294\uB2E4."
+    description: "\uC74C\uC2DD\uC774 \uC644\uC804\uD788 \uC369\uC73C\uBA74 \uD130\uC9C0\uBA74\uC11C
+      \uADF8 \uB458\uB808\uB85C \uAC00\uC9C0\uAC00 \uC0AC\uBC29\uC5D0 \uBED7\uB294\uB2E4."
     icon: {fileID: 0}
     price: 35
     size: 130

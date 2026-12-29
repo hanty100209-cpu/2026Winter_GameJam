@@ -3,7 +3,7 @@ using DG.Tweening;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-/// <summary>증강 창의 노드 영역을 휠로 확대하고, 왼쪽 버튼을 누른 채 끌어서 이동한다.</summary>
+/// <summary>증강 창의 노드 영역을 휠로 확대하고, 왼쪽이나 오른쪽 버튼을 누른 채 끌어서 이동한다.</summary>
 public class KTH_AugmentPanZoom : MonoBehaviour, IBeginDragHandler, IDragHandler, IScrollHandler, IPointerClickHandler
 {
     [SerializeField] private RectTransform content;
@@ -80,9 +80,11 @@ public class KTH_AugmentPanZoom : MonoBehaviour, IBeginDragHandler, IDragHandler
         content.anchoredPosition = isFocused ? onScreen - point * scale : targetPosition;
     }
 
+    private bool CanDrag(PointerEventData eventData) => !isFocused && eventData.button != PointerEventData.InputButton.Middle;
+
     public void OnBeginDrag(PointerEventData eventData)
     {
-        if (eventData.button != PointerEventData.InputButton.Left || isFocused) return;
+        if (!CanDrag(eventData)) return;
         // 확대가 따라오는 중이었다면 지금 보이는 상태에서 끌기 시작한다.
         targetScale = content.localScale.x;
         MoveNow(content.anchoredPosition);
@@ -90,7 +92,7 @@ public class KTH_AugmentPanZoom : MonoBehaviour, IBeginDragHandler, IDragHandler
 
     public void OnDrag(PointerEventData eventData)
     {
-        if (eventData.button != PointerEventData.InputButton.Left || isFocused) return;
+        if (!CanDrag(eventData)) return;
         float canvasScale = GetComponentInParent<Canvas>().rootCanvas.scaleFactor;
         MoveNow(targetPosition + eventData.delta / canvasScale);
     }
