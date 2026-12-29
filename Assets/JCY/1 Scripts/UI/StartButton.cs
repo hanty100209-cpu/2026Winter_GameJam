@@ -8,10 +8,9 @@ namespace JCY
 {
     /// <summary>
     /// 누르면 냉장고가 열리면서 카메라가 안쪽을 비추게 하는 시작 버튼. 캔버스의 Start 버튼에 붙인다.
-    /// 버튼의 On Click에는 따로 연결하지 않아도 된다.
+    /// 호버와 눌림의 반응, 소리는 KTH_ButtonBase가 맡는다.
     /// </summary>
-    [RequireComponent(typeof(Button))]
-    public class StartButton : MonoBehaviour
+    public class StartButton : KTH_ButtonBase
     {
         [Tooltip("비워 두면 씬에서 찾는다.")]
         [SerializeField] private TinyWorldCamera tinyWorldCamera;
@@ -28,18 +27,13 @@ namespace JCY
         [Tooltip("다음 씬에 들어간 뒤 검은 화면이 걷히는 시간(초).")]
         [SerializeField, Min(0.05f)] private float arrivalDimDuration = 1.1f;
 
-        private Button button;
-
-        private void Awake()
+        protected override void Awake()
         {
-            button = GetComponent<Button>();
+            base.Awake();
             if (tinyWorldCamera == null) tinyWorldCamera = FindFirstObjectByType<TinyWorldCamera>();
         }
 
-        private void OnEnable() => button.onClick.AddListener(StartGame);
-        private void OnDisable() => button.onClick.RemoveListener(StartGame);
-
-        private void StartGame()
+        protected override void OnClick()
         {
             if (!string.IsNullOrWhiteSpace(mainGameSceneName))
             {

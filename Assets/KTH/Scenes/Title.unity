@@ -278,7 +278,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Button
+  m_text: "\uC124\uC815"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 39af40cee2932944c8f0b1af5b928322, type: 2}
   m_sharedMaterial: {fileID: -4092398892570211064, guid: 39af40cee2932944c8f0b1af5b928322, type: 2}
@@ -449,8 +449,9 @@ GameObject:
   - component: {fileID: 568510041}
   - component: {fileID: 568510040}
   - component: {fileID: 568510039}
+  - component: {fileID: 568510042}
   m_Layer: 5
-  m_Name: Button (2)
+  m_Name: ExitButton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -476,6 +477,21 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 160, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &568510042
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 568510037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddaad4bd726b50b1aa865a500709cbc4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KTH_ExitButton
+  hoverScale: 1.08
+  pressScale: 0.94
+  scaleDuration: 0.12
 --- !u!114 &568510039
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -996,8 +1012,9 @@ GameObject:
   - component: {fileID: 1309563445}
   - component: {fileID: 1309563444}
   - component: {fileID: 1309563443}
+  - component: {fileID: 1309563446}
   m_Layer: 5
-  m_Name: Button (1)
+  m_Name: SettingButton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1023,6 +1040,22 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 160, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1309563446
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1309563441}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4128cd64a9c1ef7be5f33dcbcd58b400, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KTH_SettingButton
+  hoverScale: 1.08
+  pressScale: 0.94
+  scaleDuration: 0.12
+  settingPanel: {fileID: 0}
 --- !u!114 &1309563443
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1476,7 +1509,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Button
+  m_text: "\uC885\uB8CC"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 39af40cee2932944c8f0b1af5b928322, type: 2}
   m_sharedMaterial: {fileID: -4092398892570211064, guid: 39af40cee2932944c8f0b1af5b928322, type: 2}
@@ -1570,7 +1603,7 @@ GameObject:
   - component: {fileID: 2013706775}
   - component: {fileID: 2013706778}
   m_Layer: 5
-  m_Name: Button
+  m_Name: StartButton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
