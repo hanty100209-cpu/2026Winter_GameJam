@@ -16,7 +16,7 @@ public class JunHint : MonoBehaviour
     [Tooltip("뿌리가 아직 없을 때")]
     [SerializeField, TextArea(1, 2)] private string weakText = "아직 공격이 약하다..";
     [Tooltip("뿌리가 있을 때")]
-    [SerializeField, TextArea(1, 2)] private string rootText = "줄기를 꾹 누르면 부서질 것 같다..";
+    [SerializeField, TextArea(1, 2)] private string rootText = "균사를 꾹 누르면 부서질 것 같다..";
 
     [Header("시간 (초)")]
     [SerializeField, Min(0f)] private float showTime = 2.4f;

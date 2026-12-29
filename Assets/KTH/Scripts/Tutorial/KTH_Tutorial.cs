@@ -11,7 +11,7 @@ using UnityEngine.UI;
 /// 처음 플레이할 때 균사 시작점 옆의 말풍선으로 조작을 알려 준다.
 /// 보여 주는 동안에는 하루가 끝나지 않고, 다 말하면 균사와 음식을 처음으로 돌려 1일차를 제대로 시작한다.
 /// 저장된 값(SaveData_JCY.TutorialDone)이 true면 아무것도 하지 않고, 끝까지 보면 true로 저장한다.
-/// 다시 보려면 게임 설정의 '처음부터 다시'를 누르거나, 이 컴포넌트의 우클릭 메뉴에서 '튜토리얼 다시 보기'를 고른다.
+/// 다시 보려면 게임 설정의 '처음부터 다시'나 '새로하기'를 누르거나, 이 컴포넌트의 우클릭 메뉴에서 '튜토리얼 다시 보기'를 고른다.
 /// </summary>
 [DefaultExecutionOrder(100)] // 카메라가 움직인 뒤에 말풍선 자리를 맞춘다
 public class KTH_Tutorial : MonoBehaviour
@@ -50,7 +50,7 @@ public class KTH_Tutorial : MonoBehaviour
         new Line { text = "나는 팡팡이!!", seconds = 1.8f },
         new Line { text = "배 안의 사람들을\n전부 죽일 거야!", seconds = 2.3f },
         new Line { text = "날 잡고 쭉 당겼다 놔 봐!", until = Until.Shoot },
-        new Line { text = "줄기를 또 당겨서\n음식까지 가자!", until = Until.TouchFood },
+        new Line { text = "균사를 또 당겨서\n음식까지 가자!", until = Until.TouchFood },
         new Line { text = "썩어라 썩어!\n다 썩히면 영양이 생겨.", seconds = 2.8f },
         new Line { text = "빛나는 건 꼭 썩혀!\n먹은 사람이 죽거든.", seconds = 2.8f },
         new Line { text = "수분이 마르기 전에\n최대한 썩혀버리자!!", until = Until.AnyInput }

@@ -120,7 +120,6 @@ namespace JCY
         public void ResetAll()
         {
             ClearProgress();
-            SaveData_JCY.TutorialDone = false;
             Scene scene = gameObject.scene;
 #if UNITY_EDITOR
             // 빌드 목록에 없는 테스트 씬도 다시 열 수 있게 한다.
@@ -130,7 +129,7 @@ namespace JCY
 #endif
         }
 
-        /// <summary>진행 상태와 레시피 북 기록을 지우고 타이틀로 돌아간다. 다시 시작하면 1일차부터다. 튜토리얼은 다시 나오지 않는다.</summary>
+        /// <summary>진행 상태, 튜토리얼과 레시피 북 기록을 지우고 타이틀로 돌아간다. 다시 시작하면 튜토리얼과 1일차부터다.</summary>
         public void StartNewGame()
         {
             ClearProgress();
@@ -141,6 +140,7 @@ namespace JCY
         {
             StopAllCoroutines(); // 씬이 바뀌는 사이에 다시 저장되지 않게 한다
             SaveData_JCY.Delete(sceneName);
+            SaveData_JCY.TutorialDone = false;
             if (hud.TryGetComponent(out FoodBook_HTY book)) book.ResetRecord();
             Time.timeScale = 1f;
         }
