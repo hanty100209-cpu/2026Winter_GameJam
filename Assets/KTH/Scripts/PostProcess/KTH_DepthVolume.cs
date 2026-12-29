@@ -10,10 +10,12 @@ using UnityEngine.Rendering;
 [RequireComponent(typeof(Volume))]
 public class KTH_DepthVolume : MonoBehaviour
 {
-    [Tooltip("이 높이부터 위는 기본 화면 그대로 (카메라 y)")]
+    [Tooltip("이 높이부터 위는 startStrength만큼만 어둡다 (카메라 y)")]
     [SerializeField] private float topY = 46f;
     [Tooltip("이 높이부터 아래는 가장 어둡고 차갑다 (카메라 y)")]
     [SerializeField] private float bottomY = -44f;
+    [Tooltip("맨 위(시작 위치)에서 어두운 정도. 0이면 기본 화면 그대로, 1이면 맨 아래만큼 어둡다")]
+    [SerializeField, Range(0f, 1f)] private float startStrength = 0.45f;
     [Tooltip("내려간 정도(0 = 위, 1 = 아래)에 따른 세기")]
     [SerializeField] private AnimationCurve strength = AnimationCurve.Linear(0f, 0f, 1f, 1f);
     [Tooltip("시점이 갑자기 옮겨졌을 때 따라가는 데 걸리는 시간 (초)")]
@@ -46,6 +48,7 @@ public class KTH_DepthVolume : MonoBehaviour
     private float TargetWeight()
     {
         if (!view.enabled) return 0f; // 컷신이 카메라를 가져간 동안에는 냉장고 밖이므로 기본 화면으로 돌아간다
-        return Mathf.Clamp01(strength.Evaluate(Mathf.InverseLerp(topY, bottomY, view.transform.position.y)));
+        float depth = strength.Evaluate(Mathf.InverseLerp(topY, bottomY, view.transform.position.y));
+        return Mathf.Lerp(startStrength, 1f, depth);
     }
 }

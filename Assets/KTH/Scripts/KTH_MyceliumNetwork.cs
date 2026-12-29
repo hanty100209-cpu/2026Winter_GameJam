@@ -29,6 +29,7 @@ public class KTH_MyceliumNetwork : MonoBehaviour
         public int generation;  // 자동으로 이어 자란 횟수
         public int bounces;
         public bool isSprout;
+        public bool root;
         public float speedScale = 1f; // 폭발적 성장이면 1보다 크다
         public KTH_Food lastFood;     // 마지막으로 닿은 음식. 지나온 음식으로 되돌아가지 않게 한다
         public KTH_Food food;   // 지금 지나는 중인 음식 (연속 감염 방지)
@@ -86,6 +87,10 @@ public class KTH_MyceliumNetwork : MonoBehaviour
 
     /// <summary>균사가 벽이나 캔버스 테두리에 부딪쳤을 때 (위치, 벽면의 바깥 방향).</summary>
     public event Action<Vector2, Vector2> WallHit;
+
+    // 파괴 가능한 선반이 있는 씬에서만 구독한다.
+    public event Action<RaycastHit2D> RootHit;
+    public bool RootEnabled => RootHit != null;
 
     /// <summary>균사를 쐈을 때 (위치).</summary>
     public event Action<Vector2> Shot;
@@ -194,12 +199,15 @@ public class KTH_MyceliumNetwork : MonoBehaviour
     }
 
     /// <summary>해당 위치에서 균사를 발사한다. 마디가 아닌 가지 중간이면 마디를 새로 만든다.</summary>
-    public void Shoot(Vector2 origin, Vector2 direction, float length)
+    public void Shoot(Vector2 origin, Vector2 direction, float length) => Shoot(origin, direction, length, false);
+
+    public void Shoot(Vector2 origin, Vector2 direction, float length, bool root)
     {
         if (length <= 0f || direction == Vector2.zero) return;
         if (!nodes.Exists(node => node.Position == origin)) AddNode(origin, 0);
         stemEnds.RemoveAll(end => end.position == origin); // 여기서 이어 쏘면 더는 끝이 아니다.
         Tip tip = AddTip(origin, Mathf.Atan2(direction.y, direction.x), length, 0, 0, null);
+        tip.root = root && RootEnabled;
         tip.pierced = new List<KTH_Food>();
         Shot?.Invoke(origin);
         if (Random.value >= Stats.Get(KTH_MyceliumStat.BurstChance, 0f)) return;
@@ -387,7 +395,7 @@ public class KTH_MyceliumNetwork : MonoBehaviour
         bool hitWall = Cast(tip, direction, length, out Vector2 next, out Vector2 normal);
         float moved = Vector2.Distance(tip.position, next);
 
-        AddSegment(tip.position, next, tip.depth);
+        AddSegment(tip.position, next, tip.depth, tip.root);
         tip.position = next;
         tip.remaining -= moved;
         tip.budget -= moved;
@@ -455,7 +463,7 @@ public class KTH_MyceliumNetwork : MonoBehaviour
     /// <summary>진행 경로를 검사하며 음식은 감염시키고, 벽을 만나면 그 앞에서 멈춘다.</summary>
     private bool Cast(Tip tip, Vector2 direction, float length, out Vector2 end, out Vector2 normal)
     {
-        bool blocked = FindWall(tip.position, direction, length, out end, out normal);
+        bool blocked = FindWall(tip.position, direction, length, out end, out normal, out RaycastHit2D contact);
         float reach = Vector2.Distance(tip.position, end);
 
         KTH_Food touching = null;
@@ -471,6 +479,8 @@ public class KTH_MyceliumNetwork : MonoBehaviour
             if (hit.distance > 0f) Pierce(tip, food); // 0이면 그 음식 안에서 쏜 것이라 뚫은 것이 아니다
         }
         tip.food = touching;
+        // 예측 검사, 자동 성장, 반사된 줄기는 추가 피해를 주지 않는다.
+        if (tip.root && tip.bounces == 0 && contact) RootHit?.Invoke(contact);
         return blocked;
     }
 
@@ -483,7 +493,11 @@ public class KTH_MyceliumNetwork : MonoBehaviour
     }
 
     private bool FindWall(Vector2 origin, Vector2 direction, float length, out Vector2 end, out Vector2 normal)
+        => FindWall(origin, direction, length, out end, out normal, out _);
+
+    private bool FindWall(Vector2 origin, Vector2 direction, float length, out Vector2 end, out Vector2 normal, out RaycastHit2D contact)
     {
+        contact = default;
         bool blocked = canvas.TryHitBorder(origin, origin + direction * length, settings.WallGap, out end, out normal);
 
         RaycastHit2D hit = Physics2D.Raycast(origin, direction, length + settings.WallGap, settings.WallLayers);
@@ -493,6 +507,7 @@ public class KTH_MyceliumNetwork : MonoBehaviour
         if (distance <= Vector2.Distance(origin, end))
         {
             end = origin + direction * distance;
+            contact = hit;
             normal = hit.normal;
             blocked = true;
         }
@@ -571,6 +586,7 @@ public class KTH_MyceliumNetwork : MonoBehaviour
     {
         tip.remaining = float.PositiveInfinity; // 벽에 막힐 때까지 자란다.
         tip.budget = 0f;
+        tip.root = false;
         stemEnds.Add(tip);
     }
 
@@ -608,12 +624,12 @@ public class KTH_MyceliumNetwork : MonoBehaviour
         return tip;
     }
 
-    private void AddSegment(Vector2 from, Vector2 to, int depth)
+    private void AddSegment(Vector2 from, Vector2 to, int depth, bool root)
     {
         if (segments.Count < indexedSegments) IndexSegments(); // 밖에서 비웠으면 새로 담기 전에 칸도 비운다
         segments.Add(new Segment { from = from, to = to });
         int thickness = depth == 0 ? Mathf.Max(1, Stats.GetInt(KTH_MyceliumStat.Thickness, settings.MainThickness)) : 1;
-        canvas.DrawSegment(from, to, depth, thickness);
+        canvas.DrawSegment(from, to, depth, root ? thickness + 2 : thickness);
     }
 
     private static Vector2 ToDirection(float radians)

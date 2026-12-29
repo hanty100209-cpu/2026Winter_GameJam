@@ -21,6 +21,7 @@ namespace JCY
         public int survivors;
         public int nutrition;
         public int moisture;
+        public string shelfDamage;
         public List<Node> nodes = new List<Node>();
 
         /// <summary>저장한 것이 없거나 읽을 수 없으면 null.</summary>
