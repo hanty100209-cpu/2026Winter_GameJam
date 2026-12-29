@@ -15,10 +15,31 @@
     left: 0; top: 0; right: 0; bottom: 0;
     align-items: center;
     justify-content: center;
-    background-color: rgba(8, 6, 8, 0.78);
+    overflow: hidden;
 }
 
 .menu-backdrop.hidden { display: none; }
+
+/* 덮인 책의 크기. MenuBoard_HTY.cs의 PageWidth, PageHeight와 같아야 한다 */
+.menu-book { flex-shrink: 0; width: 536px; height: 730px; }
+
+/* 넘어가는 표지. 책등(오른쪽 면의 왼쪽 가장자리)을 축으로 돈다 */
+.menu-cover {
+    position: absolute;
+    top: 0;
+    width: 536px; height: 730px;
+    padding: 44px;
+    background-color: var(--menu-cover);
+    border-width: 4px;
+    border-color: var(--menu-cover-edge);
+    border-radius: 9px;
+}
+
+.menu-cover--front { left: 0; transform-origin: left center; }
+.menu-cover--inside { left: -536px; transform-origin: right center; }
+.menu-cover__panel { flex-grow: 1; align-items: center; justify-content: center; }
+.hud .menu-cover__title { font-size: 64px; -unity-font-style: bold; -unity-text-align: middle-center; color: var(--menu-gold); }
+.hud .menu-cover__title--inside { margin: auto 0; padding-bottom: 30px; font-size: 32px; color: var(--menu-gold-dim); }
 
 /* 가죽 표지 */
 .menu-card {
@@ -127,34 +148,18 @@
 .ingredient:disabled .ingredient__image { width: 30px; height: 33px; opacity: 0.6; }
 .hud .ingredient:disabled .ingredient__name { color: var(--menu-gold-dim); }
 
-/* 닫기 버튼 아래의 남은 시간 */
-.hud .menu-time {
-    position: absolute;
-    right: -108px; top: 50px;
-    width: 76px; height: 76px;
-    font-size: 40px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    color: var(--menu-gold);
-    background-color: var(--menu-sheet);
-    border-width: 2px;
-    border-color: var(--menu-gold);
-    border-radius: 38px;
-}
+.hud .menu-hint { position: absolute; left: 0; right: 0; bottom: 22px; font-size: 13px; -unity-text-align: middle-center; color: var(--menu-text-dim); }
 
-/* 메뉴판 바깥 오른쪽 위의 닫기 버튼 */
+/* 누르면 책이 덮이는 오른쪽 위 모서리 */
 .menu-close {
     position: absolute;
-    right: -108px; top: 0;
-    width: 76px; height: 36px;
+    right: -5px; top: -5px;
+    width: 96px; height: 96px;
     margin: 0; padding: 0;
-    font-size: 16px;
-    color: var(--menu-gold);
-    background-color: var(--menu-sheet);
-    border-width: 2px;
-    border-color: var(--menu-gold-dim);
-    border-radius: 18px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
 }
 
-.menu-close:hover { background-color: var(--menu-hover); border-color: var(--menu-gold); }
-.menu-close:active { background-color: var(--menu-cover-edge); }
+.menu-close__glow { position: absolute; left: 0; top: 0; right: 0; bottom: 0; opacity: 0; transition: opacity 0.12s; }
+.menu-close:hover .menu-close__glow { opacity: 1; }
+.menu-close:active .menu-close__glow { opacity: 0.5; }

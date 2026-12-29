@@ -10,7 +10,7 @@ using Random = UnityEngine.Random;
 namespace HTY.Hud
 {
     /// <summary>
-    /// 사람들이 주문하는 요리. 무작위 요리를 메뉴판으로 잠깐 보여 준 뒤 제한 시간을 재고, 시간이 끝나면 사람이 냉장고에서 그 재료를 꺼내 간다.
+    /// 사람들이 주문하는 요리. 무작위 요리를 책 모양 메뉴판으로 보여 주고, 책을 덮으면 제한 시간을 재고, 시간이 끝나면 사람이 냉장고에서 그 재료를 꺼내 간다.
     /// 꺼내 간 재료가 변이(완전 감염)되어 있으면 감염도만큼 생존 인간 수가 줄고, 0이 되면 끝난다.
     /// 재료의 자리는 고정이고, 다음 주문 전에 사람이 새 재료를 같은 자리에 다시 채운다.
     /// 주문을 정해진 수만큼 받으면 하루가 끝난다. 다음 날에는 균사와 음식이 처음으로 돌아가고 찍은 특성만 남는다.
@@ -39,9 +39,13 @@ namespace HTY.Hud
         [Tooltip("하루가 끝났다는 화면과 다음 날 화면을 각각 보여 주는 시간 (초)")]
         [SerializeField, Min(0.5f)] float dayScreenTime = 2.5f;
 
+        [Header("화면")]
+        [Tooltip("주문이 들어오면 책 모양 메뉴판을 띄운다. 책을 덮은 뒤에 제한 시간이 흐른다")]
+        [SerializeField] bool showMenu = true;
+        [Tooltip("책이 사라진 뒤 왼쪽 위에 요리, 재료, 남은 시간, 결과를 보여 준다")]
+        [SerializeField] bool showOrderCard = false;
+
         [Header("시간 (초)")]
-        [Tooltip("주문이 들어왔을 때 메뉴판을 보여 주는 시간. 메뉴판이 닫힌 뒤에 제한 시간이 흐른다. 0이면 메뉴판을 띄우지 않는다")]
-        [SerializeField, Min(0f)] float menuTime = 5f;
         [Tooltip("요리 하나의 제한 시간")]
         [SerializeField, Min(1f)] float timeLimit = 60f;
         [Tooltip("이만큼 남으면 빨갛게 표시한다")]
@@ -94,10 +98,10 @@ namespace HTY.Hud
                 OrderCount++;
                 ShowOrder();
 
-                if (menuTime > 0f) menuBoard.Show(Current, menuTime, image);
+                if (showMenu) menuBoard.Show(Current);
                 while (menuBoard.IsShowing) yield return null;
                 RevealCard();
-                glow.Show(Current);
+                if (glow != null) glow.Show(Current);
 
                 for (; TimeLeft > 0f; TimeLeft -= Time.deltaTime)
                 {
@@ -105,7 +109,7 @@ namespace HTY.Hud
                     yield return null;
                 }
                 TimeLeft = 0f;
-                glow.Hide();
+                if (glow != null) glow.Hide();
 
                 Serve(Current);
                 Current = null;
@@ -277,8 +281,8 @@ namespace HTY.Hud
             image.style.backgroundImage = new StyleBackground(Current.Image);
             timer.RemoveFromClassList(HiddenClass);
             resultLabel.AddToClassList(HiddenClass);
-            card.AddToClassList(AwayClass); // 메뉴판이 날아와 닿으면 나타난다.
-            card.RemoveFromClassList(HiddenClass);
+            card.AddToClassList(AwayClass); // 책이 사라지면 나타난다.
+            card.EnableInClassList(HiddenClass, !showOrderCard);
             RefreshIngredients();
         }
 

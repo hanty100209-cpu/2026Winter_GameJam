@@ -1,22 +1,31 @@
+using HTY.Sound;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace HTY.Hud
 {
     /// <summary>
-    /// 주문받은 요리 하나를 잠깐 보여 주는 메뉴판. Show로 띄우고 정해진 시간이 지나면 저절로 닫힌다.
-    /// 닫힐 때는 요리 그림이 주문 패널의 그림 자리에 겹치도록 날아가 작아지며 사라진다.
-    /// 재료를 누르면 레시피 북이 그 재료 쪽으로 열리고, 책을 닫으면 메뉴판으로 돌아온다. 책을 보는 동안에는 시간이 멈춘다.
+    /// 주문받은 요리 하나를 보여 주는 책 모양 메뉴판. Show로 띄우면 덮인 책이 위에서 떨어진 뒤 저절로 펼쳐진다.
+    /// 펼친 책의 오른쪽 위 모서리를 누르면 책이 덮이고 사라진다. 그 전에는 닫히지 않는다.
+    /// 재료를 누르면 레시피 북이 그 재료 쪽으로 열리고, 책을 닫으면 펼쳐진 메뉴판으로 바로 돌아온다.
     /// 레시피 북에 아직 등록되지 않은 재료는 ???로 보이고 눌리지 않는다.
     /// </summary>
     [RequireComponent(typeof(FoodBook_HTY))]
     public class MenuBoard_HTY : MonoBehaviour
     {
+        enum Phase { Hidden, Dropping, Landing, Opening, Open, Folding, Leaving }
+
         const string HiddenClass = "hidden";
         const int MaxIngredients = 4;
         const float CornerSize = 92f; // 모서리 장식이 가장자리를 따라 덮는 길이
-        const float FadeTime = 0.2f; // 도착한 뒤 주문 패널에 자리를 내주며 사라지는 시간
-        const float NeededHeight = 770f; // 메뉴판이 위아래 여백까지 화면에 들어오는 데 필요한 높이
+        const float PageWidth = 536f; // MenuBoard_HTY.uss의 .menu-book과 같아야 한다
+        const float PageHeight = 730f;
+        const float NeededWidth = PageWidth * 2f + 40f; // 펼친 책이 여백까지 화면에 들어오는 데 필요한 크기
+        const float NeededHeight = PageHeight + 40f;
+        const float DropAngle = -9f;  // 떨어지기 시작할 때 기울어진 각도
+        const float Squash = 0.07f;   // 바닥에 닿을 때 눌리는 정도
+        const float ShakeSize = 7f;   // 바닥에 닿을 때 화면이 흔들리는 폭
+        const float MaxStep = 1f / 30f; // 씬을 여느라 길어진 프레임에 연출이 건너뛰지 않게 한다
 
         static readonly Color Gold = new Color32(0xcd, 0xa6, 0x5c, 0xff);
         static readonly Color GoldLight = new Color32(0xf3, 0xdc, 0xa2, 0xff);
@@ -24,110 +33,87 @@ namespace HTY.Hud
 
         static readonly Color GoldDim = new Color32(0x7a, 0x5e, 0x34, 0xff);
         static readonly Color Edge = new Color32(0x3a, 0x26, 0x12, 0xff);
+        static readonly Color Dim = new Color(8f / 255f, 6f / 255f, 8f / 255f, 0.78f); // 뒤쪽을 덮는 어두운 색
 
-        [Tooltip("닫힌 메뉴판이 주문 패널까지 날아가는 시간 (초)")]
-        [SerializeField, Min(0.05f)] float flyTime = 0.55f;
+        [Header("책 연출 시간 (초)")]
+        [Tooltip("덮인 책이 화면 위에서 떨어지는 시간")]
+        [SerializeField, Min(0.05f)] float dropTime = 0.35f;
+        [Tooltip("바닥에 닿은 뒤 펼쳐지기까지의 시간. 이동안 눌렸다 튕긴다")]
+        [SerializeField, Min(0.05f)] float landTime = 0.25f;
+        [Tooltip("표지가 넘어가며 펼쳐지는 시간")]
+        [SerializeField, Min(0.05f)] float openTime = 0.45f;
+        [Tooltip("모서리를 눌렀을 때 책이 덮이는 시간")]
+        [SerializeField, Min(0.05f)] float foldTime = 0.35f;
+        [Tooltip("덮인 책이 사라지는 시간")]
+        [SerializeField, Min(0.05f)] float leaveTime = 0.25f;
+
+        [Header("책 소리 (비워 두면 소리가 나지 않는다)")]
+        [SerializeField] AudioClip landSound;
+        [SerializeField] AudioClip openSound;
+        [SerializeField] AudioClip foldSound;
 
         FoodBook_HTY book;
-        VisualElement root, backdrop, card, image, ingredients;
-        Label nameLabel, descriptionLabel, timeLabel;
+        VisualElement root, hud, backdrop, menuBook, page, coverFront, coverInside, image, ingredients;
+        Label nameLabel, descriptionLabel;
         DishSO_HTY dish;
-        float timeLeft;
         bool returnFromBook;
 
-        VisualElement flyTarget;
-        bool closing;
-        float closeTime;     // 닫히기 시작한 뒤 흐른 시간
-        float fitScale = 1f; // 화면 높이에 맞춘 메뉴판 크기
-        float flyScale;      // 도착했을 때의 크기
-        Vector2 flyOffset;   // 도착할 때까지 움직이는 거리
-        Color dimColor;      // 뒤쪽을 덮은 어두운 색
+        Phase phase;
+        float phaseTime; // 지금 단계가 시작된 뒤 흐른 시간
 
-        public bool IsOpen => root != null && !closing && !backdrop.ClassListContains(HiddenClass);
+        /// <summary>다 펼쳐져서 누를 수 있을 때 true.</summary>
+        public bool IsOpen => root != null && phase == Phase.Open;
 
-        /// <summary>메뉴판을 보고 있거나, 메뉴판에서 연 레시피 북을 보고 있거나, 메뉴판이 날아가는 동안 true.</summary>
-        public bool IsShowing => IsOpen || returnFromBook || (closing && closeTime < flyTime);
+        /// <summary>책이 떨어질 때부터 사라질 때까지, 그리고 메뉴판에서 연 레시피 북을 보는 동안 true.</summary>
+        public bool IsShowing => phase != Phase.Hidden || returnFromBook;
 
-        /// <summary>요리를 seconds초 동안 보여 준다. target을 주면 닫힐 때 요리 그림이 그 자리로 날아간다.</summary>
-        public void Show(DishSO_HTY newDish, float seconds, VisualElement target = null)
+        /// <summary>요리가 적힌 책을 떨어뜨려 펼친다.</summary>
+        public void Show(DishSO_HTY newDish)
         {
-            flyTarget = target;
             dish = newDish;
-            timeLeft = seconds;
-            Open();
-        }
-
-        void Open()
-        {
-            Hide(); // 앞의 메뉴판이 아직 사라지는 중이면 바로 끝낸다.
             Refresh();
             backdrop.RemoveFromClassList(HiddenClass);
+            SetPhase(Phase.Dropping);
         }
 
+        /// <summary>책을 덮고 치운다.</summary>
         public void Close()
         {
             if (!IsOpen) return;
-            if (!TryStartFlying()) Hide();
+            PlaySound(foldSound);
+            SetPhase(Phase.Folding);
         }
 
-        // 화면에서 치우고, 날아가며 바꾼 모습을 처음으로 되돌린다.
         void Hide()
         {
             backdrop.AddToClassList(HiddenClass);
-            if (!closing) return;
-            closing = false;
-            backdrop.style.backgroundColor = dimColor;
-            card.style.translate = new Translate(0f, 0f); // StyleKeyword.Null로는 옮긴 위치가 지워지지 않는다.
-            card.style.opacity = 1f;
-            card.style.scale = new Scale(Vector2.one * fitScale);
-        }
-
-        bool TryStartFlying()
-        {
-            // 목적지가 화면에 없으면(숨겨져 있으면) 크기가 없다.
-            if (flyTarget == null || !(flyTarget.worldBound.width > 0f) || !(image.worldBound.width > 0f)) return false;
-
-            float shrink = flyTarget.worldBound.width / image.worldBound.width;
-            Vector2 center = card.worldBound.center;
-            flyScale = fitScale * shrink;
-            flyOffset = flyTarget.worldBound.center - center - (image.worldBound.center - center) * shrink;
-            dimColor = backdrop.resolvedStyle.backgroundColor;
-            closeTime = 0f;
-            closing = true;
-            return true;
-        }
-
-        void Fly()
-        {
-            closeTime += Time.deltaTime;
-            float progress = Mathf.SmoothStep(0f, 1f, closeTime / flyTime);
-            card.style.translate = new Translate(flyOffset.x * progress, flyOffset.y * progress);
-            card.style.scale = new Scale(Vector2.one * Mathf.Lerp(fitScale, flyScale, progress));
-            card.style.opacity = 1f - Mathf.Clamp01((closeTime - flyTime) / FadeTime);
-
-            Color dim = dimColor;
-            dim.a *= 1f - progress;
-            backdrop.style.backgroundColor = dim;
-            if (closeTime >= flyTime + FadeTime) Hide();
+            SetPhase(Phase.Hidden);
         }
 
         void OnEnable()
         {
             book = GetComponent<FoodBook_HTY>();
             root = GetComponent<UIDocument>().rootVisualElement;
+            hud = root.Q("hud");
             backdrop = root.Q("menu-backdrop");
-            card = root.Q("menu-card");
+            menuBook = root.Q("menu-book");
+            page = root.Q("menu-card");
+            coverFront = root.Q("menu-cover-front");
+            coverInside = root.Q("menu-cover-inside");
             image = root.Q("menu-image");
             ingredients = root.Q("menu-ingredients");
             nameLabel = root.Q<Label>("menu-name");
             descriptionLabel = root.Q<Label>("menu-description");
-            timeLabel = root.Q<Label>("menu-time");
 
             root.Q<Button>("menu-close").clicked += Close;
-            backdrop.RegisterCallback<ClickEvent>(e => { if (e.target == backdrop) Close(); });
-            backdrop.RegisterCallback<GeometryChangedEvent>(e => FitToScreen(e.newRect.height));
+            backdrop.RegisterCallback<GeometryChangedEvent>(e => Pose());
             root.Q("menu-corners").generateVisualContent += DrawCover;
+            root.Q("menu-front-corners").generateVisualContent += DrawCover;
+            root.Q("menu-inside-corners").generateVisualContent += DrawCover;
             root.Q("menu-frame").generateVisualContent += DrawFrame;
+            root.Q("menu-front-frame").generateVisualContent += DrawFrame;
+            root.Q("menu-inside-frame").generateVisualContent += DrawFrame;
+            root.Q("menu-close-glow").generateVisualContent += DrawCloseGlow;
             book.Closed += OnBookClosed;
             book.KnownFoodsChanged += OnKnownFoodsChanged;
         }
@@ -137,26 +123,138 @@ namespace HTY.Hud
             book.Closed -= OnBookClosed;
             book.KnownFoodsChanged -= OnKnownFoodsChanged;
             returnFromBook = false;
-            closing = false;
+            phase = Phase.Hidden;
             root = null;
         }
 
         void Update()
         {
-            if (closing) Fly();
-            if (!IsOpen) return;
-            timeLeft -= Time.deltaTime;
-            RefreshTime();
-            if (timeLeft <= 0f) Close();
+            if (root == null || phase == Phase.Hidden || phase == Phase.Open) return;
+            if (!(backdrop.layout.height > 0f)) return; // 방금 띄워서 아직 화면 크기를 모른다.
+
+            phaseTime += Mathf.Min(Time.deltaTime, MaxStep);
+            if (phaseTime < PhaseLength()) Pose();
+            else NextPhase();
         }
 
-        void RefreshTime() => timeLabel.text = Mathf.Max(0, Mathf.CeilToInt(timeLeft)).ToString();
+        float PhaseLength() => phase switch
+        {
+            Phase.Dropping => dropTime,
+            Phase.Landing => landTime,
+            Phase.Opening => openTime,
+            Phase.Folding => foldTime,
+            _ => leaveTime,
+        };
+
+        void NextPhase()
+        {
+            switch (phase)
+            {
+                case Phase.Dropping:
+                    PlaySound(landSound);
+                    SetPhase(Phase.Landing);
+                    break;
+                case Phase.Landing:
+                    PlaySound(openSound);
+                    SetPhase(Phase.Opening);
+                    break;
+                case Phase.Opening:
+                    SetPhase(Phase.Open);
+                    break;
+                case Phase.Folding:
+                    SetPhase(Phase.Leaving);
+                    break;
+                default:
+                    Hide();
+                    break;
+            }
+        }
+
+        void SetPhase(Phase next)
+        {
+            phase = next;
+            phaseTime = 0f;
+            Pose();
+        }
+
+        static void PlaySound(AudioClip clip)
+        {
+            if (clip != null) SoundManager_HTY.Instance?.PlaySfx(clip);
+        }
+
+        // 지금 단계와 시간에 맞는 책의 위치, 크기, 펼쳐진 정도를 화면에 옮긴다.
+        void Pose()
+        {
+            float t = phase == Phase.Open || phase == Phase.Hidden ? 1f : Mathf.Clamp01(phaseTime / PhaseLength());
+            float height = 0f;  // 바닥에서 떠 있는 정도. 1이면 화면 위로 벗어나 있다.
+            float opened = 0f;  // 0이면 덮인 책, 1이면 다 펼친 책
+            float visible = 1f;
+            float squash = 0f;
+            float shake = 0f;
+            float dim = 1f;
+
+            switch (phase)
+            {
+                case Phase.Dropping:
+                    height = 1f - t * t; // 점점 빨라진다.
+                    dim = t;
+                    break;
+                case Phase.Landing:
+                    float bounce = Mathf.Cos(t * Mathf.PI * 3f) * (1f - t) * (1f - t);
+                    squash = Squash * bounce;
+                    shake = ShakeSize * bounce;
+                    break;
+                case Phase.Opening:
+                    opened = Mathf.SmoothStep(0f, 1f, t);
+                    break;
+                case Phase.Open:
+                    opened = 1f;
+                    break;
+                case Phase.Folding:
+                    opened = 1f - Mathf.SmoothStep(0f, 1f, t);
+                    break;
+                case Phase.Leaving:
+                    visible = dim = 1f - t;
+                    break;
+            }
+
+            // 화면이 낮거나 좁으면 책을 줄인다.
+            Rect screen = backdrop.layout;
+            bool measured = screen.height > 0f && screen.width > 0f;
+            float fit = measured ? Mathf.Min(1f, screen.height / NeededHeight, screen.width / NeededWidth) : 1f;
+            float above = measured ? (screen.height + PageHeight * fit) * 0.5f + 80f : 2000f;
+
+            // 덮인 책은 한 쪽 너비라서, 펼치는 만큼 오른쪽으로 옮겨야 책 전체가 가운데에 온다.
+            menuBook.style.translate = new Translate(PageWidth * 0.5f * fit * opened, -above * height);
+            menuBook.style.rotate = new Rotate(DropAngle * height);
+            float size = fit * Mathf.Lerp(0.9f, 1f, visible);
+            menuBook.style.scale = new Scale(new Vector2(size * (1f + squash), size * (1f - squash)));
+            menuBook.style.opacity = visible;
+
+            // 표지는 책등을 축으로 반 바퀴 돈다. 반을 넘어가면 겉면 대신 안쪽 면이 왼쪽에 보인다.
+            float turn = Mathf.Cos(opened * Mathf.PI);
+            Turn(coverFront, turn);
+            Turn(coverInside, -turn);
+            // 덮인 책이 흐려질 때 안쪽 내용이 비치지 않게 한다.
+            page.style.visibility = opened > 0f ? Visibility.Visible : Visibility.Hidden;
+
+            hud.style.translate = new Translate(0f, shake);
+            Color color = Dim;
+            color.a *= dim;
+            backdrop.style.backgroundColor = color;
+        }
+
+        static void Turn(VisualElement cover, float width)
+        {
+            cover.style.visibility = width > 0.001f ? Visibility.Visible : Visibility.Hidden;
+            cover.style.scale = new Scale(new Vector2(Mathf.Max(width, 0.001f), 1f));
+        }
 
         void OpenIngredient(string id)
         {
             if (!IsOpen) return;
             returnFromBook = true;
-            Hide(); // 책을 닫으면 돌아오므로 날려 보내지 않는다.
+            Hide(); // 레시피 북을 닫으면 돌아오므로 덮는 연출 없이 치운다.
             book.Open(id);
         }
 
@@ -164,18 +262,19 @@ namespace HTY.Hud
         {
             if (!returnFromBook) return;
             returnFromBook = false;
-            Open();
+            Refresh();
+            backdrop.RemoveFromClassList(HiddenClass);
+            SetPhase(Phase.Open); // 이미 펼쳐 둔 책이므로 다시 떨어뜨리지 않는다.
         }
 
         // 메뉴판을 보는 동안 감염이 끝난 재료도 바로 열리게 한다.
         void OnKnownFoodsChanged()
         {
-            if (IsOpen) Refresh();
+            if (phase != Phase.Hidden) Refresh();
         }
 
         void Refresh()
         {
-            RefreshTime();
             nameLabel.text = dish.DisplayName;
             descriptionLabel.text = dish.Description;
             image.style.backgroundImage = new StyleBackground(dish.Image);
@@ -213,14 +312,6 @@ namespace HTY.Hud
             return button;
         }
 
-        // 옆으로 긴 화면에서는 세로가 모자라므로 메뉴판을 줄인다.
-        void FitToScreen(float height)
-        {
-            if (!(height > 0f)) return;
-            fitScale = Mathf.Min(1f, height / NeededHeight);
-            if (!closing) card.style.scale = new Scale(Vector2.one * fitScale);
-        }
-
         // 속지의 금색 테두리 두 줄. 네 모서리는 안쪽으로 오목하게 파인다.
         static void DrawFrame(MeshGenerationContext context)
         {
@@ -251,6 +342,21 @@ namespace HTY.Hud
             DrawCorner(painter, new Vector2(rect.xMax, rect.yMin), -1f, 1f);
             DrawCorner(painter, new Vector2(rect.xMin, rect.yMax), 1f, -1f);
             DrawCorner(painter, new Vector2(rect.xMax, rect.yMax), -1f, -1f);
+        }
+
+        // 마우스를 올렸을 때 누를 수 있는 모서리 장식을 밝힌다.
+        static void DrawCloseGlow(MeshGenerationContext context)
+        {
+            Rect rect = context.visualElement.contentRect;
+            Painter2D painter = context.painter2D;
+            painter.fillColor = new Color(1f, 1f, 1f, 0.4f);
+            painter.BeginPath();
+            painter.MoveTo(new Vector2(rect.xMax - CornerSize, rect.yMin));
+            painter.LineTo(new Vector2(rect.xMax - 10f, rect.yMin));
+            painter.QuadraticCurveTo(new Vector2(rect.xMax, rect.yMin), new Vector2(rect.xMax, rect.yMin + 10f));
+            painter.LineTo(new Vector2(rect.xMax, rect.yMin + CornerSize));
+            painter.ClosePath();
+            painter.Fill();
         }
 
         // 표지 가장자리를 따라가는 바느질 선.
