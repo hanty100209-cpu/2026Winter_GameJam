@@ -55,7 +55,7 @@ namespace HTY.Hud
 
             JunBalance balance = JunBalance.Current;
             foreach (JunBalance.Food food in balance.foods)
-                book.SetGains(food.id, Mathf.RoundToInt(food.nutrition), Mathf.RoundToInt(food.moisture), Mathf.RoundToInt(balance.day.lostPerFood));
+                book.SetGains(food.id, Mathf.RoundToInt(food.nutrition), Mathf.RoundToInt(food.moisture), Mathf.RoundToInt(food.lost));
         }
 
         void Update()

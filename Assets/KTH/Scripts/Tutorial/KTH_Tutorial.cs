@@ -3,6 +3,8 @@ using System.Collections;
 using JCY;
 using HTY.Hud;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
@@ -18,7 +20,8 @@ public class KTH_Tutorial : MonoBehaviour
     {
         [InspectorName("시간이 지나면")] Time,
         [InspectorName("균사를 쏘면")] Shoot,
-        [InspectorName("음식에 닿으면")] TouchFood
+        [InspectorName("음식에 닿으면")] TouchFood,
+        [InspectorName("아무 조작이나 하면")] AnyInput
     }
 
     [Serializable]
@@ -44,12 +47,16 @@ public class KTH_Tutorial : MonoBehaviour
     [SerializeField, Min(0f)] private float gap = 0.25f;
     [SerializeField] private Line[] lines =
     {
-        new Line { text = "나를 잡고 끌었다가 놓으면\n균사가 뻗어 나가!", until = Until.Shoot },
-        new Line { text = "뻗은 균사를 잡고 이어서 쏠 수 있어.\n음식까지 닿아 보자!", until = Until.TouchFood },
-        new Line { text = "좋아! 음식을 다 썩히면\n영양을 얻을 수 있어." },
-        new Line { text = "빛나는 재료를 썩히면\n그걸 먹은 사람들이 줄어들어." },
-        new Line { text = "수분이 다 마르면 하루가 끝나.\n이제 처음부터 제대로 해 보자!" }
+        new Line { text = "나는 팡팡이!!", seconds = 1.8f },
+        new Line { text = "배 안의 사람들을\n전부 죽일 거야!", seconds = 2.3f },
+        new Line { text = "날 잡고 쭉 당겼다 놔 봐!", until = Until.Shoot },
+        new Line { text = "줄기를 또 당겨서\n음식까지 가자!", until = Until.TouchFood },
+        new Line { text = "썩어라 썩어!\n다 썩히면 영양이 생겨.", seconds = 2.8f },
+        new Line { text = "빛나는 건 꼭 썩혀!\n먹은 사람이 죽거든.", seconds = 2.8f },
+        new Line { text = "수분이 마르기 전에\n최대한 썩혀버리자!!", until = Until.AnyInput }
     };
+
+    private const float InputDelay = 0.5f; // 하던 조작에 바로 넘어가지 않게, 말이 나오고 이만큼은 기다린다 (초)
 
     private Camera view;
     private bool hasShot, hasTouchedFood;
@@ -58,8 +65,7 @@ public class KTH_Tutorial : MonoBehaviour
     {
         bubble.SetActive(false);
         view = Camera.main;
-        // 에디터에서는 대사를 바로 확인할 수 있게 매번 보여 준다.
-        if (SaveData_JCY.TutorialDone && !Application.isEditor) enabled = false;
+        if (SaveData_JCY.TutorialDone) enabled = false;
     }
 
     private void OnEnable()
@@ -84,9 +90,11 @@ public class KTH_Tutorial : MonoBehaviour
             while (!IsDone(line, shown))
             {
                 // 첫 주문이 정해져서 쏠 수 있게 될 때까지 기다린다.
-                bool canShow = network.Day.CanShoot;
+                bool canShow = network.Day.CanShoot || network.Day.IsShootingBlocked;
                 if (canShow)
                 {
+                    // 아무 조작이나 기다리는 동안에는 균사를 더 이을 수 없다.
+                    if (line.until == Until.AnyInput) network.Day.IsShootingBlocked = true;
                     label.text = line.text;
                     shown += Time.deltaTime;
                 }
@@ -99,6 +107,7 @@ public class KTH_Tutorial : MonoBehaviour
         SaveData_JCY.TutorialDone = true;
         order.RestartDay();
         while (order.IsRestarting) yield return null;
+        network.Day.IsShootingBlocked = false;
         network.Day.IsHeld = false;
         enabled = false;
     }
@@ -113,8 +122,21 @@ public class KTH_Tutorial : MonoBehaviour
     {
         Until.Shoot => hasShot,
         Until.TouchFood => hasTouchedFood,
+        Until.AnyInput => shown >= InputDelay && HasAnyInput(),
         _ => shown >= line.seconds
     };
+
+    // 키, 마우스 버튼, 휠 중 아무거나. 설정 같은 UI를 누른 것과 일시정지 중의 조작은 뺀다.
+    private static bool HasAnyInput()
+    {
+        if (Time.timeScale == 0f) return false;
+        if (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame) return true;
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return false;
+        if (Pointer.current != null && Pointer.current.press.wasPressedThisFrame) return true;
+        Mouse mouse = Mouse.current;
+        return mouse != null && (mouse.rightButton.wasPressedThisFrame || mouse.middleButton.wasPressedThisFrame
+            || mouse.scroll.ReadValue().y != 0f);
+    }
 
     private void OnShot(Vector2 point) => hasShot = true;
 
