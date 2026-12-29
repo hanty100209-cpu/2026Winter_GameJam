@@ -142,6 +142,8 @@ public class KTH_FoodManager : MonoBehaviour
         }
     }
 
+    private void Awake() => gameObject.AddComponent<KTH_FoodPoseGuard>();
+
     private void Reset()
     {
         shader = Shader.Find("KTH/Food Infection");
@@ -164,5 +166,11 @@ public class KTH_FoodManager : MonoBehaviour
         foodMaterial.SetColor(MoldLightId, moldLight);
         foodMaterial.SetColor(MoldEdgeId, moldEdge);
         foodMaterial.SetFloat(PixelsPerUnitId, moldPixelsPerUnit);
+
+        // 3D 음식 모델(KTH_FoodInfection3D.shader)은 전역 값을 읽는다. 전역 값은 색 공간이 자동으로 바뀌지 않아 직접 바꿔 넣는다.
+        Shader.SetGlobalVector(MoldDarkId, moldDark.linear);
+        Shader.SetGlobalVector(MoldLightId, moldLight.linear);
+        Shader.SetGlobalVector(MoldEdgeId, moldEdge.linear);
+        Shader.SetGlobalFloat(PixelsPerUnitId, moldPixelsPerUnit);
     }
 }
