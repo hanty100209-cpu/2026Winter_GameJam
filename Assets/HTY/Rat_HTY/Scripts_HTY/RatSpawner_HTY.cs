@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using HTY.Juice;
 using JCY;
 using UnityEngine;
 
@@ -150,10 +151,12 @@ namespace HTY.Rat
             Rat_JCY rat = Instantiate(ratPrefab, home, side, transform);
             Overwrite(rat, new WanderArea { area = new Vector2(width, depthRange.y - depthRange.x) });
             Overwrite(rat, new FoodArea());
+            var infection = rat.GetComponent<KTH_InfectableNpc>();
+            infection.OnInfected.AddListener(() => JuiceFx_HTY.ShowRatInfected(rat.transform.position + Vector3.up * 0.4f));
             residents.Add(new Resident
             {
                 rat = rat,
-                infection = rat.GetComponent<KTH_InfectableNpc>(),
+                infection = infection,
                 shelf = shelf,
                 homeX = center,
                 mealTime = Time.time + Random.Range(firstMealTime.x, firstMealTime.y)
