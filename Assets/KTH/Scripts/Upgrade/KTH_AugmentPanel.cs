@@ -224,7 +224,9 @@ public class KTH_AugmentPanel : MonoBehaviour
     {
         KTH_CurrencyManager currency = KTH_CurrencyManager.Instance;
         if (unlockEffect.IsGathering || !IsAvailable(node) || currency == null) return false;
-        if (!currency.TrySpend(KTH_Currency.Nutrition, GetPrice(node))) return false;
+        int price = GetPrice(node);
+        if (!currency.TrySpend(KTH_Currency.Nutrition, price)) return false;
+        SpentNutrition += price;
 
         if (node.IsUpgrade)
         {
@@ -455,10 +457,14 @@ public class KTH_AugmentPanel : MonoBehaviour
     /// <summary>노드 id별 현재 레벨. 저장할 때 쓴다.</summary>
     public IReadOnlyDictionary<string, int> Levels => levels;
 
-    /// <summary>저장해 둔 레벨로 바꾸고 능력을 처음부터 다시 적용한다. 창이 열려 있었다면 닫는다.</summary>
-    public void SetLevels(IReadOnlyDictionary<string, int> newLevels)
+    /// <summary>지금 노드들에 실제로 낸 영양. 공짜로 연 노드는 들어가지 않는다.</summary>
+    public int SpentNutrition { get; private set; }
+
+    /// <summary>저장해 둔 레벨과 그동안 낸 영양으로 바꾸고 능력을 처음부터 다시 적용한다. 창이 열려 있었다면 닫는다.</summary>
+    public void SetLevels(IReadOnlyDictionary<string, int> newLevels, int spentNutrition)
     {
         gameObject.SetActive(false); // 진행 중인 해금 연출도 여기서 끝난다
+        SpentNutrition = spentNutrition;
         levels.Clear();
         foreach (KTH_AugmentNode node in tree.nodes)
         {
@@ -472,13 +478,8 @@ public class KTH_AugmentPanel : MonoBehaviour
     /// <summary>찍은 노드를 모두 되돌리고, 돌려받을 영양을 알려 준다.</summary>
     public int ResetNodes()
     {
-        gameObject.SetActive(false); // 터지기 직전이던 노드까지 열린 뒤에 센다
-        int refund = 0;
-        foreach (KTH_AugmentNode node in tree.nodes)
-        {
-            for (int level = node.unlockedAtStart ? 1 : 0; level < GetLevel(node); level++) refund += node.GetPrice(level);
-        }
-        SetLevels(new Dictionary<string, int>());
+        int refund = SpentNutrition;
+        SetLevels(new Dictionary<string, int>(), 0);
         return refund;
     }
 
