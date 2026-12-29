@@ -50,7 +50,7 @@ public class KTH_Tutorial : MonoBehaviour
         new Line { text = "나는 팡팡이!!", seconds = 1.8f },
         new Line { text = "배 안의 사람들을\n전부 죽일 거야!", seconds = 2.3f },
         new Line { text = "날 잡고 쭉 당겼다 놔 봐!", until = Until.Shoot },
-        new Line { text = "줄기를 또 당겨서\n음식까지 가자!", until = Until.TouchFood },
+        new Line { text = "균사를 또 당겨서\n음식까지 가자!", until = Until.TouchFood },
         new Line { text = "썩어라 썩어!\n다 썩히면 영양이 생겨.", seconds = 2.8f },
         new Line { text = "빛나는 건 꼭 썩혀!\n먹은 사람이 죽거든.", seconds = 2.8f },
         new Line { text = "수분이 마르기 전에\n최대한 썩혀버리자!!", until = Until.AnyInput }
