@@ -56,6 +56,7 @@ namespace HTY.Hud
         [Header("책 소리 (비워 두면 소리가 나지 않는다)")]
         [SerializeField] AudioClip landSound;
         [SerializeField] AudioClip openSound;
+        [Tooltip("책이 다 덮이는 순간에 난다")]
         [SerializeField] AudioClip foldSound;
 
         FoodBook_HTY book;
@@ -99,7 +100,6 @@ namespace HTY.Hud
         public void Close()
         {
             if (!IsOpen) return;
-            PlaySound(foldSound);
             SetPhase(Phase.Folding);
         }
 
@@ -183,6 +183,7 @@ namespace HTY.Hud
                     SetPhase(Phase.Open);
                     break;
                 case Phase.Folding:
+                    PlaySound(foldSound);
                     Burst(Mathf.RoundToInt(dustCount * 0.6f), 0.65f);
                     SetPhase(Phase.Leaving);
                     break;

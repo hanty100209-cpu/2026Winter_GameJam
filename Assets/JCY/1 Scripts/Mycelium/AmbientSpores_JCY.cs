@@ -17,6 +17,8 @@ namespace JCY
         [SerializeField, Min(0f)] private float ratePerNode = 1.5f;
         [Tooltip("균사가 아무리 많아도 1초에 이보다 많이 나오지 않는다.")]
         [SerializeField, Min(0f)] private float maxRate = 30f;
+        [Tooltip("균사에서 찾은 자리 하나에서 나오는 가루 수. 자리를 찾는 일이 무거우므로, 가루를 늘릴 때는 위의 두 값보다 이 값을 올린다.")]
+        [SerializeField, Min(1f)] private float dustPerPoint = 1.6f;
         [Tooltip("가루의 크기(유닛). 최소, 최대.")]
         [SerializeField] private Vector2 size = new Vector2(0.03f, 0.065f);
         [Tooltip("가루가 떠 있는 시간(초). 최소, 최대.")]
@@ -36,6 +38,8 @@ namespace JCY
         private ParticleSystem particles;
         private Material particleMaterial;
         private float pending;
+        private Vector2 point;
+        private float pointLeft; // 지금 자리에서 더 내보낼 가루 수
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void AttachToEveryScene()
@@ -69,11 +73,17 @@ namespace JCY
             IReadOnlyList<KTH_MyceliumNode> nodes = network.Nodes;
             if (nodes.Count == 0) return;
 
-            pending += Mathf.Min(maxRate, nodes.Count * ratePerNode) * Mathf.Min(Time.deltaTime, 0.1f);
+            pending += Mathf.Min(maxRate, nodes.Count * ratePerNode) * dustPerPoint * Mathf.Min(Time.deltaTime, 0.1f);
             while (pending >= 1f)
             {
                 pending -= 1f;
-                Emit(FindPoint(nodes[Random.Range(0, nodes.Count)].Position) + Random.insideUnitCircle * Scatter);
+                if (pointLeft <= 0f)
+                {
+                    point = FindPoint(nodes[Random.Range(0, nodes.Count)].Position);
+                    pointLeft += dustPerPoint;
+                }
+                pointLeft -= 1f;
+                Emit(point + Random.insideUnitCircle * Scatter);
             }
         }
 
@@ -83,7 +93,7 @@ namespace JCY
             for (int i = 0; i < FindTries; i++)
             {
                 Vector2 near = node + Random.insideUnitCircle * SearchDistance;
-                if (network.TryFindGrabPoint(near, SearchRadius, out Vector2 point)) return point;
+                if (network.TryFindGrabPoint(near, SearchRadius, out Vector2 found)) return found;
             }
             return node;
         }

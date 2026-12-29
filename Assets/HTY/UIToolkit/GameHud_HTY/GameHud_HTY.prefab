@@ -118,3 +118,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e56b298253936334d99085caae339f5d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.MenuBoard_HTY
+  landSound: {fileID: 8300000, guid: 988a8febf2ce3954311ff73855c74d6f, type: 3}
+  openSound: {fileID: 8300000, guid: ccc474b91c3858b02385a63375684470, type: 3}
+  foldSound: {fileID: 8300000, guid: 05e6579d714c1e98000ed4ada5fdc2c3, type: 3}

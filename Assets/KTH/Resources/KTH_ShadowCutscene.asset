@@ -34,6 +34,5 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 03fbdab2fe0bf754e96d418880a64716, type: 3}
   - {fileID: 8300000, guid: 23f3459ff4b2d6146965b7e440ad943c, type: 3}
   - {fileID: 8300000, guid: 943d07d1da7d12844902084e6e06eb7a, type: 3}
-  fallSound: {fileID: 8300000, guid: d382fb2cc5524e04db674306e2f37707, type: 3}
-  groupFallSound: {fileID: 8300000, guid: eb88bbb0d042aa64e911bc89d7bf86bb, type: 3}
+  fallSound: {fileID: 8300000, guid: 107184981e0a676dfefc7fedd1ef8a31, type: 3}
   lightSound: {fileID: 8300000, guid: 9f3fb480a367d474e908db32fbeaa042, type: 3}

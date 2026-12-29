@@ -132,6 +132,25 @@ public class KTH_MyceliumCanvas : MonoBehaviour
         }
     }
 
+    /// <summary>둥근 범위 안에 그려진 균사를 지운다.</summary>
+    public void Erase(Vector2 position, float radius)
+    {
+        Vector2Int center = WorldToPixel(position);
+        int reach = Mathf.CeilToInt(radius * pixelsPerUnit);
+        float limit = radius * pixelsPerUnit * radius * pixelsPerUnit;
+        for (int y = Mathf.Max(center.y - reach, 0); y <= Mathf.Min(center.y + reach, height - 1); y++)
+        {
+            for (int x = Mathf.Max(center.x - reach, 0); x <= Mathf.Min(center.x + reach, width - 1); x++)
+            {
+                int dx = x - center.x, dy = y - center.y;
+                int index = y * width + x;
+                if (dx * dx + dy * dy > limit || pixels[index] == 0) continue;
+                pixels[index] = 0;
+                MarkDirty(x, y);
+            }
+        }
+    }
+
     /// <summary>from에서 to로 갈 때 캔버스 테두리에 닿는지 검사한다. 테두리도 벽으로 취급한다.</summary>
     public bool TryHitBorder(Vector2 from, Vector2 to, float margin, out Vector2 point, out Vector2 normal)
     {
