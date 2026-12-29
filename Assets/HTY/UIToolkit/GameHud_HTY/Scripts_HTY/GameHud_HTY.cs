@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using HTY.Fridge;
-using HTY.Sound;
+using HTY.Settings;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.TextCore.Text;
@@ -25,8 +25,6 @@ namespace HTY.Hud
     public class GameHud_HTY : MonoBehaviour
     {
         const string HiddenClass = "hidden";
-        const string SoundKey = "HTY.Hud.SoundOn";
-        const string VolumeKey = "HTY.Hud.Volume";
         static readonly string[] FallbackFonts = { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR" };
 
         [Header("글꼴 (비워 두면 PC에 설치된 한글 글꼴을 쓴다. 웹 빌드에서는 꼭 넣어야 한다)")]
@@ -34,6 +32,7 @@ namespace HTY.Hud
 
         [Header("상태")]
         [SerializeField, Min(0)] int nutrition;
+        [Tooltip("DishOrder_HTY가 있는 씬에서는 시작할 때 그쪽의 Start Survivors로 바뀐다")]
         [SerializeField, Min(0)] int survivors;
         [SerializeField, Min(0)] int moisture;
         [SerializeField, Min(0)] int mutatedFood;
@@ -53,9 +52,7 @@ namespace HTY.Hud
         VisualElement root, achievedPanel, settingsPanel, nodeAlertDot;
         Label nutritionLabel, survivorsLabel, moistureLabel, mutatedFoodLabel, objectiveTitle, objectiveHint, achievedCount, achievedEmpty;
         ScrollView achievedList;
-        Button soundButton, fullscreenButton;
-        bool soundOn;
-        float masterVolume;
+        SettingsView_HTY settings;
         // 화면에 보이는 생존 인간 수. 실제 값(survivors)은 바로 바뀌고 이 숫자만 천천히 따라간다.
         int shownSurvivors, rollFrom, rollTo;
         float rollElapsed;
@@ -116,7 +113,7 @@ namespace HTY.Hud
         void OnEnable()
         {
             root = GetComponent<UIDocument>().rootVisualElement;
-            ApplyFont();
+            ApplyFont(root, font);
 
             nutritionLabel = root.Q<Label>("nutrition-value");
             survivorsLabel = root.Q<Label>("survivors-value");
@@ -130,27 +127,14 @@ namespace HTY.Hud
             achievedList = root.Q<ScrollView>("achieved-list");
             achievedEmpty = root.Q<Label>("achieved-empty");
             settingsPanel = root.Q("settings-panel");
-            soundButton = root.Q<Button>("sound-button");
-            fullscreenButton = root.Q<Button>("fullscreen-button");
+            settings = new SettingsView_HTY(settingsPanel, () => settingsPanel.AddToClassList(HiddenClass));
 
             root.Q<Button>("objective-button").clicked += () => achievedPanel.ToggleInClassList(HiddenClass);
             root.Q<Button>("settings-button").clicked += () => settingsPanel.ToggleInClassList(HiddenClass);
-            root.Q<Button>("settings-close").clicked += () => settingsPanel.AddToClassList(HiddenClass);
             root.Q<Button>("home-button").clicked += ReturnToStart;
             root.Q<Button>("node-button").clicked += () => onNodeButton.Invoke();
 
-            soundOn = PlayerPrefs.GetInt(SoundKey, 1) == 1;
-            masterVolume = PlayerPrefs.GetFloat(VolumeKey, 100f);
-            // 전체 음량은 게임의 모든 소리에, 배경음악과 효과음 음량은 사운드 매니저가 내는 소리에 적용된다.
-            BindVolume("master", masterVolume, value => { masterVolume = value; ApplySound(); });
-            BindVolume("bgm", SoundManager_HTY.Instance.BgmVolume * 100f, value => SoundManager_HTY.Instance.BgmVolume = value / 100f);
-            BindVolume("sfx", SoundManager_HTY.Instance.SfxVolume * 100f, value => SoundManager_HTY.Instance.SfxVolume = value / 100f);
-            soundButton.clicked += () => { soundOn = !soundOn; ApplySound(); };
-            // Screen.fullScreen은 다음 프레임에 바뀌므로 표시는 Update에서 맞춘다.
-            fullscreenButton.clicked += () => Screen.fullScreen = !Screen.fullScreen;
-
             shownSurvivors = rollTo = survivors;
-            ApplySound();
             RefreshStatus();
             RefreshObjectives();
         }
@@ -169,8 +153,7 @@ namespace HTY.Hud
 
         void Update()
         {
-            string text = Screen.fullScreen ? "켬" : "끔";
-            if (fullscreenButton.text != text) fullscreenButton.text = text;
+            settings.Refresh();
             RollSurvivors();
         }
 
@@ -205,7 +188,8 @@ namespace HTY.Hud
             RefreshObjectives();
         }
 
-        void ApplyFont()
+        /// <summary>글꼴을 넣지 않았으면 PC에 설치된 한글 글꼴을 쓴다.</summary>
+        public static void ApplyFont(VisualElement root, Font font)
         {
             if (font != null)
             {
@@ -218,27 +202,6 @@ namespace HTY.Hud
                 osFont = FontAsset.CreateFontAsset(family, "Regular");
             }
             if (osFont != null) root.style.unityFontDefinition = FontDefinition.FromSDFFont(osFont);
-        }
-
-        void BindVolume(string elementName, float current, Action<float> apply)
-        {
-            var slider = root.Q<Slider>(elementName + "-slider");
-            var label = root.Q<Label>(elementName + "-value");
-            slider.SetValueWithoutNotify(current);
-            label.text = Mathf.RoundToInt(current).ToString();
-            slider.RegisterValueChangedCallback(e =>
-            {
-                label.text = Mathf.RoundToInt(e.newValue).ToString();
-                apply(e.newValue);
-            });
-        }
-
-        void ApplySound()
-        {
-            AudioListener.volume = soundOn ? masterVolume / 100f : 0f;
-            soundButton.text = soundOn ? "켬" : "끔";
-            PlayerPrefs.SetInt(SoundKey, soundOn ? 1 : 0);
-            PlayerPrefs.SetFloat(VolumeKey, masterVolume);
         }
 
         void RefreshStatus()

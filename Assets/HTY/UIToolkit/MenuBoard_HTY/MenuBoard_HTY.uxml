@@ -8,14 +8,22 @@
 
         <!-- 덮인 책의 크기는 한 쪽 너비다. 펼치면 표지가 왼쪽으로 넘어간다 -->
         <ui:VisualElement name="menu-book" class="menu-book">
-            <!-- 오른쪽 면: 요리 이름, 설명, 재료 -->
+            <!-- 오른쪽 면: 요리 그림, 이름, 설명, 재료 -->
             <ui:VisualElement name="menu-card" class="menu-side">
-                <ui:VisualElement class="menu-fabric" picking-mode="Ignore" />
+                <ui:VisualElement class="menu-leather" picking-mode="Ignore" />
                 <ui:VisualElement class="menu-paper menu-paper--right">
+                    <ui:VisualElement class="menu-picture">
+                        <ui:VisualElement class="menu-picture__ring" picking-mode="Ignore" />
+                        <ui:VisualElement name="menu-image" class="menu-image" />
+                    </ui:VisualElement>
                     <ui:Label name="menu-name" class="menu-name" />
                     <ui:Label name="menu-description" class="menu-description" />
-                    <ui:Label text="재료" class="menu-caption" />
-                    <!-- 재료 줄은 MenuBoard_HTY.cs가 채운다 -->
+                    <ui:VisualElement class="menu-caption">
+                        <ui:VisualElement class="menu-caption__line" />
+                        <ui:Label text="재료" class="menu-caption__text" />
+                        <ui:VisualElement class="menu-caption__line" />
+                    </ui:VisualElement>
+                    <!-- 재료 칸은 MenuBoard_HTY.cs가 채운다 -->
                     <ui:VisualElement name="menu-ingredients" class="ingredients" />
                     <ui:Label text="오른쪽 테두리를 누르면 메뉴판을 덮습니다" class="menu-hint" picking-mode="Ignore" />
                 </ui:VisualElement>
@@ -23,20 +31,25 @@
                 <ui:Button name="menu-close" class="menu-close" focusable="false" />
             </ui:VisualElement>
 
-            <!-- 표지 안쪽 면: 펼치면 왼쪽에 보인다 -->
+            <!-- 표지 안쪽 면: 펼치면 왼쪽에 보인다. 재료마다 그림, 이름, 별, 설명을 싣는다 -->
             <ui:VisualElement name="menu-cover-inside" class="menu-side menu-side--inside" picking-mode="Ignore">
-                <ui:VisualElement class="menu-fabric" picking-mode="Ignore" />
+                <ui:VisualElement class="menu-leather menu-mirror" picking-mode="Ignore" />
                 <ui:VisualElement class="menu-paper menu-paper--left" picking-mode="Ignore">
-                    <ui:VisualElement class="menu-paper__mirror" picking-mode="Ignore" />
-                    <ui:Label text="오늘의 주문" class="menu-heading" picking-mode="Ignore" />
-                    <ui:VisualElement name="menu-image" class="menu-image" picking-mode="Ignore" />
+                    <ui:VisualElement class="menu-paper__back menu-mirror" picking-mode="Ignore" />
+                    <ui:VisualElement class="menu-emblem" picking-mode="Ignore" />
+                    <ui:VisualElement class="menu-caption" picking-mode="Ignore">
+                        <ui:VisualElement class="menu-caption__line" picking-mode="Ignore" />
+                        <ui:Label text="재료 소개" class="menu-caption__text menu-caption__text--large" picking-mode="Ignore" />
+                        <ui:VisualElement class="menu-caption__line" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <!-- 재료마다 한 줄. MenuBoard_HTY.cs가 채운다 -->
+                    <ui:VisualElement name="menu-notes" class="notes" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
 
             <!-- 표지 겉면: 덮여 있을 때 보인다 -->
             <ui:VisualElement name="menu-cover-front" class="menu-side menu-side--front">
-                <ui:VisualElement class="menu-fabric" picking-mode="Ignore" />
-                <ui:Label text="MENU" class="menu-title" picking-mode="Ignore" />
+                <ui:VisualElement class="menu-leather menu-leather--front" picking-mode="Ignore" />
             </ui:VisualElement>
 
             <!-- 두 면을 잇는 철제 프레임 -->

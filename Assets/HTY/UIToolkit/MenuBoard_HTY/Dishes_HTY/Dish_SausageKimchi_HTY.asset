@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8da6c97cc9f73b43b2fe5a4a2d18a97, type: 3}
+  m_Name: Dish_SausageKimchi_HTY
+  m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.DishSO_HTY
+  id: SausageKimchi
+  displayName: "\uC18C\uC2DC\uC9C0 \uAE40\uCE58\uBCF6\uC74C"
+  image: {fileID: 21300000, guid: a72d219bc3c54307a14b1a9a16a3a1d7, type: 3}
+  ingredients:
+  - {fileID: 11400000, guid: 9ca369b550864eb4a329fd855f29d109, type: 2}
+  - {fileID: 11400000, guid: 73f6d65c558224649bf5eaf9984f0644, type: 2}
+  description: "\uB9E4\uCF64\uD558\uAC8C \uBCF6\uC740 \uAE40\uCE58\uC5D0 \uC18C\uC2DC\uC9C0\uB97C \uC370\uC5B4 \uB123\uC5C8\uB2E4."

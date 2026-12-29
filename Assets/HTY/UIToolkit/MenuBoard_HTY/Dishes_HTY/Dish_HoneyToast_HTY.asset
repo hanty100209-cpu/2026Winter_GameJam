@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8da6c97cc9f73b43b2fe5a4a2d18a97, type: 3}
+  m_Name: Dish_HoneyToast_HTY
+  m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.DishSO_HTY
+  id: HoneyToast
+  displayName: "\uD5C8\uB2C8 \uD1A0\uC2A4\uD2B8"
+  image: {fileID: 21300000, guid: 409cc3c3cf5e4dd0bd6eb63f976e748b, type: 3}
+  ingredients:
+  - {fileID: 11400000, guid: 5e26d5b39d114bd98563ce3514f5d195, type: 2}
+  - {fileID: 11400000, guid: 7302fa5ee19be9f48a5b65bfef3bea9e, type: 2}
+  - {fileID: 11400000, guid: c4add88e53b95f94fb8b0b21c1dfa086, type: 2}
+  description: "\uB450\uD23C\uD55C \uC2DD\uBE75\uC5D0 \uAFC0\uC744 \uD758\uB9AC\uACE0 \uB538\uAE30\uB97C \uC62C\uB838\uB2E4."

@@ -8,6 +8,8 @@ namespace HTY.Fridge
     [RequireComponent(typeof(Camera))]
     public class FridgeCamera_HTY : MonoBehaviour
     {
+        const float ShakeTime = 0.25f;
+
         [Tooltip("시점이 보여 줄 수 있는 범위 (월드 단위, 음식과 균사가 있는 z = 0 평면 기준)")]
         [SerializeField] Rect area = new Rect(-21.9f, -35.4f, 43.8f, 70.8f);
         [Tooltip("1이면 잡은 곳이 마우스를 그대로 따라온다. 키우면 조금만 끌어도 많이 움직인다")]
@@ -21,6 +23,8 @@ namespace HTY.Fridge
         bool dragging;
         Vector3 returnFrom;
         float returnProgress = 1f; // 1이면 돌아가는 중이 아니다
+        float shakeDistance, shakeLeft;
+        Vector3 shakeOffset; // 지금 시점에 더해져 있는 흔들림
 
         void Awake()
         {
@@ -28,10 +32,20 @@ namespace HTY.Fridge
             startPosition = transform.position;
         }
 
+        /// <summary>처음 시점의 높이를 바꾸고 바로 그곳을 본다.</summary>
+        public void SetStartHeight(float height)
+        {
+            startPosition = transform.position;
+            startPosition.y = height;
+            transform.position = startPosition;
+        }
+
         /// <summary>처음 시점으로 바로 돌아간다.</summary>
         public void ResetView()
         {
             transform.position = startPosition;
+            shakeOffset = Vector3.zero;
+            shakeLeft = 0f;
             dragging = false;
             returnProgress = 1f;
         }
@@ -40,11 +54,31 @@ namespace HTY.Fridge
         public void ReturnToStart()
         {
             dragging = false;
-            returnFrom = transform.position;
+            returnFrom = transform.position - shakeOffset;
             returnProgress = 0f;
         }
 
+        /// <summary>화면을 짧게 흔든다. distance는 월드 단위이다.</summary>
+        public void Shake(float distance)
+        {
+            shakeDistance = distance;
+            shakeLeft = ShakeTime;
+        }
+
         void LateUpdate()
+        {
+            transform.position -= shakeOffset;
+            shakeOffset = Vector3.zero;
+            MoveView();
+            if (shakeLeft <= 0f) return;
+
+            shakeLeft -= Time.deltaTime;
+            float strength = Mathf.Clamp01(shakeLeft / ShakeTime);
+            shakeOffset = Random.insideUnitCircle * (shakeDistance * strength * strength);
+            transform.position += shakeOffset;
+        }
+
+        void MoveView()
         {
             Drag();
             if (dragging) returnProgress = 1f;
