@@ -12,12 +12,16 @@
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="order-timer" class="order__timer">
-            <ui:VisualElement class="order__track">
-                <ui:VisualElement name="order-fill" class="order__fill" />
+            <ui:Label text="사람이 재료를 가져가기까지" class="order__caption" />
+            <ui:VisualElement class="order__bar">
+                <ui:VisualElement class="order__track">
+                    <ui:VisualElement name="order-fill" class="order__fill" />
+                </ui:VisualElement>
+                <ui:Label name="order-time" class="order__time" />
             </ui:VisualElement>
-            <ui:Label name="order-time" class="order__time" />
         </ui:VisualElement>
         <ui:Label name="order-result" class="order__result hidden" />
+        <ui:Label name="order-next-day" class="order__next-day" />
     </ui:VisualElement>
 
     <!-- 생존 인간 수가 0이 되었을 때 -->

@@ -15,7 +15,7 @@ using Random = UnityEngine.Random;
 namespace HTY.Hud
 {
     /// <summary>
-    /// 사람들이 주문하는 요리. 무작위 요리를 책 모양 메뉴판으로 보여 주고, 책을 덮으면 제한 시간을 재고, 시간이 끝나면 사람이 냉장고에서 그 재료를 꺼내 간다.
+    /// 사람들이 주문하는 요리. 무작위 요리를 책 모양 메뉴판으로 보여 주고, 책을 덮으면 왼쪽 위 패널에 요리와 남은 시간을 띄우고 재료를 빛나게 하고, 시간이 끝나면 사람이 냉장고에서 그 재료를 꺼내 간다.
     /// 꺼내 간 재료가 변이(완전 감염)되어 있으면 감염도만큼 생존 인간 수가 줄고, 0이 되면 끝난다.
     /// 재료의 자리는 하루가 시작할 때 난이도에 맞춰 무작위로 정해지고(FoodPlacement_HTY), 가져가거나 쥐가 먹은 재료는 다음 주문 전에 사람이 같은 자리에 다시 채운다.
     /// 주문을 정해진 수만큼 받으면 하루가 끝난다. 다음 날에는 균사와 음식이 처음으로 돌아가고 찍은 특성만 남는다.
@@ -28,6 +28,7 @@ namespace HTY.Hud
         const long PopTime = 120; // 패널이 커졌다가 돌아오기까지의 시간 (밀리초)
         const string UrgentClass = "order--urgent";
         const string LossClass = "order__result--loss";
+        const string GlowPrefabName = "IngredientGlow_HTY";
         const string DayShownClass = "day--shown";
         const float DayFadeTime = 0.5f; // DishOrder_HTY.uss의 .day transition과 같아야 한다
         const float HandDelay = 0.25f; // 여러 재료를 옮길 때 손 사이의 간격
@@ -46,7 +47,7 @@ namespace HTY.Hud
         [Tooltip("이 목록에서 무작위로 고른다. 냉장고에 재료가 하나도 없는 요리는 나오지 않는다")]
         [SerializeField] MenuList_HTY menuList;
         [SerializeField] KthLink_HTY link;
-        [Tooltip("재료를 빛나게 한다. 비워 두면 빛나지 않는다")]
+        [Tooltip("재료를 테두리로 빛나게 한다. 비워 두면 Resources의 IngredientGlow_HTY 프리팹을 쓴다")]
         [SerializeField] IngredientGlow_HTY glow;
         [Tooltip("다음 날에 쥐도 처음 자리로 돌린다. 비워 두면 쥐를 건드리지 않는다")]
         [SerializeField] RatSpawner_HTY rats;
@@ -87,8 +88,6 @@ namespace HTY.Hud
         [Header("화면")]
         [Tooltip("주문이 들어오면 책 모양 메뉴판을 띄운다. 책을 덮은 뒤에 제한 시간이 흐른다")]
         [SerializeField] bool showMenu = true;
-        [Tooltip("책이 사라진 뒤 왼쪽 위에 요리, 재료, 남은 시간, 결과를 보여 준다")]
-        [SerializeField] bool showOrderCard = false;
 
         [Header("시간 (초)")]
         [Tooltip("요리 하나의 제한 시간")]
@@ -107,7 +106,7 @@ namespace HTY.Hud
         FoodBook_HTY book;
         MenuBoard_HTY menuBoard;
         VisualElement card, image, ingredients, timer, fill, endPanel, dayScreen;
-        Label captionLabel, nameLabel, timeLabel, resultLabel, dayTitle, dayText;
+        Label captionLabel, nameLabel, timeLabel, resultLabel, nextDayLabel, dayTitle, dayText;
         Coroutine taking;
         FoodPlacement_HTY placement;
 
@@ -126,6 +125,7 @@ namespace HTY.Hud
         void Awake()
         {
             hud.Survivors = startSurvivors;
+            if (glow == null) glow = Instantiate(Resources.Load<IngredientGlow_HTY>(GlowPrefabName));
             MoveStart();
             ArrangeFoods();
         }
@@ -176,7 +176,7 @@ namespace HTY.Hud
                 if (showMenu) menuBoard.Show(Current);
                 while (menuBoard.IsShowing) yield return null;
                 RevealCard();
-                if (glow != null) glow.Show(Current);
+                glow.Show(Current);
 
                 for (; TimeLeft > 0f; TimeLeft -= Time.deltaTime)
                 {
@@ -184,7 +184,7 @@ namespace HTY.Hud
                     yield return null;
                 }
                 TimeLeft = 0f;
-                if (glow != null) glow.Hide();
+                glow.Hide();
 
                 Serve(Current);
                 Current = null;
@@ -220,6 +220,7 @@ namespace HTY.Hud
             nameLabel = root.Q<Label>("order-name");
             timeLabel = root.Q<Label>("order-time");
             resultLabel = root.Q<Label>("order-result");
+            nextDayLabel = root.Q<Label>("order-next-day");
         }
 
         // 오늘 등급에 맞는 요리 중에서 고른다. 맞는 것이 없으면 등급이 가장 가까운 요리를 낸다.
@@ -394,12 +395,14 @@ namespace HTY.Hud
             TimeLeft = timeLimit;
             RefreshTimer();
             captionLabel.text = $"{Day}일차 · 주문 {OrderCount}/{ordersPerDay}";
+            int left = ordersPerDay - OrderCount;
+            nextDayLabel.text = left > 0 ? $"다음 날까지 남은 주문 {left}개" : "오늘의 마지막 주문입니다";
             nameLabel.text = Current.DisplayName;
             image.style.backgroundImage = new StyleBackground(Current.Image);
             timer.RemoveFromClassList(HiddenClass);
             resultLabel.AddToClassList(HiddenClass);
             card.AddToClassList(AwayClass); // 책이 사라지면 나타난다.
-            card.EnableInClassList(HiddenClass, !showOrderCard);
+            card.RemoveFromClassList(HiddenClass);
             RefreshIngredients();
         }
 
@@ -429,7 +432,7 @@ namespace HTY.Hud
 
         void RefreshTimer()
         {
-            fill.style.width = Length.Percent(100f * TimeLeft / timeLimit);
+            fill.style.scale = new Scale(new Vector2(Mathf.Clamp01(TimeLeft / timeLimit), 1f));
             timeLabel.text = $"{Mathf.CeilToInt(TimeLeft)}초";
             card.EnableInClassList(UrgentClass, TimeLeft <= urgentTime);
         }

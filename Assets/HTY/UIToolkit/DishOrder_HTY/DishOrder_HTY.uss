@@ -19,15 +19,19 @@
 .order__ingredients { flex-direction: row; margin-top: 4px; }
 .order__ingredient { width: 28px; height: 28px; margin-right: 8px; }
 
-.order__timer { flex-direction: row; align-items: center; height: 24px; margin-top: 8px; }
+.order__timer { margin-top: 8px; }
+.order__bar { flex-direction: row; align-items: center; height: 24px; }
 .order__track { flex-grow: 1; height: 10px; background-color: var(--hud-line); }
-.order__fill { height: 10px; background-color: var(--hud-survivors); }
+/* 줄어들 때마다 배치를 다시 계산하지 않도록 너비 대신 scale을 바꾼다 */
+.order__fill { height: 10px; background-color: var(--hud-survivors); transform-origin: left; }
 .order__time { width: 48px; font-size: 17px; -unity-font-style: bold; -unity-text-align: middle-right; }
 .order--urgent .order__fill { background-color: rgb(224, 86, 70); }
 .order--urgent .order__time { color: rgb(255, 130, 112); }
 
 .order__result { min-height: 24px; white-space: normal; color: var(--hud-text); }
 .hud .order__result { margin-top: 8px; }
+.order__next-day { font-size: 15px; color: var(--hud-text); border-top-width: 2px; border-color: var(--hud-line); }
+.hud .order__next-day { margin-top: 8px; padding-top: 6px; }
 .order__result--loss { color: var(--hud-survivors); }
 
 .end-area { position: absolute; left: 0; right: 0; top: 130px; align-items: center; }
