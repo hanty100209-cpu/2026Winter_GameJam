@@ -14,6 +14,10 @@ public class KTH_ShooterSettings : ScriptableObject
     [SerializeField, Min(0.1f)] private float pullScale = 1.8f;
     [Tooltip("마디나 가지를 잡을 수 있는 거리")]
     [SerializeField, Min(0.01f)] private float grabRadius = 0.4f;
+    [Tooltip("조준 보정. 잡을 수 있는 거리 안에 아무것도 없으면 이 거리까지 넓혀 가장 가까운 균사를 잡아 준다. 위의 거리보다 작으면 보정하지 않는다")]
+    [SerializeField, Min(0f)] private float assistRadius = 0.7f;
+    [Tooltip("균사에 닿기 전에 조금 일찍 눌렀어도, 누른 채로 이 시간(초) 안에 닿으면 잡는다")]
+    [SerializeField, Min(0f)] private float lateGrabTime = 0.2f;
 
     [Header("수분 소모")]
     [Tooltip("화살표 길이 1당 쓰는 수분. 한 발의 소모량은 올림하고, 0이면 수분을 쓰지 않는다")]
@@ -33,6 +37,8 @@ public class KTH_ShooterSettings : ScriptableObject
     public float MinLength => minLength;
     public float PullScale => pullScale;
     public float GrabRadius => grabRadius;
+    public float AssistRadius => assistRadius;
+    public float LateGrabTime => lateGrabTime;
     public float MoisturePerLength => moisturePerLength;
     public Color ArrowColor => arrowColor;
     public Color BlockedColor => blockedColor;
