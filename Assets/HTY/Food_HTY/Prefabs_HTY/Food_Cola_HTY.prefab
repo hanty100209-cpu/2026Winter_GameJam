@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 1000000000000000004}
   - component: {fileID: 1000000000000000005}
   - component: {fileID: 8959080411255875789}
+  - component: {fileID: 5100000000000000001}
   m_Layer: 0
   m_Name: Food_Cola_HTY
   m_TagString: Untagged
@@ -141,18 +142,14 @@ PolygonCollider2D:
   m_AutoTiling: 0
   m_Points:
     m_Paths:
-    - - {x: -0.140625, y: -0.84375}
-      - {x: 0.296875, y: -0.8125}
-      - {x: 0.4375, y: -0.65625}
-      - {x: 0.4375, y: 0.734375}
-      - {x: 0.359375, y: 0.875}
-      - {x: 0.265625, y: 0.921875}
-      - {x: -0.265625, y: 0.921875}
-      - {x: -0.34375, y: 0.890625}
-      - {x: -0.4375, y: 0.75}
-      - {x: -0.4375, y: -0.640625}
-      - {x: -0.328125, y: -0.796875}
-      - {x: -0.140625, y: -0.828125}
+    - - {x: -0.6778, y: -1.5941}
+      - {x: 0.6816, y: -1.5941}
+      - {x: 0.834, y: -1.3441}
+      - {x: 0.834, y: 1.359}
+      - {x: 0.6972, y: 1.5941}
+      - {x: -0.6934, y: 1.5934}
+      - {x: -0.834, y: 1.359}
+      - {x: -0.834, y: -1.3598}
   m_UseDelaunayMesh: 0
 --- !u!114 &1000000000000000005
 MonoBehaviour:
@@ -188,7 +185,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::KTH_FoodModel
   model: {fileID: 6533380952361613853}
   texture: {fileID: 2800000, guid: aa26130c1ccd23e4a92edd5cd09eb914, type: 3}
-  frontZ: -0.5942205
+  frontZ: 0.05
 --- !u!1 &4956753109450557590
 GameObject:
   m_ObjectHideFlags: 0
@@ -215,9 +212,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4956753109450557590}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.121702336, y: -0.051945858, z: 0.0063781496, w: 0.9911859}
-  m_LocalPosition: {x: 0, y: -0.75900495, z: 0.20131156}
-  m_LocalScale: {x: 13.868909, y: 13.868909, z: 13.868909}
+  m_LocalRotation: {x: 0, y: -0.2588191, z: 0, w: 0.9659259}
+  m_LocalPosition: {x: -0, y: -1.594136, z: 0.891094}
+  m_LocalScale: {x: 26.56893, y: 26.56893, z: 26.56893}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1000000000000000002}
@@ -279,3 +276,65 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &5100000000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1000000000000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8f520e0eb2345eab49e1e82091e502b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KTH_FoodPose
+  poses:
+  - position: {x: -0, y: -1.594136, z: 0.891094}
+    rotation: {x: 0, y: -0.2588191, z: 0, w: 0.9659259}
+    scale: {x: 26.56893, y: 26.56893, z: 26.56893}
+    center: {x: 0, y: 0, z: 0.891094}
+    size: {x: 1.668064, y: 3.188272, z: 1.682188}
+    outline:
+    - {x: -0.6778, y: -1.5941}
+    - {x: 0.6816, y: -1.5941}
+    - {x: 0.834, y: -1.3441}
+    - {x: 0.834, y: 1.359}
+    - {x: 0.6972, y: 1.5941}
+    - {x: -0.6934, y: 1.5934}
+    - {x: -0.834, y: 1.359}
+    - {x: -0.834, y: -1.3598}
+  - position: {x: -0, y: -1.594136, z: 0.889261}
+    rotation: {x: 0, y: 0.1736482, z: 0, w: 0.9848078}
+    scale: {x: 26.56893, y: 26.56893, z: 26.56893}
+    center: {x: 0, y: 0, z: 0.889261}
+    size: {x: 1.673817, y: 3.188271, z: 1.678522}
+    outline:
+    - {x: -0.6807, y: -1.5941}
+    - {x: 0.6787, y: -1.5941}
+    - {x: 0.8369, y: -1.3441}
+    - {x: 0.835, y: 1.359}
+    - {x: 0.6943, y: 1.5934}
+    - {x: -0.6963, y: 1.5934}
+    - {x: -0.8369, y: 1.359}
+    - {x: -0.8369, y: -1.3598}
+  - position: {x: 1.519837, y: -0.000103, z: 0.760379}
+    rotation: {x: 0.5634919, y: -0.4037992, z: 0.4271353, w: 0.5804984}
+    scale: {x: 26.56893, y: 26.56893, z: 26.56893}
+    center: {x: 0, y: 0, z: 1.253379}
+    size: {x: 3.45, y: 1.685681, z: 2.406759}
+    outline:
+    - {x: -1.3188, y: -0.8428}
+    - {x: 1.3531, y: -0.8428}
+    - {x: 1.6344, y: -0.5928}
+    - {x: 1.6969, y: -0.421}
+    - {x: 1.725, y: 0.204}
+    - {x: 1.65, y: 0.5478}
+    - {x: 1.6031, y: 0.6415}
+    - {x: 1.3219, y: 0.8428}
+    - {x: -1.3344, y: 0.8428}
+    - {x: -1.5688, y: 0.6728}
+    - {x: -1.6469, y: 0.5634}
+    - {x: -1.725, y: 0.2197}
+    - {x: -1.725, y: -0.2335}
+    - {x: -1.6, y: -0.6553}
+  chosen: -1

@@ -22,10 +22,10 @@ MonoBehaviour:
   - {fileID: 1000000000000000005, guid: 47f104d40d3f4ca09415ccf49cde051d, type: 3}
   - {fileID: 1000000000000000005, guid: a752e278097046dfacfdbcbf2b0bba13, type: 3}
   - {fileID: 1000000000000000005, guid: 45cdade1e4b74366b7ad6f24f9d3bd12, type: 3}
-  minCount: 4
+  minCount: 3
   mix: 0.7
   heightRange: {x: -50, y: 47}
   floor: {x: -24.3, y: -49.2, z: 24.3}
-  spacing: 0.6
+  spacing: 0.1
   edgeMargin: 0.3
   startClearance: 2

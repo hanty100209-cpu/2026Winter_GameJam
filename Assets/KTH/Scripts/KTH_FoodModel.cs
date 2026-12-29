@@ -3,7 +3,8 @@ using UnityEngine;
 /// <summary>
 /// 음식을 3D 모델로 보여 준다. 음식의 SpriteRenderer는 화면에만 그리지 않고 그대로 두어,
 /// 그 값을 읽거나 바꾸는 코드(테두리 빛, 섬광, 쥐, 손, 컷신)가 전과 똑같이 동작한다. 모델은 매 프레임 그 값을 따라간다.
-/// 모델은 스프라이트 그림에 맞춰 앞으로 기울어 있으므로, 게임을 시작하면 선반 위에 반듯하게 세우고 바닥에 그림자를 깐다.
+/// 놓인 자세는 KTH_FoodPose가 정해 주며, 바닥에는 그림자를 깐다.
+/// 화면 밖에 있는 동안에는 모델과 그림자를 쉬게 한다. 감염과 재화는 KTH_Food가 계속 계산한다.
 /// </summary>
 [ExecuteAlways, DisallowMultipleComponent, RequireComponent(typeof(SpriteRenderer))]
 [DefaultExecutionOrder(10000)] // 다른 연출이 색과 위치를 다 바꾼 뒤에 따라간다.
@@ -14,8 +15,7 @@ public class KTH_FoodModel : MonoBehaviour
     [Tooltip("모델에서 카메라와 가장 가까운 면의 위치 (음식 기준 z). 감염은 여기서 시작해 뒤로 번진다")]
     [SerializeField] private float frontZ = -1f;
 
-    private const float MaxTilt = 40f;          // 이보다 많이 기운 음식(피자)은 납작해서 일부러 세워 둔 것이다 (도)
-    private const float FrontGap = 0.05f;       // 앞면을 음식 평면보다 이만큼 뒤에 둔다. 선반 앞으로 튀어나오지 않는다
+    private const float ScreenMargin = 2f;      // 화면 밖으로 이만큼 벗어나야 쉰다 (유닛)
     private const float ShadowReach = 0.4f;     // 바닥에서 이만큼 떨어지면 그림자가 사라진다
     private const float ShadowSize = 1.25f;     // 음식 바닥에 대한 그림자의 크기
     private const float ShadowOpacity = 0.75f;
@@ -26,20 +26,28 @@ public class KTH_FoodModel : MonoBehaviour
     private static readonly int FrontZId = Shader.PropertyToID("_FrontZ");
     private static readonly int PlaneZId = Shader.PropertyToID("_PlaneZ");
     private static readonly int OpacityId = Shader.PropertyToID("_Opacity");
+    private static readonly Plane[] viewPlanes = new Plane[6];
+    private static int viewFrame = -1;
+    private static bool hasView;
     private static Mesh shadowMesh;
     private static Material shadowMaterial;
 
     private SpriteRenderer source;
     private MaterialPropertyBlock block;
     private MaterialPropertyBlock shadowBlock;
-    private Bounds body;            // 바로 세운 모델의 크기 (음식 기준)
+    private Bounds body;            // 모델을 감싸는 상자 (음식 기준)
     private Vector3 shadowPosition; // 그림자를 마지막으로 계산한 음식의 위치
     private float shadowY, shadowStrength;
     private bool isGrounded;
+    private KTH_Food food;
+
+    /// <summary>화면에 보이거나 곧 보일 자리에 있다.</summary>
+    public bool IsOnScreen { get; private set; } = true;
 
     private void OnEnable()
     {
         source = GetComponent<SpriteRenderer>();
+        food = GetComponent<KTH_Food>();
         block ??= new MaterialPropertyBlock();
         source.forceRenderingOff = true;
         Follow();
@@ -51,14 +59,16 @@ public class KTH_FoodModel : MonoBehaviour
         if (model != null) model.enabled = false;
     }
 
-    // 에디터에서는 씬에 놓인 모습을 바꾸지 않는다.
-    private void Start()
-    {
-        if (Application.isPlaying && model != null) StandUp();
-    }
-
     private void LateUpdate()
     {
+        bool wasOnScreen = IsOnScreen;
+        IsOnScreen = CheckOnScreen();
+        if (!IsOnScreen)
+        {
+            if (wasOnScreen && model != null) model.enabled = false;
+            return;
+        }
+        if (!wasOnScreen && food != null) food.RefreshRenderer(); // 쉬는 동안 번진 감염을 한 번에 따라잡는다.
         Follow();
         if (isGrounded) DrawShadow();
     }
@@ -80,73 +90,45 @@ public class KTH_FoodModel : MonoBehaviour
         model.SetPropertyBlock(block);
     }
 
-    /// <summary>모델의 바닥을 수평으로 맞추고 콜라이더의 바닥에 붙인다.</summary>
-    private void StandUp()
+    /// <summary>모델을 정해진 자세로 놓는다.</summary>
+    public void Place(KTH_FoodPose.Pose pose)
     {
-        Transform target = model.transform;
-        target.localRotation = StandingRotation(target.localRotation, out bool isLeaning);
-
-        Bounds outline = GetOutline();
-        if (!isLeaning)
-        {
-            // 똑바로 서면 윗면이 안 보여 낮아지므로, 균사가 닿는 모양(콜라이더)에 맞게 키를 되돌린다.
-            Vector3 scale = target.localScale;
-            scale.y *= Mathf.Clamp(outline.size.y / MeasureModel().size.y, 0.85f, 1.25f);
-            target.localScale = scale;
-        }
-
-        body = MeasureModel();
-        var move = new Vector3(isLeaning ? outline.center.x - body.center.x : 0f, outline.min.y - body.min.y, FrontGap / transform.lossyScale.z - body.min.z);
-        target.localPosition += move;
-        body.center += move;
-        frontZ = FrontGap;
-
+        if (model == null) return;
+        model.transform.SetLocalPositionAndRotation(pose.position, pose.rotation);
+        model.transform.localScale = pose.scale;
+        body = new Bounds(pose.center, pose.size);
         shadowBlock = new MaterialPropertyBlock();
         shadowPosition = Vector3.positiveInfinity;
         isGrounded = true;
     }
 
-    private static Quaternion StandingRotation(Quaternion tilted, out bool isLeaning)
-    {
-        float tilt = 2f * Mathf.Atan2(tilted.x, tilted.w) * Mathf.Rad2Deg;
-        float turn = 2f * Mathf.Atan2(tilted.y, tilted.w) * Mathf.Rad2Deg;
-        isLeaning = Mathf.Abs(tilt) > MaxTilt;
-        return isLeaning ? Quaternion.Euler(tilt, 0f, 0f) : Quaternion.Euler(0f, turn, 0f);
-    }
+    /// <summary>모델의 모양을 바꾼다.</summary>
+    public void SetMesh(Mesh mesh) => model.GetComponent<MeshFilter>().sharedMesh = mesh;
 
-    // Awake에서 음식 자리를 잡을 때, 아직 세우지 않은 모델의 좌우 여백을 예측한다.
-    internal Vector2 StandingSpan()
-    {
-        if (model == null) return Vector2.zero;
-        var rotation = StandingRotation(model.transform.localRotation, out bool leaning);
-        Bounds upright = MeasureModel(rotation);
-        float shift = leaning ? GetOutline().center.x - upright.center.x : 0f;
-        return new Vector2(upright.min.x + shift, upright.max.x + shift) * transform.lossyScale.x;
-    }
+    /// <summary>모델 위의 점 (모델 기준)을 월드 위치로 바꾼다.</summary>
+    public Vector3 ModelToWorld(Vector3 point) => model.transform.TransformPoint(point);
 
-    private Bounds GetOutline()
-    {
-        Vector2[] points = GetComponent<PolygonCollider2D>().points;
-        var bounds = new Bounds(points[0], Vector3.zero);
-        foreach (Vector2 point in points) bounds.Encapsulate(point);
-        return bounds;
-    }
+    /// <summary>모델 기준 길이 1이 월드에서 차지하는 길이.</summary>
+    public float ModelScale => model.transform.lossyScale.x;
 
-    // 음식을 기준으로 잰 모델의 크기
-    private Bounds MeasureModel() => MeasureModel(model.transform.localRotation);
+    // 음식 자리를 잡을 때 쓰는 모델의 좌우 끝
+    internal Vector2 StandingSpan() => new Vector2(body.min.x, body.max.x) * transform.lossyScale.x;
 
-    private Bounds MeasureModel(Quaternion rotation)
+    private bool CheckOnScreen()
     {
-        Transform target = model.transform;
-        Matrix4x4 toFood = Matrix4x4.TRS(target.localPosition, rotation, target.localScale);
-        Bounds mesh = model.GetComponent<MeshFilter>().sharedMesh.bounds;
-        var bounds = new Bounds(toFood.MultiplyPoint3x4(mesh.center), Vector3.zero);
-        for (int i = 0; i < 8; i++)
+        if (!Application.isPlaying || !isGrounded) return true;
+        if (viewFrame != Time.frameCount)
         {
-            var corner = new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1);
-            bounds.Encapsulate(toFood.MultiplyPoint3x4(mesh.center + Vector3.Scale(mesh.extents, corner)));
+            viewFrame = Time.frameCount;
+            Camera view = Camera.main;
+            hasView = view != null;
+            if (hasView) GeometryUtility.CalculateFrustumPlanes(view, viewPlanes);
         }
-        return bounds;
+        if (!hasView) return true;
+        Vector3 size = Vector3.Scale(body.size, transform.lossyScale);
+        // 돌아간 음식도 다 들어가도록 가장 긴 변으로 감싼다.
+        float reach = Mathf.Max(size.x, size.y, size.z) + ScreenMargin * 2f;
+        return GeometryUtility.TestPlanesAABB(viewPlanes, new Bounds(transform.TransformPoint(body.center), Vector3.one * reach));
     }
 
     private void DrawShadow()

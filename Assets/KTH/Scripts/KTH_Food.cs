@@ -32,6 +32,7 @@ public class KTH_Food : MonoBehaviour
     private readonly List<Vector2> healthyPoints = new List<Vector2>(); // 아직 감염되지 않은 표본점
     private SpriteRenderer spriteRenderer;
     private Collider2D foodCollider;
+    private KTH_FoodModel model;
     private MaterialPropertyBlock block;
     private KTH_FoodManager manager;
     private KTH_FoodReward reward;
@@ -60,6 +61,7 @@ public class KTH_Food : MonoBehaviour
     {
         spriteRenderer = GetComponent<SpriteRenderer>();
         foodCollider = GetComponentInChildren<Collider2D>();
+        model = GetComponent<KTH_FoodModel>();
         block = new MaterialPropertyBlock();
         manager = KTH_FoodManager.Instance;
         if (manager == null)
@@ -92,7 +94,9 @@ public class KTH_Food : MonoBehaviour
     {
         bool changed = GrowSpots();
         if (changed) UpdateInfectionRatio();
-        if (changed || lastMatrix != transform.localToWorldMatrix) ApplyToRenderer();
+        // 화면 밖에서는 계산만 하고, 다시 보일 때 KTH_FoodModel이 RefreshRenderer를 부른다.
+        bool isVisible = model == null || model.IsOnScreen;
+        if (isVisible && (changed || lastMatrix != transform.localToWorldMatrix)) ApplyToRenderer();
         if (IsFullyInfected) GiveCurrency(reward.nutritionPerSecond * Time.deltaTime, reward.moisturePerSecond * Time.deltaTime);
     }
 
@@ -255,6 +259,12 @@ public class KTH_Food : MonoBehaviour
     private Matrix4x4 WorldToFood()
     {
         return Matrix4x4.TRS(transform.position, transform.rotation, Vector3.one).inverse;
+    }
+
+    /// <summary>지금의 감염 상태를 화면에 반영한다.</summary>
+    public void RefreshRenderer()
+    {
+        if (manager != null) ApplyToRenderer();
     }
 
     private void ApplyToRenderer()

@@ -92,32 +92,46 @@ namespace JCY
         }
     }
 
-    /// <summary>달걀: 맞을 때마다 금이 간다. 금이 아물기 전에 세 번 맞히면 깨지고 속이 단번에 썩는다.</summary>
+    /// <summary>달걀: 맞을 때마다 금이 간다. 금이 아물기 전에 세 번 맞히면 껍데기가 갈라져 속이 나오고, 잠시 뒤 단번에 썩는다.</summary>
     public class EggTrait_JCY : FoodTrait_JCY
     {
         private const int HitsToBreak = 3;
         private const float HealTime = 8f;
-        private const float RushSpeed = 6f;
+        private const float RushSpeed = 3f;
+        private const float RotDelay = 0.9f; // 갈라진 뒤 속이 보이다가 썩기 시작할 때까지
 
         private readonly List<(float time, GameObject line)> cracks = new List<(float, GameObject)>();
+        private float breakTime = -1f;
+        private bool isRotting;
 
         protected override float OnHit(Vector2 point)
         {
-            if (Food.IsInfected) return 1f;
+            if (isRotting) return 1f;
+            if (breakTime >= 0f) return 0f; // 껍데기가 갈라지는 중
             cracks.Add((Time.time, Owner.DrawCrack(point, Bounds.center, Food.Radius * 0.7f)));
             if (cracks.Count < HitsToBreak)
             {
                 Owner.ShowBlocked(point);
                 return 0f;
             }
-            Food.Rush(RushSpeed);
+            breakTime = Time.time;
+            End(); // 금은 갈라진 껍데기에 남지 않는다.
             Owner.ShowTriggered(Bounds.center, Color.white);
-            return 1f;
+            if (Food.TryGetComponent(out KTH_FoodBreak shell)) shell.Break();
+            return 0f;
         }
 
         public override void Tick()
         {
-            if (Food.IsInfected || cracks.Count == 0 || Time.time - cracks[0].time < HealTime) return;
+            if (breakTime >= 0f)
+            {
+                if (isRotting || Time.time - breakTime < RotDelay) return;
+                isRotting = true;
+                Food.Rush(RushSpeed);
+                Food.Infect(Bounds.center);
+                return;
+            }
+            if (cracks.Count == 0 || Time.time - cracks[0].time < HealTime) return;
             Object.Destroy(cracks[0].line);
             cracks.RemoveAt(0);
         }
@@ -150,16 +164,16 @@ namespace JCY
         private const float RushSpeed = 1.5f;
         private const float CheckInterval = 0.15f;
 
-        // Cheese_Realistic_KTH 그림에 있는 구멍 (x, y, 반지름). 음식 가운데가 0이다. 그림을 바꾸면 같이 고친다.
-        private static readonly Vector3[] Holes =
+        // 치즈 모델(Cheese_PS1)에 파인 구멍 (모델 기준 위치, 반지름). 모델을 바꾸면 같이 고친다.
+        private static readonly Vector4[] Holes =
         {
-            new Vector3(-0.47f, 0.05f, 0.16f),
-            new Vector3(0.45f, 0.05f, 0.18f),
-            new Vector3(0.01f, -0.24f, 0.17f),
-            new Vector3(-0.22f, 0.22f, 0.09f),
-            new Vector3(0.2f, 0.24f, 0.07f),
-            new Vector3(-0.73f, -0.24f, 0.09f),
-            new Vector3(0.69f, -0.38f, 0.1f)
+            new Vector4(-0.0370f, 0.0485f, -0.0494f, 0.0120f),
+            new Vector4(0.0400f, 0.0553f, -0.0383f, 0.0125f),
+            new Vector4(0.0031f, 0.0250f, -0.0437f, 0.0144f),
+            new Vector4(-0.0157f, 0.0678f, -0.0453f, 0.0058f),
+            new Vector4(0.0209f, 0.0702f, -0.0406f, 0.0048f),
+            new Vector4(-0.0617f, 0.0202f, -0.0528f, 0.0067f),
+            new Vector4(0.0610f, 0.0192f, -0.0351f, 0.0072f)
         };
 
         private float nextCheck;
@@ -175,10 +189,11 @@ namespace JCY
         {
             if (isOpened || !Food.IsInfected || Time.time < nextCheck) return;
             nextCheck = Time.time + CheckInterval;
-            foreach (Vector3 hole in Holes)
+            if (!Food.TryGetComponent(out KTH_FoodModel model)) return;
+            foreach (Vector4 hole in Holes)
             {
-                Vector2 center = Food.transform.TransformPoint(new Vector3(hole.x, hole.y));
-                if (!Owner.Network.TryFindGrabPoint(center, hole.z * Food.transform.lossyScale.x, out _)) continue;
+                Vector2 center = model.ModelToWorld(hole);
+                if (!Owner.Network.TryFindGrabPoint(center, hole.w * model.ModelScale, out _)) continue;
 
                 isOpened = true;
                 Food.SpeedScale = 1f;
