@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -78,8 +79,9 @@ public class KTH_ColdMist : MonoBehaviour
         mesh.receiveShadows = false;
 
         var heights = new float[MaxShelves];
-        int count = Mathf.Min(shelves.childCount, MaxShelves);
-        for (int i = 0; i < count; i++) heights[i] = shelves.GetChild(i).position.y;
+        List<Transform> rows = KTH_FridgeLighting.FindRows(shelves);
+        int count = Mathf.Min(rows.Count, MaxShelves);
+        for (int i = 0; i < count; i++) heights[i] = rows[i].position.y;
         material.SetFloatArray("_Shelves", heights);
         material.SetInteger("_ShelfCount", count);
         return layer.transform;
