@@ -71,6 +71,13 @@ namespace HTY.Hud
             set { survivors = Mathf.Max(0, value); RefreshStatus(); }
         }
 
+        /// <summary>숫자가 내려가는 연출 없이 생존 인간 수를 바로 바꾼다. 저장한 게임을 불러올 때 쓴다.</summary>
+        public void SetSurvivorsNow(int value)
+        {
+            shownSurvivors = rollTo = Mathf.Max(0, value);
+            Survivors = value;
+        }
+
         public int Moisture
         {
             get => moisture;

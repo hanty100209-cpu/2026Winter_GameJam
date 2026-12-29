@@ -21,6 +21,12 @@ namespace JCY
         private const float FreshRotTime = 1.5f;  // 닿은 직후 이만큼은 썩는 소리가 크게 난다
         private const float QuietRotLevel = 0.35f; // 그 뒤 천천히 번지는 동안의 크기
 
+        private const float ComboHitTime = 3f;     // 같은 음식을 이 시간 안에 또 맞히면 소리가 한 음 높아진다
+        private const int MaxHitStep = 7;
+        private const int PitchSourceCount = 8;    // 높이를 바꾼 소리가 동시에 나는 최대 개수
+
+        private static readonly float[] Scale = { 0f, 2f, 4f, 5f, 7f, 9f, 11f };
+
         private static MyceliumSound_JCY instance;
 
         private readonly Dictionary<MyceliumSfx_JCY, float> nextTimes = new Dictionary<MyceliumSfx_JCY, float>();
@@ -31,11 +37,35 @@ namespace JCY
         private AudioSource growSource, rotSource;
         private float growLevel, rotLevel;
         private float lastInfectTime = float.NegativeInfinity;
+        private readonly AudioSource[] pitchSources = new AudioSource[PitchSourceCount];
+        private int nextPitchSource;
+        private KTH_Food lastHitFood;
+        private float lastHitTime = float.NegativeInfinity;
+        private int hitStep;
 
         /// <summary>효과음을 한 번 낸다. 균사가 없는 씬에서는 아무 일도 없다.</summary>
         public static void Play(MyceliumSfx_JCY kind)
         {
             if (instance != null) instance.PlaySfx(kind);
+        }
+
+        /// <summary>효과음을 pitch 높이로 한 번 낸다. 1보다 크면 높고 가볍게, 작으면 낮고 묵직하게 들린다.</summary>
+        public static void Play(MyceliumSfx_JCY kind, float pitch)
+        {
+            if (instance != null) instance.PlaySfx(kind, pitch);
+        }
+
+        /// <summary>목록에 없는 소리를 한 번 낸다.</summary>
+        public static void Play(AudioClip clip, float volume, float pitch = 1f)
+        {
+            if (instance != null) instance.PlayClip(clip, volume, pitch);
+        }
+
+        /// <summary>도레미파솔라시도로 step만큼 올라간 음높이. 0이면 원래 높이이다.</summary>
+        public static float ToPitch(int step)
+        {
+            int octave = step / Scale.Length;
+            return Mathf.Pow(2f, octave + Scale[step % Scale.Length] / 12f);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -64,6 +94,7 @@ namespace JCY
             network = GetComponent<KTH_MyceliumNetwork>();
             growSource = CreateLoop(sounds.Grow);
             rotSource = CreateLoop(sounds.Rot);
+            for (int i = 0; i < PitchSourceCount; i++) pitchSources[i] = CreateSource();
         }
 
         // KTH_MoldBurst는 네트워크의 Awake에서 붙으므로 그 뒤에 연결한다.
@@ -78,7 +109,7 @@ namespace JCY
                 moldBurst.Bloomed += OnBloomed;
             }
             foods = KTH_FoodManager.Instance;
-            if (foods != null) foods.FullyInfected += OnFullyInfected;
+            FoodPop_JCY.Popped += OnPopped;
         }
 
         private void OnDestroy()
@@ -95,7 +126,7 @@ namespace JCY
                 moldBurst.SporeExploded -= OnSporeExploded;
                 moldBurst.Bloomed -= OnBloomed;
             }
-            if (foods != null) foods.FullyInfected -= OnFullyInfected;
+            FoodPop_JCY.Popped -= OnPopped;
         }
 
         private void Update()
@@ -135,25 +166,49 @@ namespace JCY
             }
         }
 
-        private void PlaySfx(MyceliumSfx_JCY kind)
+        private bool PlaySfx(MyceliumSfx_JCY kind, float pitch = 1f)
         {
             MyceliumSoundSO_JCY.Sfx sfx = sounds.Get(kind);
-            if (sfx.clips == null || sfx.clips.Length == 0) return;
-            if (nextTimes.TryGetValue(kind, out float next) && Time.unscaledTime < next) return;
+            if (sfx.clips == null || sfx.clips.Length == 0) return false;
+            if (nextTimes.TryGetValue(kind, out float next) && Time.unscaledTime < next) return false;
             nextTimes[kind] = Time.unscaledTime + sfx.minInterval;
 
+            PlayClip(sfx.clips[Random.Range(0, sfx.clips.Length)], sfx.volume, pitch);
+            return true;
+        }
+
+        private void PlayClip(AudioClip clip, float volume, float pitch)
+        {
             SoundManager_HTY manager = SoundManager_HTY.Instance;
-            if (manager != null) manager.PlaySfx(sfx.clips[Random.Range(0, sfx.clips.Length)], sfx.volume);
+            if (manager == null || sounds == null) return;
+            if (pitch == 1f)
+            {
+                manager.PlaySfx(clip, volume);
+                return;
+            }
+            // 높이를 바꾸면 그 AudioSource의 다른 소리까지 함께 바뀌므로 돌아가며 따로 쓴다.
+            AudioSource source = pitchSources[nextPitchSource];
+            nextPitchSource = (nextPitchSource + 1) % PitchSourceCount;
+            source.clip = clip;
+            source.pitch = pitch;
+            source.volume = volume * manager.SfxVolume;
+            source.Play();
         }
 
         private AudioSource CreateLoop(MyceliumSoundSO_JCY.Loop loop)
         {
-            var source = gameObject.AddComponent<AudioSource>();
-            source.playOnAwake = false;
+            AudioSource source = CreateSource();
             source.loop = true;
-            source.spatialBlend = 0f;
             source.volume = 0f;
             source.clip = loop.clip;
+            return source;
+        }
+
+        private AudioSource CreateSource()
+        {
+            var source = gameObject.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.spatialBlend = 0f;
             return source;
         }
 
@@ -163,10 +218,22 @@ namespace JCY
         {
             if (food.IsFullyInfected) return; // 이미 다 썩은 음식을 지나가는 것뿐이다
             lastInfectTime = Time.time;
-            PlaySfx(MyceliumSfx_JCY.Infect);
+
+            // 같은 음식을 이어서 맞힐수록 한 음씩 높아진다.
+            int step = food == lastHitFood && Time.time - lastHitTime < ComboHitTime ? Mathf.Min(hitStep + 1, MaxHitStep) : 0;
+            if (!PlaySfx(MyceliumSfx_JCY.Infect, ToPitch(step))) return;
+            hitStep = step;
+            lastHitFood = food;
+            lastHitTime = Time.time;
         }
 
-        private void OnFullyInfected(KTH_Food food) => PlaySfx(MyceliumSfx_JCY.RotDone);
+        // 작은 음식은 톡, 큰 음식은 쾅. 연쇄가 이어지면 한 음씩 높아진다.
+        private void OnPopped(KTH_Food food, float power)
+        {
+            float chain = ToPitch(Mathf.Clamp(RotChain_JCY.Count - 1, 0, MaxHitStep));
+            PlaySfx(MyceliumSfx_JCY.RotDone, Mathf.Lerp(1.35f, 0.85f, power) * chain);
+            PlaySfx(MyceliumSfx_JCY.SporePop, Mathf.Lerp(1.5f, 0.6f, power));
+        }
         private void OnSporeLaunched(Vector2 position) => PlaySfx(MyceliumSfx_JCY.SporeRelease);
         private void OnSporeExploded(Vector2 position) => PlaySfx(MyceliumSfx_JCY.SporePop);
         private void OnBloomed(Vector2 position) => PlaySfx(MyceliumSfx_JCY.FoodBurst);

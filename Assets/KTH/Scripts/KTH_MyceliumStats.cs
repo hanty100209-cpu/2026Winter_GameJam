@@ -70,6 +70,20 @@ public class KTH_MyceliumStats
         percents[effect.stat] = percents.GetValueOrDefault(effect.stat) + effect.percent;
     }
 
+    /// <summary>증강 노드가 더한 효과를 모두 지운다. TryApply로 얻은 업그레이드는 남는다.</summary>
+    public void ClearNodeEffects()
+    {
+        added.Clear();
+        percents.Clear();
+        foreach (KeyValuePair<KTH_MyceliumUpgrade, int> entry in levels)
+        {
+            for (int i = 0; i < entry.Value; i++)
+            {
+                foreach (KTH_MyceliumUpgrade.Effect effect in entry.Key.Effects) AddEffect(effect);
+            }
+        }
+    }
+
     /// <summary>최종값 = (기본값 + 더하기 합) x (1 + 퍼센트 합 / 100). 음수가 되지는 않는다.</summary>
     public float Get(KTH_MyceliumStat stat, float baseValue)
     {

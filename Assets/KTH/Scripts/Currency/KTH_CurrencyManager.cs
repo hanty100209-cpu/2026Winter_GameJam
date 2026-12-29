@@ -54,6 +54,13 @@ public class KTH_CurrencyManager : MonoBehaviour
 
     public int Get(KTH_Currency currency) => (int)amounts[(int)currency];
 
+    /// <summary>가진 양을 정해진 값으로 바꾼다. 저장한 게임을 불러올 때 쓴다.</summary>
+    public void Set(KTH_Currency currency, int amount)
+    {
+        amounts[(int)currency] = Mathf.Max(0, amount);
+        Notify(currency);
+    }
+
     public void Add(KTH_Currency currency, float amount)
     {
         if (amount > 0f) Change(currency, amount);

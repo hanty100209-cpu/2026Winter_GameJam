@@ -1,4 +1,7 @@
+using System.Collections.Generic;
+using Unity.Collections;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 /// <summary>
 /// 균사가 그려지는 텍스처. 시작점과 추가점을 잇는 선분을 한 장의 마스크 텍스처에 덧그린다.
@@ -25,6 +28,15 @@ public class KTH_MyceliumCanvas : MonoBehaviour
     private int height;
     private bool dirty;
 
+    // 캔버스가 크면 매 프레임 통째로 올리는 것이 느리므로, 타일로 나눠 바뀐 곳만 올린다.
+    private const int TileSize = 64;
+    private const int MaxPartialTiles = 48; // 이보다 많이 바뀌면 통째로 올리는 편이 낫다
+    private readonly List<int> dirtyTiles = new List<int>();
+    private bool[] isTileDirty;
+    private int tileColumns;
+    private bool allDirty;
+    private Texture2D tileTexture;
+
     private void Reset()
     {
         shader = Shader.Find("KTH/Mycelium");
@@ -44,6 +56,12 @@ public class KTH_MyceliumCanvas : MonoBehaviour
             filterMode = FilterMode.Point,
             wrapMode = TextureWrapMode.Clamp
         };
+        tileColumns = (width + TileSize - 1) / TileSize;
+        isTileDirty = new bool[tileColumns * ((height + TileSize - 1) / TileSize)];
+        if ((SystemInfo.copyTextureSupport & CopyTextureSupport.Basic) != 0)
+        {
+            tileTexture = new Texture2D(TileSize, TileSize, TextureFormat.R8, false, true) { name = "KTH_MyceliumTile" };
+        }
         sprite = Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f),
             pixelsPerUnit, 0, SpriteMeshType.FullRect);
         material = new Material(shader != null ? shader : Shader.Find("KTH/Mycelium"));
@@ -67,13 +85,14 @@ public class KTH_MyceliumCanvas : MonoBehaviour
     {
         Destroy(sprite);
         Destroy(texture);
+        Destroy(tileTexture);
         Destroy(material);
     }
 
     public void Clear()
     {
         System.Array.Clear(pixels, 0, pixels.Length);
-        dirty = true;
+        dirty = allDirty = true;
     }
 
     /// <summary>두 점을 잇는 선분을 덧그린다. depth 0이 줄기, 클수록 잔가지.</summary>
@@ -166,17 +185,54 @@ public class KTH_MyceliumCanvas : MonoBehaviour
             {
                 int index = y * width + x;
                 // 잔가지가 줄기 위를 지나가도 줄기 색이 지워지지 않게 큰 값을 남긴다.
-                if (pixels[index] < value) pixels[index] = value;
+                if (pixels[index] >= value) continue;
+                pixels[index] = value;
+                MarkDirty(x, y);
             }
         }
+    }
+
+    private void MarkDirty(int x, int y)
+    {
         dirty = true;
+        int tile = y / TileSize * tileColumns + x / TileSize;
+        if (isTileDirty[tile]) return;
+        isTileDirty[tile] = true;
+        dirtyTiles.Add(tile);
     }
 
     private void Upload()
     {
-        texture.SetPixelData(pixels, 0);
-        texture.Apply(false);
-        dirty = false;
+        if (allDirty || tileTexture == null || dirtyTiles.Count > MaxPartialTiles)
+        {
+            texture.SetPixelData(pixels, 0);
+            texture.Apply(false);
+        }
+        else
+        {
+            foreach (int tile in dirtyTiles) UploadTile(tile);
+        }
+
+        foreach (int tile in dirtyTiles) isTileDirty[tile] = false;
+        dirtyTiles.Clear();
+        dirty = allDirty = false;
+    }
+
+    /// <summary>타일 하나만 작은 텍스처에 담아 올린 뒤, GPU에서 제자리에 복사한다.</summary>
+    private void UploadTile(int tile)
+    {
+        int startX = tile % tileColumns * TileSize;
+        int startY = tile / tileColumns * TileSize;
+        int tileWidth = Mathf.Min(TileSize, width - startX);
+        int tileHeight = Mathf.Min(TileSize, height - startY);
+
+        NativeArray<byte> data = tileTexture.GetRawTextureData<byte>();
+        for (int y = 0; y < tileHeight; y++)
+        {
+            NativeArray<byte>.Copy(pixels, (startY + y) * width + startX, data, y * TileSize, tileWidth);
+        }
+        tileTexture.Apply(false);
+        Graphics.CopyTexture(tileTexture, 0, 0, 0, 0, tileWidth, tileHeight, texture, 0, 0, startX, startY);
     }
 
     private void OnDrawGizmos()

@@ -1,0 +1,42 @@
+/* 색은 GameHud_HTY.uss의 HUD와 맞춘다 */
+.tutorial {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+    color: rgb(244, 239, 220);
+    font-size: 16px;
+}
+
+.tutorial Label { margin: 0; padding: 0; }
+.hidden { display: none; }
+
+.tutorial__marks { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.tutorial__area { position: absolute; left: 0; right: 0; bottom: 24px; align-items: center; }
+
+.tutorial__hint {
+    flex-direction: row;
+    align-items: center;
+    padding: 12px 16px;
+    background-color: rgba(22, 34, 38, 0.95);
+    border-width: 2px;
+    border-color: rgb(236, 210, 104);
+}
+
+.tutorial__step { font-size: 16px; -unity-font-style: bold; color: rgb(236, 210, 104); }
+.tutorial__texts { margin: 0 20px; }
+.tutorial__title { font-size: 20px; -unity-font-style: bold; }
+.tutorial .tutorial__detail { margin-top: 4px; font-size: 15px; color: rgb(168, 182, 180); }
+
+.tutorial__skip {
+    height: 32px;
+    margin: 0;
+    padding: 0 12px;
+    color: rgb(244, 239, 220);
+    background-color: rgb(22, 34, 38);
+    border-width: 2px;
+    border-color: rgb(62, 80, 82);
+    border-radius: 0;
+    font-size: 15px;
+}
+
+.tutorial__skip:hover { background-color: rgb(38, 56, 61); }
+.tutorial__skip:active { background-color: rgb(11, 20, 24); }

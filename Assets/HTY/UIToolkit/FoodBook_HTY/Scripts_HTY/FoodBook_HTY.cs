@@ -27,7 +27,7 @@ namespace HTY.Hud
         readonly Dictionary<string, int> analysis = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         int page;
         VisualElement root, backdrop, alertDot, image, nutritionShapes, moistureShapes, infectionFill, analysisFill;
-        Label nameLabel, gradeLabel, nutritionLabel, moistureLabel, infectionLabel, lossLabel, analysisLabel, speedLabel, descriptionLabel, progressLabel, pageLabel;
+        Label nameLabel, gradeLabel, nutritionLabel, moistureLabel, infectionLabel, lossLabel, analysisLabel, speedLabel, descriptionLabel, effectLabel, mistakeLabel, progressLabel, pageLabel;
         Button prevButton, nextButton;
 
         /// <summary>아직 모르는 음식의 그림 대신 보여 주는 물음표.</summary>
@@ -172,6 +172,8 @@ namespace HTY.Hud
             analysisLabel = root.Q<Label>("food-analysis");
             speedLabel = root.Q<Label>("food-speed");
             descriptionLabel = root.Q<Label>("food-description");
+            effectLabel = root.Q<Label>("food-effect");
+            mistakeLabel = root.Q<Label>("food-mistake");
             progressLabel = root.Q<Label>("book-progress");
             pageLabel = root.Q<Label>("book-page");
             prevButton = root.Q<Button>("book-prev");
@@ -219,6 +221,10 @@ namespace HTY.Hud
             infectionLabel.text = known ? food.Infection.ToString("N0") : Unknown;
             lossLabel.text = known ? $"1분마다 사람 {food.Infection:N0}명 감소" : "사람이 얼마나 줄어들지 알 수 없습니다";
             descriptionLabel.text = known ? food.Description : "아직 감염시키지 않은 음식입니다. 한 번 감염시키면 내용을 볼 수 있습니다.";
+
+            bool hasEffect = !string.IsNullOrEmpty(food.RotEffect);
+            effectLabel.text = !known ? "감염시키면 어떻게 썩혀야 하는지 알 수 있습니다" : hasEffect ? food.RotEffect : "특별한 효과가 없습니다";
+            mistakeLabel.text = known && !string.IsNullOrEmpty(food.RotMistake) ? "주의: " + food.RotMistake : "";
 
             // 막대는 목록에서 감염도가 가장 높은 음식을 가득 찬 것으로 본다.
             int highest = 1;

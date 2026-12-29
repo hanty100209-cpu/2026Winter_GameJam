@@ -132,7 +132,7 @@
 }
 
 .fact__label { font-size: 18px; -unity-font-style: bold; }
-.hud .fact__label--description {
+.hud .fact__label--effect {
     margin-top: 12px;
     padding-top: 12px;
     border-top-width: 2px;
@@ -149,6 +149,8 @@
 .bar__fill--infection { background-color: var(--book-infection); }
 .bar__fill--analysis { background-color: var(--book-analysis); }
 .hud .note { margin-top: 6px; font-size: 16px; color: var(--book-ink-dim); }
-.hud .description { margin-top: 4px; font-size: 18px; white-space: normal; }
+.hud .description { width: 100%; margin-top: 8px; font-size: 16px; white-space: normal; -unity-text-align: upper-center; }
+.hud .effect { margin-top: 4px; font-size: 18px; white-space: normal; color: var(--book-analysis); }
+.hud .note--mistake { white-space: normal; color: var(--book-infection); }
 .hud .food-name { margin-top: 20px; }
 .hud .food-grade { margin-top: 4px; }
