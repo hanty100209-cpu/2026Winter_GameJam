@@ -29,6 +29,7 @@ namespace JCY
             public float Budget;
             public float Delay;
             public int Depth;
+            public float RushSpeed; // 0보다 크면 닿은 음식이 이 속도로 끝까지 썩는다
             public KTH_Food Food; // 지금 지나는 중인 음식 (연속 감염 방지)
         }
 
@@ -65,8 +66,9 @@ namespace JCY
 
         /// <summary>
         /// center에서 startRadius만큼 떨어진 둘레에서 가지 count개를 바깥으로 터뜨린다.
+        /// rushSpeed가 0보다 크면 가지에 감염된 음식이 그 속도(유닛/초)로 끝까지 썩는다.
         /// </summary>
-        public void Burst(Vector2 center, int count, Vector2 lengthRange, float startRadius, KTH_Food source = null)
+        public void Burst(Vector2 center, int count, Vector2 lengthRange, float startRadius, KTH_Food source = null, float rushSpeed = 0f)
         {
             float turn = Mathf.PI * 2f / count;
             float firstHeading = Random.Range(0f, Mathf.PI * 2f);
@@ -82,14 +84,15 @@ namespace JCY
                     Heading = heading,
                     Remaining = Random.Range(lengthRange.x, lengthRange.y),
                     Delay = Random.value * stagger,
+                    RushSpeed = rushSpeed,
                     Food = source
                 });
             }
-            AddCore(center, count * coreThreadsPerBranch, lengthRange.y, startRadius, source);
+            AddCore(center, count * coreThreadsPerBranch, lengthRange.y, startRadius, source, rushSpeed);
         }
 
         /// <summary>터진 자리에 짧고 가는 실을 빽빽하게 돋운다. 가운데일수록 촘촘하고, 끝에 마디는 생기지 않는다.</summary>
-        private void AddCore(Vector2 center, int count, float maxLength, float startRadius, KTH_Food source)
+        private void AddCore(Vector2 center, int count, float maxLength, float startRadius, KTH_Food source, float rushSpeed)
         {
             for (int i = 0; i < count; i++)
             {
@@ -105,6 +108,7 @@ namespace JCY
                     Remaining = maxLength * Mathf.Lerp(coreLength.x, coreLength.y, Random.value * Random.value),
                     Delay = Random.value * stagger * 0.5f, // 긴 가지보다 먼저 돋아 눈길을 모은다
                     Depth = 1,
+                    RushSpeed = rushSpeed,
                     Food = source
                 });
             }
@@ -205,6 +209,8 @@ namespace JCY
                 touching = food;
                 if (food == tip.Food) continue;
                 network.InfectFood(food, hit.point);
+                // 달걀처럼 아직 막혀 있는 음식은 감염되지 않으므로 빨라지지도 않는다.
+                if (tip.RushSpeed > 0f && food.IsInfected) food.Rush(tip.RushSpeed);
             }
             tip.Food = touching;
         }
@@ -218,6 +224,7 @@ namespace JCY
                 Heading = tip.Heading + tip.Drift + side * Random.Range(0.4f, 0.95f),
                 Remaining = tip.Remaining * Random.Range(0.3f, 0.75f),
                 Depth = tip.Depth + 1,
+                RushSpeed = tip.RushSpeed,
                 Food = tip.Food
             });
         }

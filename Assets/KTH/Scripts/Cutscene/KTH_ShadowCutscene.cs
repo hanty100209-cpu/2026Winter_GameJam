@@ -506,12 +506,29 @@ public class KTH_ShadowCutscene : MonoBehaviour
         Schedule(Line.leaveStart + 0.86f, Pick(settings.stepSounds, 0), 0.55f);
         if (Line.dies)
         {
-            // 여럿이 쓰러질 때 쿵쿵 이어지지 않도록 한 덩어리로 난 소리를 한 번만 쓴다.
-            if (Line.falls == 1) Schedule(Line.landed - 0.04f, settings.fallSound, 1f);
-            else Schedule(Line.fallStart + KTH_ShadowTimeline.FallTime, settings.groupFallSound, Mathf.Lerp(0.75f, 1f, (Line.falls - 2) / 3f));
+            ScheduleFalls();
             Schedule(Line.lightsOut, settings.lightSound, 1f);
         }
         sounds.Sort((a, b) => a.time.CompareTo(b.time));
+    }
+
+    // 쓰러지는 사람마다 바닥에 닿을 때 한 번씩 낸다.
+    private void ScheduleFalls()
+    {
+        const float Lead = 0.04f;   // 소리가 커지는 데 걸리는 만큼 먼저 낸다
+        const float MinGap = 0.16f; // 거의 동시에 닿아도 몇 명인지 들리게 벌린다
+
+        var lands = new List<float> { KTH_ShadowTimeline.FallTime };
+        for (int i = 0; i < Line.falls - 1; i++) lands.Add(KTH_ShadowOthers.LandTime(i));
+        lands.Sort();
+
+        float volume = 1f / Mathf.Sqrt(Line.falls); // 여럿이 겹쳐도 소리가 찢어지지 않게 한다
+        float time = float.NegativeInfinity;
+        foreach (float land in lands)
+        {
+            time = Mathf.Max(land, time + MinGap);
+            Schedule(Line.fallStart + time - Lead, settings.fallSound, volume);
+        }
     }
 
     private static AudioClip Pick(AudioClip[] clips, int index) => clips == null || clips.Length == 0 ? null : clips[index % clips.Length];

@@ -1,0 +1,106 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37966f07446557b4085f02bdb91cb97d, type: 3}
+  m_Name: KTH_FoodFloors
+  m_EditorClassIdentifier: Assembly-CSharp::KTH_FoodFloors
+  floors:
+  - name: "1\uCE35 \uC720\uC81C\uD488\xB7\uB2EC\uAC40"
+    bottom: 24
+    foodIds:
+    - Milk
+    - Egg
+    - Cheese
+    - Pudding
+    - Bread
+    - Honey
+    - Cola
+    extras:
+    - prefab: {fileID: 1000000000000000005, guid: 8f69d786a67a37a418ddd7ed50b6a0d2, type: 3}
+      count: 2
+    - prefab: {fileID: 1000000000000000005, guid: b46dca1b91c5a214eb316e083e7c34eb, type: 3}
+      count: 3
+    - prefab: {fileID: 1000000000000000005, guid: 52835e40cacd728428dff7cce29ff213, type: 3}
+      count: 3
+    - prefab: {fileID: 1000000000000000005, guid: df35aa20daf0b064498af96d830b208a, type: 3}
+      count: 3
+    - prefab: {fileID: 1000000000000000005, guid: 2b49bb4776d0069468b05f77bb4d02d3, type: 3}
+      count: 3
+  - name: "2\uCE35 \uCC44\uC18C\xB7\uACFC\uC77C"
+    bottom: 0
+    foodIds:
+    - Watermelon
+    - Strawberry
+    - Grape
+    - Pumpkin
+    - Kimchi
+    extras:
+    - prefab: {fileID: 1000000000000000005, guid: 0e4a1a95d9f97084580e069ff50b4231, type: 3}
+      count: 9
+    - prefab: {fileID: 1000000000000000005, guid: 7dc6afd511263594584081014e46c48e, type: 3}
+      count: 3
+    - prefab: {fileID: 1000000000000000005, guid: be210600682b0124bb2b219a3fdc4a14, type: 3}
+      count: 3
+    - prefab: {fileID: 1000000000000000005, guid: 01baaeff301c5c4438e0308e89450e3c, type: 3}
+      count: 3
+    - prefab: {fileID: 1000000000000000005, guid: a4d48a29dd8162b48ae2215c761c162a, type: 3}
+      count: 3
+    - prefab: {fileID: 1000000000000000005, guid: 7f8deae2f031b6f4d9fa910b4691db12, type: 3}
+      count: 3
+    - prefab: {fileID: 1000000000000000005, guid: b333339168de4274cb42401194824fe8, type: 3}
+      count: 3
+    - prefab: {fileID: 1000000000000000005, guid: a434755259bfea448b2090b718b3beab, type: 3}
+      count: 3
+  - name: "3\uCE35 \uACE0\uAE30\xB7\uC0DD\uC120"
+    bottom: -27
+    foodIds:
+    - Meat
+    - Sausage
+    - Tuna
+    extras:
+    - prefab: {fileID: 1000000000000000005, guid: 485dfce226656834d8214d6ead64dfd1, type: 3}
+      count: 3
+    - prefab: {fileID: 1000000000000000005, guid: 3974ae0444e111b4b91903174bde1d1d, type: 3}
+      count: 3
+    - prefab: {fileID: 1000000000000000005, guid: 8b7ab49c0865f4e42979310d29788f0f, type: 3}
+      count: 3
+    - prefab: {fileID: 1000000000000000005, guid: 5283e41845921f74eb8198119a652181, type: 3}
+      count: 4
+    - prefab: {fileID: 1000000000000000005, guid: 3886cec80b05a5a408046d63afed596b, type: 3}
+      count: 4
+    - prefab: {fileID: 1000000000000000005, guid: 37fc7eaea7ae13b46bc83f71fd039e8c, type: 3}
+      count: 4
+    - prefab: {fileID: 1000000000000000005, guid: 2c9b1cedc8addc64581d0f946830b724, type: 3}
+      count: 4
+  - name: "4\uCE35 \uB0C9\uB3D9\uACE0"
+    bottom: -50
+    foodIds: []
+    extras:
+    - prefab: {fileID: 1000000000000000005, guid: 3cddb11b698f45946807befcdc3e1351, type: 3}
+      count: 4
+    - prefab: {fileID: 1000000000000000005, guid: 19f626d0892cb214ab4c25f56812a8fc, type: 3}
+      count: 4
+    - prefab: {fileID: 1000000000000000005, guid: bfca02033611b3c409fd949006d8f8b5, type: 3}
+      count: 4
+    - prefab: {fileID: 1000000000000000005, guid: a0a23c51f66f1674eb07594459d1ddc7, type: 3}
+      count: 4
+    - prefab: {fileID: 1000000000000000005, guid: f53e0ef683767ea4bbdb7dd57cdaaabf, type: 3}
+      count: 4
+    - prefab: {fileID: 1000000000000000005, guid: 12095155f21666b4984a964530e25e86, type: 3}
+      count: 4
+    - prefab: {fileID: 1000000000000000005, guid: f28ef2b332af8924b9cba2a56ea350cf, type: 3}
+      count: 4
+    - prefab: {fileID: 1000000000000000005, guid: c547fb03ee554684fb054e563d94fb57, type: 3}
+      count: 4
+    - prefab: {fileID: 1000000000000000005, guid: ffae57a6eaeb4204fa8d50df655ba00a, type: 3}
+      count: 4
+    - prefab: {fileID: 1000000000000000005, guid: 485159fcb42fa954c96181c2b4b5d2b9, type: 3}
+      count: 4

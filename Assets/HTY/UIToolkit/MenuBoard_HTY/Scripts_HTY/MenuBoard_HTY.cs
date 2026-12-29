@@ -8,7 +8,7 @@ namespace HTY.Hud
 {
     /// <summary>
     /// 주문받은 요리 하나를 보여 주는 책 모양 메뉴판. Show로 띄우면 덮인 책이 화면 앞에서 바닥으로 떨어진 뒤 저절로 펼쳐진다.
-    /// 펼친 책의 오른쪽 테두리를 누르면 책이 덮이고 사라진다. 그 전에는 닫히지 않는다.
+    /// 펼친 책의 바깥이나 오른쪽 테두리를 누르면 책이 덮이고 사라진다. 그 전에는 닫히지 않는다.
     /// 재료를 누르면 레시피 북이 그 재료 쪽으로 열리고, 책을 닫으면 펼쳐진 메뉴판으로 바로 돌아온다.
     /// 레시피 북에 아직 등록되지 않은 재료는 ???로 보이고 눌리지 않는다.
     /// </summary>
@@ -44,7 +44,7 @@ namespace HTY.Hud
         [SerializeField, Min(0.05f)] float landTime = 0.25f;
         [Tooltip("표지가 넘어가며 펼쳐지는 시간")]
         [SerializeField, Min(0.05f)] float openTime = 0.45f;
-        [Tooltip("오른쪽 테두리를 눌렀을 때 책이 덮이는 시간")]
+        [Tooltip("책 바깥이나 오른쪽 테두리를 눌렀을 때 책이 덮이는 시간")]
         [SerializeField, Min(0.05f)] float foldTime = 0.35f;
         [Tooltip("책이 다 덮인 뒤 사라지기까지의 시간")]
         [SerializeField, Min(0.05f)] float leaveTime = 0.5f;
@@ -56,6 +56,7 @@ namespace HTY.Hud
         [Header("책 소리 (비워 두면 소리가 나지 않는다)")]
         [SerializeField] AudioClip landSound;
         [SerializeField] AudioClip openSound;
+        [Tooltip("책이 다 덮이는 순간에 난다")]
         [SerializeField] AudioClip foldSound;
 
         FoodBook_HTY book;
@@ -99,8 +100,14 @@ namespace HTY.Hud
         public void Close()
         {
             if (!IsOpen) return;
-            PlaySound(foldSound);
             SetPhase(Phase.Folding);
+        }
+
+        // 왼쪽 면은 클릭을 받지 않아 뒤의 배경이 눌리므로, 책 위인지 직접 확인한다.
+        void CloseFromOutside(ClickEvent click)
+        {
+            if (page.worldBound.Contains(click.position) || coverInside.worldBound.Contains(click.position)) return;
+            Close();
         }
 
         void Hide()
@@ -128,6 +135,7 @@ namespace HTY.Hud
             descriptionLabel = root.Q<Label>("menu-description");
 
             root.Q<Button>("menu-close").clicked += Close;
+            backdrop.RegisterCallback<ClickEvent>(CloseFromOutside);
             ApplySerifFont();
             backdrop.RegisterCallback<GeometryChangedEvent>(e => Pose());
             effects.generateVisualContent += DrawEffects;
@@ -183,6 +191,7 @@ namespace HTY.Hud
                     SetPhase(Phase.Open);
                     break;
                 case Phase.Folding:
+                    PlaySound(foldSound);
                     Burst(Mathf.RoundToInt(dustCount * 0.6f), 0.65f);
                     SetPhase(Phase.Leaving);
                     break;

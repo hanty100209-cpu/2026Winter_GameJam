@@ -20,6 +20,7 @@ namespace JCY
         private BurstEffect_JCY effect;
         private int branchCount;
         private float lengthPercent;
+        private float rushSpeed;
 
         /// <summary>터질 때 나오는 가지 수를 늘린다. 음식 폭발 노드가 부른다.</summary>
         public void AddBranches(int amount) => branchCount = Mathf.Max(0, branchCount + amount);
@@ -27,11 +28,15 @@ namespace JCY
         /// <summary>터질 때 뻗는 가지를 늘린다. 20이면 +20%. 음식 폭발 범위 노드가 부른다.</summary>
         public void AddLengthPercent(float amount) => lengthPercent = Mathf.Max(0f, lengthPercent + amount);
 
+        /// <summary>터진 가지에 감염된 음식이 이 속도(유닛/초)로 끝까지 썩게 한다. 도미노 노드가 부른다.</summary>
+        public void SetRushSpeed(float speed) => rushSpeed = Mathf.Max(0f, speed);
+
         /// <summary>노드가 더한 값을 모두 지운다.</summary>
         public void ClearNodeEffects()
         {
             branchCount = 0;
             lengthPercent = 0f;
+            rushSpeed = 0f;
         }
 
         private void Awake()
@@ -53,7 +58,7 @@ namespace JCY
 
             Vector2 length = branchLength + Vector2.one * (bounds.size.x * lengthPerFoodWidth);
             length *= 1f + lengthPercent / 100f;
-            burst.Burst(center, branchCount, length, radius * 0.85f, food);
+            burst.Burst(center, branchCount, length, radius * 0.85f, food, rushSpeed);
 
             effect.Puff(center, 70, 7f, radius, dustColor);
             effect.Ring(center, radius * 2.6f, 0.45f, dustColor);

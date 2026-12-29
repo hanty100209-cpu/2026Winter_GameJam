@@ -34,10 +34,8 @@ public class KTH_ShadowCutsceneSettings : ScriptableObject
     public AudioClip shadowSound;
     public AudioClip[] stepSounds;
     public AudioClip[] pullSounds;
-    [Tooltip("사람이 쓰러져 바닥에 닿는 소리")]
+    [Tooltip("사람이 쓰러져 바닥에 닿는 소리. 쓰러지는 사람마다 한 번씩 난다")]
     public AudioClip fallSound;
-    [Tooltip("여러 사람이 한꺼번에 쓰러지는 소리")]
-    public AudioClip groupFallSound;
     [Tooltip("불이 꺼지는 소리")]
     public AudioClip lightSound;
 

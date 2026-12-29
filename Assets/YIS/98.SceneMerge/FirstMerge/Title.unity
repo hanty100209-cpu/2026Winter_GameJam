@@ -1690,6 +1690,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3452d2a42b740694dafd73f6c781dfcb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JCY.StartButton
+  hoverScale: 1.08
+  pressScale: 0.94
+  scaleDuration: 0.12
   tinyWorldCamera: {fileID: 0}
   titleUI: {fileID: 1429515675}
   mainGameSceneName: MainGame

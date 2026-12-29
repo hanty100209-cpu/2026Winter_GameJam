@@ -41,11 +41,14 @@ public static class KTH_ShadowOthers
         new Person { scale = 0.97f, yaw = -30f, toward = 1f, bow = 0.8f, delay = 0.16f, pace = 1.03f, strength = 0.90f, shape = new KTH_ShadowShape { width = 1.0f, hair = 0 }, stand = Pose(-30f, 1f, 3f, 3f, 8f, 0f, 14f, 48f, 8f, 20f, 2f, 5f, -2f, 4f) },
     };
 
+    /// <summary>index번째 사람이 바닥에 닿는 때. fallStart부터 센다.</summary>
+    public static float LandTime(int index) => People[index].delay + People[index].pace * CollapseTime;
+
     /// <summary>가장 늦게 무너지는 사람이 가져간 사람보다 얼마나 늦는지.</summary>
     public static float LastDelay(int count)
     {
         float last = 0f;
-        for (int i = 0; i < count; i++) last = Mathf.Max(last, People[i].delay + People[i].pace * CollapseTime - KTH_ShadowTimeline.FallTime);
+        for (int i = 0; i < count; i++) last = Mathf.Max(last, LandTime(i) - KTH_ShadowTimeline.FallTime);
         return last;
     }
 

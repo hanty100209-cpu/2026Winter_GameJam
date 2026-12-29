@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace JCY
 {
-    /// <summary>저장하는 진행 상태. 웹 빌드에서도 되도록 PlayerPrefs에 씬마다 하나씩 둔다.</summary>
+    /// <summary>하루를 시작할 때의 진행 상태. 웹 빌드에서도 되도록 PlayerPrefs에 씬마다 하나씩 둔다.</summary>
     [Serializable]
     public class SaveData_JCY
     {
@@ -18,7 +18,6 @@ namespace JCY
         private const string KeyPrefix = "JCY.Save.";
 
         public int day = 1;
-        public int completedOrders;
         public int survivors;
         public int nutrition;
         public int moisture;

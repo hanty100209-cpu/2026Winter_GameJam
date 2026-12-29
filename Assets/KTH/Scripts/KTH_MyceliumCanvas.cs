@@ -26,9 +26,9 @@ public class KTH_MyceliumCanvas : MonoBehaviour
     private byte[] pixels;
     private int width;
     private int height;
-    private bool dirty;
 
     // 캔버스가 크면 매 프레임 통째로 올리는 것이 느리므로, 타일로 나눠 바뀐 곳만 올린다.
+    // 화면 밖의 타일은 표시만 해 두었다가, 카메라에 보일 때 올린다.
     private const int TileSize = 64;
     private const int MaxPartialTiles = 48; // 이보다 많이 바뀌면 통째로 올리는 편이 낫다
     private readonly List<int> dirtyTiles = new List<int>();
@@ -72,14 +72,13 @@ public class KTH_MyceliumCanvas : MonoBehaviour
         spriteRenderer.sortingOrder = sortingOrder;
 
         Clear();
-        Upload();
+        UploadAll();
     }
 
-    private void LateUpdate()
-    {
-        // 한 프레임에 선분을 아무리 많이 그려도 GPU 업로드는 한 번만 한다.
-        if (dirty) Upload();
-    }
+    // 시점은 LateUpdate에서도 움직이므로, 위치가 다 정해진 뒤인 그리기 직전에 올린다.
+    private void OnEnable() => RenderPipelineManager.beginCameraRendering += OnBeginCamera;
+
+    private void OnDisable() => RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
 
     private void OnDestroy()
     {
@@ -92,7 +91,7 @@ public class KTH_MyceliumCanvas : MonoBehaviour
     public void Clear()
     {
         System.Array.Clear(pixels, 0, pixels.Length);
-        dirty = allDirty = true;
+        allDirty = true;
     }
 
     /// <summary>두 점을 잇는 선분을 덧그린다. depth 0이 줄기, 클수록 잔가지.</summary>
@@ -128,6 +127,25 @@ public class KTH_MyceliumCanvas : MonoBehaviour
                 float dx = x - center, dy = y - center;
                 if (dx * dx + dy * dy > diameter * diameter * 0.25f) continue;
                 Stamp(p.x - diameter / 2 + x, p.y - diameter / 2 + y, 1, DepthValues[0]);
+            }
+        }
+    }
+
+    /// <summary>둥근 범위 안에 그려진 균사를 지운다.</summary>
+    public void Erase(Vector2 position, float radius)
+    {
+        Vector2Int center = WorldToPixel(position);
+        int reach = Mathf.CeilToInt(radius * pixelsPerUnit);
+        float limit = radius * pixelsPerUnit * radius * pixelsPerUnit;
+        for (int y = Mathf.Max(center.y - reach, 0); y <= Mathf.Min(center.y + reach, height - 1); y++)
+        {
+            for (int x = Mathf.Max(center.x - reach, 0); x <= Mathf.Min(center.x + reach, width - 1); x++)
+            {
+                int dx = x - center.x, dy = y - center.y;
+                int index = y * width + x;
+                if (dx * dx + dy * dy > limit || pixels[index] == 0) continue;
+                pixels[index] = 0;
+                MarkDirty(x, y);
             }
         }
     }
@@ -194,28 +212,91 @@ public class KTH_MyceliumCanvas : MonoBehaviour
 
     private void MarkDirty(int x, int y)
     {
-        dirty = true;
         int tile = y / TileSize * tileColumns + x / TileSize;
         if (isTileDirty[tile]) return;
         isTileDirty[tile] = true;
         dirtyTiles.Add(tile);
     }
 
-    private void Upload()
+    private void OnBeginCamera(ScriptableRenderContext context, Camera view)
     {
-        if (allDirty || tileTexture == null || dirtyTiles.Count > MaxPartialTiles)
+        if (!allDirty && dirtyTiles.Count == 0) return;
+        if (view.cameraType == CameraType.Preview || (view.cullingMask & (1 << gameObject.layer)) == 0) return;
+
+        if (allDirty)
         {
-            texture.SetPixelData(pixels, 0);
-            texture.Apply(false);
-        }
-        else
-        {
-            foreach (int tile in dirtyTiles) UploadTile(tile);
+            UploadAll();
+            return;
         }
 
+        RectInt visible = GetVisibleTiles(view);
+        int count = 0;
+        foreach (int tile in dirtyTiles)
+        {
+            if (IsVisible(tile, visible)) count++;
+        }
+        if (count == 0) return;
+        if (tileTexture == null || count > MaxPartialTiles)
+        {
+            UploadAll();
+            return;
+        }
+
+        // 보이는 타일은 올리고, 안 보이는 타일만 목록에 남긴다.
+        int kept = 0;
+        for (int i = 0; i < dirtyTiles.Count; i++)
+        {
+            int tile = dirtyTiles[i];
+            if (IsVisible(tile, visible))
+            {
+                UploadTile(tile);
+                isTileDirty[tile] = false;
+            }
+            else
+            {
+                dirtyTiles[kept++] = tile;
+            }
+        }
+        dirtyTiles.RemoveRange(kept, dirtyTiles.Count - kept);
+    }
+
+    private bool IsVisible(int tile, RectInt visible) =>
+        visible.Contains(new Vector2Int(tile % tileColumns, tile / tileColumns));
+
+    /// <summary>카메라에 보이는 타일의 범위. 화면 네 귀퉁이가 캔버스 평면에 닿는 곳으로 구한다.</summary>
+    private RectInt GetVisibleTiles(Camera view)
+    {
+        var plane = new Plane(Vector3.forward, transform.position);
+        Vector2 min = Vector2.positiveInfinity;
+        Vector2 max = Vector2.negativeInfinity;
+        for (int i = 0; i < 4; i++)
+        {
+            Ray ray = view.ViewportPointToRay(new Vector3(i & 1, i >> 1, 0f));
+            // 평면에 닿지 않는 귀퉁이가 있으면 범위를 정할 수 없으므로 모두 보이는 것으로 친다.
+            if (!plane.Raycast(ray, out float distance)) return new RectInt(0, 0, tileColumns, isTileDirty.Length / tileColumns);
+            Vector2 corner = ray.GetPoint(distance);
+            min = Vector2.Min(min, corner);
+            max = Vector2.Max(max, corner);
+        }
+
+        // 외곽선이 옆 픽셀을 읽으므로 한 픽셀 넓게 잡는다. 캔버스를 벗어난 값은 잘라 낸다.
+        Vector2Int minPixel = WorldToPixel(min) - Vector2Int.one;
+        Vector2Int maxPixel = WorldToPixel(max) + Vector2Int.one;
+        int startX = Mathf.Clamp(minPixel.x, 0, width) / TileSize;
+        int startY = Mathf.Clamp(minPixel.y, 0, height) / TileSize;
+        int endX = Mathf.Clamp(maxPixel.x, -1, width - 1);
+        int endY = Mathf.Clamp(maxPixel.y, -1, height - 1);
+        if (endX < 0 || endY < 0) return new RectInt(0, 0, 0, 0);
+        return new RectInt(startX, startY, Mathf.Max(0, endX / TileSize + 1 - startX), Mathf.Max(0, endY / TileSize + 1 - startY));
+    }
+
+    private void UploadAll()
+    {
+        texture.SetPixelData(pixels, 0);
+        texture.Apply(false);
         foreach (int tile in dirtyTiles) isTileDirty[tile] = false;
         dirtyTiles.Clear();
-        dirty = allDirty = false;
+        allDirty = false;
     }
 
     /// <summary>타일 하나만 작은 텍스처에 담아 올린 뒤, GPU에서 제자리에 복사한다.</summary>

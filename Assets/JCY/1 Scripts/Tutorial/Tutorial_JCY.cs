@@ -193,15 +193,17 @@ namespace JCY
             teachesNode = false;
             refillMoisture = false;
 
-            // 첫 주문을 받는다. 메뉴판이 저절로 떴다가 주문 카드로 날아간 뒤에 안내한다.
+            // 첫 주문을 받는다. 카드를 눌러 메뉴판을 여는 것을 배우는 단계이므로 저절로 뜨지 않게 한다.
             HideHint();
+            order.AutoMenuPaused = true;
             order.OrdersPaused = false;
-            while (order.Current == null || menuBoard.IsShowing) yield return null;
+            while (order.Current == null) yield return null;
             Say(5, "놈들이 곧 처먹을 음식이다", "주문 카드를 눌러 메뉴를 확인해라. 어떤 재료를 가져갈지 알 수 있다");
             targetElement = hudRoot.Q("order-card");
             while (!menuBoard.IsShowing) yield return null;
             while (menuBoard.IsShowing) yield return null;
 
+            order.AutoMenuPaused = false;
             order.TimerPaused = false;
             Say(6, "한 놈도 살려두지 마라!", "시간이 끝나기 전에 주문 재료를 썩혀라. 썩은 재료를 먹은 인간은 죽는다");
             yield return new WaitForSecondsRealtime(lastStepTime);
@@ -215,6 +217,7 @@ namespace JCY
             isRunning = false;
             order.OrdersPaused = false;
             order.TimerPaused = false;
+            order.AutoMenuPaused = false;
             PlayerPrefs.SetInt(DoneKey, 1);
             PlayerPrefs.Save();
             gameObject.SetActive(false);

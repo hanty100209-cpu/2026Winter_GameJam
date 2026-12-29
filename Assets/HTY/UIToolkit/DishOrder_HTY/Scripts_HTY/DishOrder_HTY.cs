@@ -17,6 +17,7 @@ namespace HTY.Hud
     /// <summary>
     /// 사람들이 주문하는 요리. 무작위 요리를 책 모양 메뉴판으로 보여 주고, 책을 덮으면 왼쪽 위 패널에 요리와 남은 시간을 띄우고 재료를 빛나게 하고, 시간이 끝나면 사람이 냉장고에서 그 재료를 꺼내 간다.
     /// 꺼내 간 재료가 변이(완전 감염)되어 있으면 감염도만큼 생존 인간 수가 줄고, 기한 안에 0이 되면 해피 엔딩, 기한이 지나도 남아 있으면 배드 엔딩이다.
+    /// 단, 완전히 감염된 재료에는 확률로 푸른 곰팡이가 피고, 그것이 하나라도 들어간 요리는 맛있어져서 아무도 죽지 않는다.
     /// 재료의 자리는 하루가 시작할 때 난이도에 맞춰 무작위로 정해지고(FoodPlacement_HTY), 가져가거나 쥐가 먹은 재료는 다음 주문 전에 사람이 같은 자리에 다시 채운다.
     /// 주문을 정해진 수만큼 받으면 하루가 끝난다. 다음 날에는 균사와 음식이 처음으로 돌아가고 찍은 특성만 남는다.
     /// </summary>
@@ -28,6 +29,8 @@ namespace HTY.Hud
         const long PopTime = 120; // 패널이 커졌다가 돌아오기까지의 시간 (밀리초)
         const string UrgentClass = "order--urgent";
         const string LossClass = "order__result--loss";
+        const string BlueClass = "order__result--blue";
+        const string NoticeShownClass = "notice--shown";
         const string GlowPrefabName = "IngredientGlow_HTY";
         const string RatsPrefabName = "RatSpawner_HTY";
         const string DayShownClass = "day--shown";
@@ -71,6 +74,12 @@ namespace HTY.Hud
         [Tooltip("게임을 시작할 때의 생존 인간 수. HUD의 Survivors 대신 이 값을 쓴다")]
         [SerializeField, Min(1)] int startSurvivors = 500;
 
+        [Header("푸른 곰팡이")]
+        [Tooltip("음식이 완전히 감염될 때 푸른 곰팡이가 될 확률. 푸른 곰팡이가 든 요리로는 아무도 죽지 않는다")]
+        [SerializeField, Range(0f, 1f)] float blueMoldChance = 0.1f;
+        [Tooltip("푸른 곰팡이 알림을 보여 주는 시간 (초)")]
+        [SerializeField, Min(0.5f)] float blueNoticeTime = 4f;
+
         [Header("일차")]
         [Tooltip("하루에 받는 주문 수. 다 받으면 다음 날로 넘어간다")]
         [SerializeField, Min(1)] int ordersPerDay = 5;
@@ -108,11 +117,13 @@ namespace HTY.Hud
         readonly List<Slot> slots = new List<Slot>();
         FoodBook_HTY book;
         MenuBoard_HTY menuBoard;
-        VisualElement card, image, ingredients, timer, fill, dayScreen;
-        Label captionLabel, nameLabel, timeLabel, resultLabel, nextDayLabel, dayTitle, dayText;
+        VisualElement card, image, ingredients, timer, fill, dayScreen, blueNotice, blueImage;
+        Label captionLabel, nameLabel, timeLabel, resultLabel, nextDayLabel, dayTitle, dayText, blueTitle, blueText;
         Coroutine taking;
         FoodPlacement_HTY placement;
         EndingView_HTY ending;
+        KTH_FoodManager foodManager;
+        IVisualElementScheduledItem noticeHiding;
         bool isPaused; // 메뉴판이나 엔딩 때문에 게임을 멈춘 동안 true
 
         /// <summary>며칠째인지. 1부터 시작한다.</summary>
@@ -128,6 +139,8 @@ namespace HTY.Hud
         public bool OrdersPaused { get; set; }
         /// <summary>true인 동안 주문의 제한 시간이 흐르지 않는다. 튜토리얼에서 쓴다.</summary>
         public bool TimerPaused { get; set; }
+        /// <summary>true인 동안 주문이 들어와도 메뉴판이 저절로 뜨지 않고 주문 카드만 나온다. 카드를 눌러 여는 것은 된다. 튜토리얼에서 쓴다.</summary>
+        public bool AutoMenuPaused { get; set; }
 
         /// <summary>엔딩이 나올 때. 해피 엔딩이면 true.</summary>
         public event Action<bool> Ended;
@@ -184,6 +197,8 @@ namespace HTY.Hud
             BindUI();
             CreateSlots();
             book.KnownFoodsChanged += RefreshIngredients;
+            foodManager = KTH_FoodManager.Instance;
+            foodManager.FullyInfected += TryBlueMold;
 
             DishSO_HTY last = null;
             while (true)
@@ -200,7 +215,7 @@ namespace HTY.Hud
                 OrderCount++;
                 ShowOrder();
 
-                if (showMenu) menuBoard.Show(Current);
+                if (showMenu && !AutoMenuPaused) menuBoard.Show(Current);
                 while (menuBoard.IsShowing)
                 {
                     SetPaused(true);
@@ -208,7 +223,7 @@ namespace HTY.Hud
                 }
                 SetPaused(false);
                 RevealCard();
-                glow.Show(Current);
+                glow.Show(Current, book);
 
                 for (; TimeLeft > 0f; TimeLeft -= TimerPaused ? 0f : Time.deltaTime)
                 {
@@ -243,6 +258,7 @@ namespace HTY.Hud
         {
             SetPaused(false); // 책을 보던 중에 씬을 떠나도 다음 씬이 멈춰 있지 않게 한다.
             if (book != null) book.KnownFoodsChanged -= RefreshIngredients;
+            if (foodManager != null) foodManager.FullyInfected -= TryBlueMold;
         }
 
         void BindUI()
@@ -254,6 +270,11 @@ namespace HTY.Hud
             timer = root.Q("order-timer");
             fill = root.Q("order-fill");
             ending = new EndingView_HTY(root);
+            blueNotice = root.Q("blue-notice");
+            blueImage = root.Q("blue-image");
+            blueTitle = root.Q<Label>("blue-title");
+            blueText = root.Q<Label>("blue-text");
+            noticeHiding = blueNotice.schedule.Execute(() => blueNotice.RemoveFromClassList(NoticeShownClass));
             dayScreen = root.Q("day-screen");
             dayTitle = root.Q<Label>("day-title");
             dayText = root.Q<Label>("day-text");
@@ -296,21 +317,49 @@ namespace HTY.Hud
             return Mathf.Max(0, today.min - dish.Grade, dish.Grade - today.max);
         }
 
-        /// <summary>냉장고에서 재료를 가져가고, 변이된 재료의 감염도만큼 생존 인간 수를 줄인다.</summary>
+        // 다 썩은 음식에 확률로 푸른 곰팡이가 핀다. 지금 주문을 망칠 수 있으면 미리 알려 준다.
+        void TryBlueMold(KTH_Food food)
+        {
+            if (Random.value >= blueMoldChance) return;
+            food.gameObject.AddComponent<BlueMold_HTY>();
+
+            IngredientSO_HTY ingredient = Current == null ? null : Current.Ingredients.FirstOrDefault(i => i != null && IsSame(food, i));
+            if (ingredient == null) return;
+            List<KTH_Food> others = FindFoods().FindAll(other => other != food && IsSame(other, ingredient) && !BlueMold_HTY.IsOn(other));
+            if (others.Exists(other => other.IsFullyInfected)) return; // 사람은 그것을 가져간다
+            string advice = others.Count > 0 ? $"\n다른 {ingredient.DisplayName} 하나를 완전히 감염시키면 막을 수 있습니다" : "";
+            ShowBlueNotice(ingredient, $"{ingredient.DisplayName}에 푸른 곰팡이가 피었습니다", "이대로면 요리가 맛있어져서 아무도 죽지 않습니다" + advice);
+        }
+
+        void ShowBlueNotice(IngredientSO_HTY ingredient, string title, string text)
+        {
+            blueImage.style.backgroundImage = new StyleBackground(ingredient.Image);
+            blueTitle.text = title;
+            blueText.text = text;
+            blueNotice.AddToClassList(NoticeShownClass);
+            noticeHiding.ExecuteLater((long)(blueNoticeTime * 1000f));
+        }
+
+        /// <summary>
+        /// 냉장고에서 재료를 가져가고, 변이된 재료의 감염도만큼 생존 인간 수를 줄인다.
+        /// 푸른 곰팡이가 핀 재료가 하나라도 있으면 아무도 죽지 않는다.
+        /// </summary>
         void Serve(DishSO_HTY dish)
         {
             List<KTH_Food> foods = FindFoods();
             var mutated = new List<string>();
+            IngredientSO_HTY blue = null;
             int infection = 0;
             var taken = new List<KTH_Food>();
             foreach (IngredientSO_HTY ingredient in dish.Ingredients)
             {
                 if (ingredient == null) continue;
-                // 같은 재료가 여러 개면 가장 많이 감염된 것을 가져간다.
-                KTH_Food food = foods.Where(f => IsSame(f, ingredient)).OrderByDescending(f => f.InfectionRatio).FirstOrDefault();
+                // 같은 재료가 여러 개면 가장 많이 감염된 것을, 똑같이 다 감염됐으면 푸른 곰팡이가 아닌 것을 가져간다.
+                KTH_Food food = foods.Where(f => IsSame(f, ingredient)).OrderByDescending(f => f.InfectionRatio).ThenBy(BlueMold_HTY.IsOn).FirstOrDefault();
                 if (food == null) continue;
                 foods.Remove(food);
-                if (food.IsFullyInfected)
+                if (BlueMold_HTY.IsOn(food)) blue = ingredient;
+                else if (food.IsFullyInfected)
                 {
                     mutated.Add(ingredient.DisplayName);
                     infection += ingredient.Infection;
@@ -320,6 +369,11 @@ namespace HTY.Hud
             taking = StartCoroutine(TakeAway(taken));
 
             int lost = Mathf.Min(infection, hud.Survivors);
+            if (blue != null)
+            {
+                ShowSaved(blue, lost);
+                return;
+            }
             hud.Survivors -= lost;
             ShowResult(mutated, lost);
         }
@@ -373,6 +427,7 @@ namespace HTY.Hud
             List<Slot> empty = slots.FindAll(slot => slot.food == null);
             if (!refill || empty.Count == 0) yield break;
             resultLabel.RemoveFromClassList(LossClass);
+            resultLabel.RemoveFromClassList(BlueClass);
             resultLabel.text = "사람이 냉장고를 다시 채우는 중…";
 
             var placing = new List<Coroutine>();
@@ -488,8 +543,28 @@ namespace HTY.Hud
             card.EnableInClassList(UrgentClass, TimeLeft <= urgentTime);
         }
 
+        // 재료를 감염시켰는데도 사람이 줄지 않은 까닭을 알려 준다.
+        void ShowSaved(IngredientSO_HTY blue, int saved)
+        {
+            ShowResult(new List<string>(), 0);
+            resultLabel.AddToClassList(BlueClass);
+            resultLabel.text = $"생존 인간 -0\n원인: {blue.DisplayName}에 핀 푸른 곰팡이";
+            string reason = $"{blue.DisplayName}에 핀 푸른 곰팡이가 요리를 맛있게 만들었습니다";
+            if (saved > 0) reason += $"\n다른 재료의 감염도 소용없어져 {saved}명이 살아남았습니다";
+            StartCoroutine(ShowSavedNotice(blue, reason));
+        }
+
+        // 음식을 가져가는 컷신 동안에는 UI가 숨으므로, 컷신이 끝난 뒤에 보여 준다. 컷신은 이 프레임의 끝에서 시작한다.
+        IEnumerator ShowSavedNotice(IngredientSO_HTY blue, string reason)
+        {
+            yield return null;
+            while (KTH_ShadowCutscene.IsPlaying) yield return null;
+            ShowBlueNotice(blue, "푸른 곰팡이 때문에 아무도 죽지 않았습니다", reason);
+        }
+
         void ShowResult(List<string> mutated, int lost)
         {
+            resultLabel.RemoveFromClassList(BlueClass);
             timer.AddToClassList(HiddenClass);
             resultLabel.RemoveFromClassList(HiddenClass);
             resultLabel.EnableInClassList(LossClass, lost > 0);
