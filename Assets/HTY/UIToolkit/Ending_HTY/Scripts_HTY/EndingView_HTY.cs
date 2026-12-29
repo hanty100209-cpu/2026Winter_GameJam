@@ -31,7 +31,7 @@ namespace HTY.Hud
 
         /// <summary>배드 엔딩: 기한이 지났는데 인간이 살아남았다.</summary>
         public void ShowBad(int day, int survivors) =>
-            Show("ending--bad", "배드 엔딩", "냉장고 대청소", $"{day}일이 지나도록 인간 {survivors}명이 살아남았습니다\n사람들은 곰팡이 핀 냉장고를 통째로 내다 버렸습니다");
+            Show("ending--bad", "배드 엔딩", "소독 완료", $"{day}일이 지나도록 인간 {survivors}명이 살아남았습니다\n팡팡이는 소독되고 냉장고는 반짝반짝해졌습니다");
 
         void Show(string kindClass, string kindText, string titleText, string bodyText)
         {
