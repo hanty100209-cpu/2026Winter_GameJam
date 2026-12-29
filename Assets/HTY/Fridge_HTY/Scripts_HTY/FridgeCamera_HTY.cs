@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace HTY.Fridge
 {
-    /// <summary>오른쪽 버튼으로 냉장고를 잡고 끌어 시점을 옮긴다. 시점은 냉장고 밖으로 나가지 않는다.</summary>
+    /// <summary>오른쪽 버튼이나 휠 버튼으로 냉장고를 잡고 끌어 시점을 옮기고, 휠을 굴려 크기를 바꾼다. 시점은 냉장고 밖으로 나가지 않는다.</summary>
     [RequireComponent(typeof(Camera))]
     public class FridgeCamera_HTY : MonoBehaviour
     {
@@ -14,6 +14,10 @@ namespace HTY.Fridge
         [SerializeField] Rect area = new Rect(-21.9f, -35.4f, 43.8f, 70.8f);
         [Tooltip("1이면 잡은 곳이 마우스를 그대로 따라온다. 키우면 조금만 끌어도 많이 움직인다")]
         [SerializeField, Min(0.1f)] float dragSpeed = 1f;
+        [Tooltip("휠을 한 칸 굴릴 때 크기가 바뀌는 정도")]
+        [SerializeField, Min(0f)] float zoomSpeed = 0.14f;
+        [Tooltip("가장 가까이 봤을 때 화면에 담기는 높이 (월드 단위)")]
+        [SerializeField, Min(1f)] float closestHeight = 6f;
         [Tooltip("버튼으로 처음 시점에 돌아가는 데 걸리는 시간 (초)")]
         [SerializeField, Min(0.01f)] float returnTime = 0.7f;
 
@@ -50,7 +54,7 @@ namespace HTY.Fridge
             returnProgress = 1f;
         }
 
-        /// <summary>처음 시점으로 부드럽게 돌아간다. 도중에 오른쪽 버튼으로 끌면 멈춘다.</summary>
+        /// <summary>처음 시점으로 부드럽게 돌아간다. 도중에 끌거나 휠을 굴리면 멈춘다.</summary>
         public void ReturnToStart()
         {
             dragging = false;
@@ -81,6 +85,7 @@ namespace HTY.Fridge
         void MoveView()
         {
             Drag();
+            Zoom();
             if (dragging) returnProgress = 1f;
             if (returnProgress >= 1f) return;
 
@@ -94,10 +99,32 @@ namespace HTY.Fridge
             if (mouse == null) return;
 
             Vector2 pointer = mouse.position.ReadValue();
-            if (mouse.rightButton.wasPressedThisFrame) dragging = !IsPointerOverUI();
-            else if (!mouse.rightButton.isPressed) dragging = false;
+            if (mouse.rightButton.wasPressedThisFrame || mouse.middleButton.wasPressedThisFrame) dragging = !IsPointerOverUI();
+            else if (!mouse.rightButton.isPressed && !mouse.middleButton.isPressed) dragging = false;
             else if (dragging) Move((ToWorld(lastPointer) - ToWorld(pointer)) * dragSpeed);
             lastPointer = pointer;
+        }
+
+        /// <summary>마우스가 가리키는 곳을 그대로 둔 채 가까워지거나 멀어진다. 냉장고 폭보다 넓게 보지는 않는다.</summary>
+        void Zoom()
+        {
+            Mouse mouse = Mouse.current;
+            if (mouse == null) return;
+            float scroll = mouse.scroll.ReadValue().y;
+            if (Mathf.Abs(scroll) < 0.01f || IsPointerOverUI()) return;
+
+            Vector2 pointer = mouse.position.ReadValue();
+            if (!view.pixelRect.Contains(pointer)) return;
+            returnProgress = 1f;
+            Vector2 before = ToWorld(pointer);
+            float notches = Mathf.Clamp(Mathf.Abs(scroll) > 10f ? scroll / 120f : scroll, -5f, 5f); // 마우스와 설정에 따라 한 칸이 1이거나 120이다
+            float heightPerDistance = 2f * Mathf.Tan(view.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            float farthest = Mathf.Max(-startPosition.z, area.width / view.aspect / heightPerDistance);
+            float distance = Mathf.Clamp(-transform.position.z * Mathf.Exp(-notches * zoomSpeed), closestHeight / heightPerDistance, farthest);
+            Vector3 position = transform.position;
+            position.z = -distance;
+            transform.position = position;
+            Move(before - ToWorld(pointer));
         }
 
         void Move(Vector2 delta)

@@ -26,7 +26,7 @@ namespace HTY.Hud
         // 음식 id → 해석도(감염시킨 횟수). 들어 있으면 한 번 이상 감염시킨 음식이다.
         readonly Dictionary<string, int> analysis = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         int page;
-        VisualElement root, backdrop, alertDot, image, nutritionShapes, moistureShapes, infectionFill, analysisFill;
+        VisualElement root, backdrop, image, nutritionShapes, moistureShapes, infectionFill, analysisFill;
         Label nameLabel, gradeLabel, nutritionLabel, moistureLabel, infectionLabel, lossLabel, analysisLabel, speedLabel, descriptionLabel, effectLabel, mistakeLabel, progressLabel, pageLabel;
         Button prevButton, nextButton;
 
@@ -81,24 +81,22 @@ namespace HTY.Hud
             {
                 // 다음에 책을 열면 새로 알게 된 음식이 바로 보이게 한다.
                 page = foodList.foods.IndexOf(food);
-                alertDot?.RemoveFromClassList(HiddenClass);
             }
             if (isNew) KnownFoodsChanged?.Invoke();
             return isNew;
         }
 
         /// <summary>얻는 양을 게임의 실제 값으로 바꾼다. 재료 SO 원본은 바뀌지 않는다.</summary>
-        public void SetGains(string id, int nutrition, int moisture)
+        public void SetGains(string id, int nutrition, int moisture, int loss)
         {
             IngredientSO_HTY food = foodList.Find(id);
             if (food == null) return;
-            food.SetGains(nutrition, moisture);
+            food.SetGains(nutrition, moisture, loss);
             if (root != null) Refresh();
         }
 
         public void Open()
         {
-            alertDot.AddToClassList(HiddenClass);
             backdrop.RemoveFromClassList(HiddenClass);
             Refresh();
         }
@@ -134,7 +132,6 @@ namespace HTY.Hud
             analysis.Clear();
             page = 0;
             if (root == null) return;
-            alertDot.AddToClassList(HiddenClass);
             Refresh();
             KnownFoodsChanged?.Invoke();
         }
@@ -157,7 +154,6 @@ namespace HTY.Hud
         {
             root = GetComponent<UIDocument>().rootVisualElement;
             backdrop = root.Q("book-backdrop");
-            alertDot = root.Q("book-alert");
             image = root.Q("food-image");
             nutritionShapes = root.Q("nutrition-shapes");
             moistureShapes = root.Q("moisture-shapes");
@@ -179,7 +175,6 @@ namespace HTY.Hud
             prevButton = root.Q<Button>("book-prev");
             nextButton = root.Q<Button>("book-next");
 
-            root.Q<Button>("book-button").clicked += Open;
             root.Q<Button>("book-close").clicked += Close;
             prevButton.clicked += () => Turn(-1);
             nextButton.clicked += () => Turn(1);
@@ -219,7 +214,7 @@ namespace HTY.Hud
             ShowLevel(nutritionShapes, nutritionLabel, known ? foodList.nutritionLevel.GetLevel(food.Nutrition) : 0);
             ShowLevel(moistureShapes, moistureLabel, known ? foodList.moistureLevel.GetLevel(food.Moisture) : 0);
             infectionLabel.text = known ? food.Infection.ToString("N0") : Unknown;
-            lossLabel.text = known ? $"1분마다 사람 {food.Infection:N0}명 감소" : "사람이 얼마나 줄어들지 알 수 없습니다";
+            lossLabel.text = known ? $"다 썩힌 것을 가져가면 사람 {food.Infection:N0}명 감소" : "사람이 얼마나 줄어들지 알 수 없습니다";
             descriptionLabel.text = known ? food.Description : "아직 감염시키지 않은 음식입니다. 한 번 감염시키면 내용을 볼 수 있습니다.";
 
             bool hasEffect = !string.IsNullOrEmpty(food.RotEffect);

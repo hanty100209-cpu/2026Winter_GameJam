@@ -32,7 +32,7 @@ namespace JCY
         private readonly Dictionary<MyceliumSfx_JCY, float> nextTimes = new Dictionary<MyceliumSfx_JCY, float>();
         private MyceliumSoundSO_JCY sounds;
         private KTH_MyceliumNetwork network;
-        private KTH_MoldBurst moldBurst;
+        private JunSpores spores;
         private KTH_FoodManager foods;
         private AudioSource growSource, rotSource;
         private float growLevel, rotLevel;
@@ -97,16 +97,16 @@ namespace JCY
             for (int i = 0; i < PitchSourceCount; i++) pitchSources[i] = CreateSource();
         }
 
-        // KTH_MoldBurst는 네트워크의 Awake에서 붙으므로 그 뒤에 연결한다.
+        // JunSpores는 네트워크의 Awake에서 붙으므로 그 뒤에 연결한다.
         private void Start()
         {
             network.Shot += OnShot;
             network.FoodTouched += OnFoodTouched;
-            if (TryGetComponent(out moldBurst))
+            if (TryGetComponent(out spores))
             {
-                moldBurst.SporeLaunched += OnSporeLaunched;
-                moldBurst.SporeExploded += OnSporeExploded;
-                moldBurst.Bloomed += OnBloomed;
+                spores.SporeLaunched += OnSporeLaunched;
+                spores.SporeExploded += OnSporeExploded;
+                spores.Bloomed += OnBloomed;
             }
             foods = KTH_FoodManager.Instance;
             FoodPop_JCY.Popped += OnPopped;
@@ -120,11 +120,11 @@ namespace JCY
                 network.Shot -= OnShot;
                 network.FoodTouched -= OnFoodTouched;
             }
-            if (moldBurst != null)
+            if (spores != null)
             {
-                moldBurst.SporeLaunched -= OnSporeLaunched;
-                moldBurst.SporeExploded -= OnSporeExploded;
-                moldBurst.Bloomed -= OnBloomed;
+                spores.SporeLaunched -= OnSporeLaunched;
+                spores.SporeExploded -= OnSporeExploded;
+                spores.Bloomed -= OnBloomed;
             }
             FoodPop_JCY.Popped -= OnPopped;
         }

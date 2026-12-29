@@ -146,7 +146,7 @@ public class KTH_ShadowCutscene : MonoBehaviour
         {
             VisualElement root = document.rootVisualElement;
             if (root == null) continue;
-            // display를 끄면 다시 켠 뒤 메뉴판(MenuBoard_HTY)의 크기가 잡히지 않아 주문이 멈춘다. 배치는 두고 화면 밖으로 옮긴다.
+            // 배치는 두고 화면 밖으로 옮긴다.
             hiddenRoots.Add((root, root.resolvedStyle.translate, root.resolvedStyle.opacity));
             root.style.opacity = 0f;
             root.style.translate = new Translate(0f, Length.Percent(300f));
