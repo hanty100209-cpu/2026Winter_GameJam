@@ -61,10 +61,12 @@ public class KTH_MyceliumNetwork : MonoBehaviour
     private const int RedirectAttempts = 24;
     private const float AutoGrowStep = 0.03f; // 도트 한 칸쯤. 크면 뚝뚝 끊겨 보인다
     private const float MinAutoGrowInterval = 0.2f;
+    private const float StartSafeRadius = 1f;    // 시작 마디에서 이 거리 안은 갉아먹히지 않는다
     private const float SproutAngle = 50f;       // 열린 곳에서 싹이 벌어지는 각도
     private const float StuckSproutAngle = 120f; // 벽에 막힌 끝에서는 옆으로도 나올 수 있게 넓힌다
 
     private readonly List<KTH_MyceliumNode> nodes = new List<KTH_MyceliumNode>();
+    private readonly List<Vector2> startPositions = new List<Vector2>(); // 갉아먹혀도 다시 쏠 수 있게 지키는 마디들
     private readonly List<Segment> segments = new List<Segment>();
     private readonly Dictionary<Vector2Int, List<int>> segmentCells = new Dictionary<Vector2Int, List<int>>(); // 칸마다 지나가는 가지의 번호
     private int indexedSegments; // segments 중 segmentCells에 넣은 개수
@@ -274,6 +276,67 @@ public class KTH_MyceliumNetwork : MonoBehaviour
         }
         return found;
     }
+
+    /// <summary>min과 max로 정한 네모 안에서 from에 가장 가까운, 갉아먹을 수 있는 균사를 찾는다.</summary>
+    public bool TryFindGnawPoint(Vector2 min, Vector2 max, Vector2 from, out Vector2 point)
+    {
+        Vector2 nearest = from;
+        float best = float.MaxValue;
+
+        void Check(Vector2 candidate)
+        {
+            if (candidate.x < min.x || candidate.x > max.x || candidate.y < min.y || candidate.y > max.y) return;
+            float distance = (candidate - from).sqrMagnitude;
+            if (distance >= best || IsNearStart(candidate)) return;
+            best = distance;
+            nearest = candidate;
+        }
+
+        foreach (KTH_MyceliumNode node in nodes) Check(node.Position);
+
+        IndexSegments();
+        Vector2Int minCell = ToCell(min);
+        Vector2Int maxCell = ToCell(max);
+        for (int y = minCell.y; y <= maxCell.y; y++)
+        {
+            for (int x = minCell.x; x <= maxCell.x; x++)
+            {
+                if (!segmentCells.TryGetValue(new Vector2Int(x, y), out List<int> cell)) continue;
+                foreach (int index in cell) Check((segments[index].from + segments[index].to) * 0.5f);
+            }
+        }
+        point = nearest;
+        return best < float.MaxValue;
+    }
+
+    /// <summary>둥근 범위 안의 균사를 갉아먹어 없앤다. 없어진 곳에서는 이어 쏠 수 없다. 시작 마디 둘레는 지워지지 않는다.</summary>
+    public void Gnaw(Vector2 center, float radius)
+    {
+        if (IsNearStart(center)) return;
+        float limit = radius * radius;
+        bool IsInside(Vector2 position) => (position - center).sqrMagnitude <= limit;
+
+        nodes.RemoveAll(node => IsInside(node.Position) && !startPositions.Contains(node.Position));
+        stemEnds.RemoveAll(end => IsInside(end.position)); // 끊긴 끝이 허공에서 계속 자라지 않게 한다
+
+        // 가지의 번호가 밀리지 않도록 segments는 그대로 두고, 찾을 때 쓰는 칸에서만 뺀다.
+        IndexSegments();
+        Vector2 reach = Vector2.one * (radius + settings.StepLength.y); // 가운데가 범위 안인 가지가 걸친 칸을 모두 본다
+        Vector2Int min = ToCell(center - reach);
+        Vector2Int max = ToCell(center + reach);
+        for (int y = min.y; y <= max.y; y++)
+        {
+            for (int x = min.x; x <= max.x; x++)
+            {
+                if (!segmentCells.TryGetValue(new Vector2Int(x, y), out List<int> cell)) continue;
+                cell.RemoveAll(index => IsInside((segments[index].from + segments[index].to) * 0.5f));
+            }
+        }
+        canvas.Erase(center, radius);
+    }
+
+    private bool IsNearStart(Vector2 position) =>
+        startPositions.Exists(start => (start - position).sqrMagnitude < StartSafeRadius * StartSafeRadius);
 
     /// <summary>새로 자란 가지를 칸에 나눠 담는다. 일차가 바뀌어 segments가 비워졌으면 처음부터 다시 담는다.</summary>
     private void IndexSegments()
@@ -502,6 +565,7 @@ public class KTH_MyceliumNetwork : MonoBehaviour
     // 처음에는 줄기가 없으므로 어디서 시작하는지 보이게 점을 찍는다. 다른 마디는 줄기만 보인다.
     private void AddStartNode(Vector2 position)
     {
+        if (!startPositions.Contains(position)) startPositions.Add(position);
         AddNode(position, 0);
         canvas.DrawDot(position, settings.NodePixelSize);
     }

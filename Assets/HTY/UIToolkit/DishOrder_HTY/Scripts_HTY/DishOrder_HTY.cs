@@ -139,6 +139,8 @@ namespace HTY.Hud
         public bool OrdersPaused { get; set; }
         /// <summary>true인 동안 주문의 제한 시간이 흐르지 않는다. 튜토리얼에서 쓴다.</summary>
         public bool TimerPaused { get; set; }
+        /// <summary>true인 동안 주문이 들어와도 메뉴판이 저절로 뜨지 않고 주문 카드만 나온다. 카드를 눌러 여는 것은 된다. 튜토리얼에서 쓴다.</summary>
+        public bool AutoMenuPaused { get; set; }
 
         /// <summary>엔딩이 나올 때. 해피 엔딩이면 true.</summary>
         public event Action<bool> Ended;
@@ -213,7 +215,7 @@ namespace HTY.Hud
                 OrderCount++;
                 ShowOrder();
 
-                if (showMenu) menuBoard.Show(Current);
+                if (showMenu && !AutoMenuPaused) menuBoard.Show(Current);
                 while (menuBoard.IsShowing)
                 {
                     SetPaused(true);

@@ -1,4 +1,5 @@
 using DG.Tweening;
+using HTY.Sound;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -12,6 +13,10 @@ namespace JCY
     [RequireComponent(typeof(BoxCollider))]
     public class FridgeDoor : MonoBehaviour
     {
+        private const string OpenSoundPath = "Fridge/Fridge_Open";
+        private const string CloseSoundPath = "Fridge/Fridge_Close";
+        private const float CloseSoundAngle = 5f; // 닫히는 문이 이 각도 안으로 들어오면 쿵 소리를 낸다
+
         [Tooltip("다 열렸을 때의 Y 회전 각도. 음수가 앞으로 열리는 방향이다.")]
         [SerializeField, Range(-120f, 0f)] private float openAngle = -100f;
 
@@ -24,9 +29,14 @@ namespace JCY
         [Tooltip("클릭을 판정할 카메라. 비워 두면 Main Camera를 쓴다.")]
         [SerializeField] private Camera targetCamera;
 
+        [Tooltip("여닫는 소리의 크기. 소리 파일은 Resources/Fridge에 있다.")]
+        [SerializeField, Range(0f, 1f)] private float soundVolume = 1f;
+
         private Quaternion closedRotation;
         private float currentAngle;
         private Tween angleTween;
+        private AudioClip openSound, closeSound;
+        private bool isCloseSoundPending;
 
         public bool IsOpen { get; private set; }
 
@@ -41,6 +51,8 @@ namespace JCY
         {
             closedRotation = transform.localRotation;
             if (targetCamera == null) targetCamera = Camera.main;
+            openSound = Resources.Load<AudioClip>(OpenSoundPath);
+            closeSound = Resources.Load<AudioClip>(CloseSoundPath);
         }
 
         private void Update()
@@ -53,6 +65,10 @@ namespace JCY
             if (IsOpen == open) return;
             IsOpen = open;
 
+            // 닫는 소리는 누른 순간이 아니라 문이 몸체에 닿을 때 낸다.
+            isCloseSoundPending = !open;
+            if (open) PlaySound(openSound);
+
             angleTween?.Kill();
             angleTween = DOVirtual.Float(currentAngle, open ? openAngle : 0f, duration, SetAngle)
                 .SetEase(ease)
@@ -63,6 +79,18 @@ namespace JCY
         {
             currentAngle = angle;
             transform.localRotation = closedRotation * Quaternion.Euler(0f, angle, 0f);
+
+            if (isCloseSoundPending && Mathf.Abs(angle) <= CloseSoundAngle)
+            {
+                isCloseSoundPending = false;
+                PlaySound(closeSound);
+            }
+        }
+
+        private void PlaySound(AudioClip clip)
+        {
+            SoundManager_HTY manager = SoundManager_HTY.Instance;
+            if (manager != null) manager.PlaySfx(clip, soundVolume);
         }
 
         private bool WasClicked()
