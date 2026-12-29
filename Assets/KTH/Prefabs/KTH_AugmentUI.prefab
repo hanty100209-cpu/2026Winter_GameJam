@@ -1213,6 +1213,9 @@ MonoBehaviour:
   fill: {fileID: 5142585789758046866}
   icon: {fileID: 7905136308472340595}
   nameText: {fileID: 8109815047757083453}
+  liquidMaterial: {fileID: 2100000, guid: 7e9ff99f6bea88140b6bd11969baf583, type: 2}
+  fillDuration: 0.9
+  splash: 1
 --- !u!1 &6934365082880079104
 GameObject:
   m_ObjectHideFlags: 0
@@ -2500,10 +2503,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
   m_IgnoreLayout: 0
-  m_MinWidth: 36
+  m_MinWidth: 72
   m_MinHeight: -1
-  m_PreferredWidth: 36
-  m_PreferredHeight: 48
+  m_PreferredWidth: 72
+  m_PreferredHeight: 96
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1
@@ -2630,7 +2633,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 22
+    m_FontSize: 32
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
@@ -2709,7 +2712,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 22
+    m_FontSize: 32
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 10
@@ -2760,7 +2763,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 60, y: 55}
-  m_SizeDelta: {x: 520, y: 48}
+  m_SizeDelta: {x: 520, y: 96}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!114 &6502635932109855785
 MonoBehaviour:
@@ -2877,10 +2880,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.LayoutElement
   m_IgnoreLayout: 0
-  m_MinWidth: 36
+  m_MinWidth: 72
   m_MinHeight: -1
-  m_PreferredWidth: 36
-  m_PreferredHeight: 48
+  m_PreferredWidth: 72
+  m_PreferredHeight: 96
   m_FlexibleWidth: -1
   m_FlexibleHeight: -1
   m_LayoutPriority: 1

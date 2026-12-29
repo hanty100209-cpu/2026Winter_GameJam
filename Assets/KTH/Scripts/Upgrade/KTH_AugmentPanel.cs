@@ -506,7 +506,7 @@ public class KTH_AugmentPanel : MonoBehaviour
         {
             if (!IsVisible(view.Node)) continue;
             Color ring = view.Node == selected ? selectedColor : StateColor(view.Node);
-            view.Show(GetLevel(view.Node), ring, IsUnlocked(view.Node) ? unlockedFillColor : nodeFillColor, availableColor);
+            view.Show(GetLevel(view.Node), IsUnlocked(view.Node), ring, unlockedFillColor, nodeFillColor, availableColor);
         }
         ColorLines();
         GrowLines();
