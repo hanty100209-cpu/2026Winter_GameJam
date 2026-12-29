@@ -216,7 +216,7 @@ public partial class KTH_MyceliumNetwork : MonoBehaviour
 
     /// <summary>
     /// 한 점에서 사방으로 짧은 균사를 터뜨린다. 가운데에는 이어 쏠 수 있는 마디가 생긴다.
-    /// isSpore면 포자가 터진 것이라, 연쇄 폭발 능력이 있어야 다른 포자를 터뜨린다.
+    /// isSpore면 포자가 터진 것이라, 포자 폭발+ 능력이 있어야 다른 포자를 터뜨린다.
     /// </summary>
     public void Scatter(Vector2 center, int count, float length, Vector2 lengthRange, float speed, bool isSpore)
     {
@@ -238,6 +238,13 @@ public partial class KTH_MyceliumNetwork : MonoBehaviour
     {
         food.Infect(point, Stats.Get(KTH_MyceliumStat.InfectionRange, 1f));
         FoodTouched?.Invoke(food, point);
+    }
+
+    /// <summary>폭발로 감염시킨다. '대감염'이 있으면 닿자마자 많이 썩는다.</summary>
+    public void BlastFood(KTH_Food food, Vector2 point)
+    {
+        InfectFood(food, point);
+        if (Stats.Has(KTH_MyceliumStat.BlastInfect)) food.InfectTo(JunBalance.Current.infect.blastRatio);
     }
 
     /// <summary>from에서 to로 가는 길이 벽에 막히는지 검사한다. end는 막힌 곳이나 to이다.</summary>
@@ -485,7 +492,9 @@ public partial class KTH_MyceliumNetwork : MonoBehaviour
             if (food == null) continue;
             touching = food;
             tip.lastFood = food;
-            if (food != tip.food) InfectFood(food, hit.point);
+            if (food == tip.food) continue;
+            if (tip.isSpore) BlastFood(food, hit.point);
+            else InfectFood(food, hit.point);
         }
         tip.food = touching;
     }

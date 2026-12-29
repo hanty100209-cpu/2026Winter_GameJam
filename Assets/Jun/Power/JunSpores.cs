@@ -208,7 +208,7 @@ public class JunSpores : MonoBehaviour
         Vector2 toFood = point - spore.position;
         if (toFood.magnitude < 0.25f)
         {
-            network.InfectFood(spore.goal, point);
+            network.BlastFood(spore.goal, point);
             Pop(spore, true);
             return true;
         }
@@ -249,7 +249,7 @@ public class JunSpores : MonoBehaviour
         return any;
     }
 
-    /// <summary>자라는 끝이 포자에 닿았는지 본다. 포자가 터지며 나온 줄기는 '연쇄 폭발'이 있어야 다른 포자를 터뜨린다.</summary>
+    /// <summary>자라는 끝이 포자에 닿았는지 본다. 포자가 터지며 나온 줄기는 '포자 폭발+'가 있어야 다른 포자를 터뜨린다.</summary>
     public void Touch(Vector2 position, bool isChained)
     {
         if (spores.Count == 0 || (isChained && !Stats.Has(KTH_MyceliumStat.SporeChain))) return;
@@ -282,31 +282,31 @@ public class JunSpores : MonoBehaviour
         bool isBursting = Stats.Has(KTH_MyceliumStat.SporeBurst) && Rules.ways.Length > 0;
         int ways = isBursting ? Rules.ways[Mathf.Clamp(Stats.GetInt(KTH_MyceliumStat.SporeWays, 0), 0, Rules.ways.Length - 1)] : 0;
         network.Scatter(position, ways, Stats.Get(KTH_MyceliumStat.SporeLength, Rules.length), new Vector2(0.75f, 1.15f), Rules.speed, true);
-        if (isBursting && Stats.Has(KTH_MyceliumStat.SporeChain)) ChainFrom(position);
+        if (isBursting && Stats.Has(KTH_MyceliumStat.SporeChain)) PopAround(position, Rules.chainRadius);
+        if (Stats.Has(KTH_MyceliumStat.ChainBlast)) BlastMushroomsNear(position);
         Puff(position, 6 + ways * 2, 1.6f + ways * 0.2f, 1.2f, SporeColor);
         SporeExploded?.Invoke(position);
     }
 
-    private void ChainFrom(Vector2 position)
+    /// <summary>range 안의 포자를 잠깐 뒤에 터뜨린다. 벽 너머에는 닿지 않는다.</summary>
+    private void PopAround(Vector2 position, float range)
     {
         foreach (Spore other in spores)
         {
-            if (other.isPopped || Vector2.Distance(other.position, position) >= Rules.chainRadius) continue;
+            if (other.isPopped || Vector2.Distance(other.position, position) >= range) continue;
             if (network.IsBlocked(position, other.position, out _)) continue;
             After(0.1f, () => Pop(other, true));
         }
     }
 
-    /// <summary>포자 폭풍: 화면에 보이는 포자가 가까운 것부터 차례로 모두 터진다.</summary>
-    public void Storm(Vector2 center)
+    /// <summary>연쇄 폭발: 터진 포자 둘레의 다 자란 버섯도 터진다.</summary>
+    private void BlastMushroomsNear(Vector2 position)
     {
-        Camera view = Camera.main;
-        foreach (Spore spore in spores)
+        foreach (Mushroom mushroom in mushrooms)
         {
-            if (spore.isPopped) continue;
-            Vector3 point = view.WorldToViewportPoint(ToWorld(spore.position));
-            if (point.x < 0f || point.x > 1f || point.y < 0f || point.y > 1f) continue;
-            After(0.15f + Vector2.Distance(spore.position, center) * 0.035f, () => Pop(spore, true));
+            if (!IsRipe(mushroom) || Vector2.Distance(mushroom.position, position) >= Rules.toMushroom) continue;
+            if (network.IsBlocked(position, mushroom.position, out _)) continue;
+            After(0.1f, () => Blast(mushroom));
         }
     }
 
@@ -341,18 +341,27 @@ public class JunSpores : MonoBehaviour
     public void TouchMushrooms(Vector2 position)
     {
         if (mushrooms.Count == 0 || !Stats.Has(KTH_MyceliumStat.MushroomBlast)) return;
-        Mushroom touched = mushrooms.Find(mushroom => Time.time - mushroom.born > Shroom.ripe
+        Mushroom touched = mushrooms.Find(mushroom => IsRipe(mushroom)
             && Vector2.Distance(mushroom.position, position) < MushroomReach);
-        if (touched == null) return;
-        mushrooms.Remove(touched);
-        network.Chain.Bump(touched.position);
+        if (touched != null) Blast(touched);
+    }
+
+    private static bool IsRipe(Mushroom mushroom) => Time.time - mushroom.born > Shroom.ripe;
+
+    /// <summary>버섯이 터진다. '연쇄 폭발'이 있으면 둘레의 포자도 터진다.</summary>
+    private void Blast(Mushroom mushroom)
+    {
+        if (!mushrooms.Remove(mushroom)) return; // 여러 포자가 함께 건드려도 한 번만 터진다
+        network.Chain.Bump(mushroom.position);
         After(0.05f, () =>
         {
-            Explode(touched.position, Shroom.blast, Shroom.threads);
-            Release(touched.position, Shroom.spores, 0.4f);
-            SporeExploded?.Invoke(touched.position);
+            Explode(mushroom.position, Shroom.blast, Shroom.threads);
+            // 새로 나오는 포자까지 바로 터지지 않도록 먼저 고른다.
+            if (Stats.Has(KTH_MyceliumStat.ChainBlast)) PopAround(mushroom.position, Shroom.toSpore);
+            Release(mushroom.position, Shroom.spores, 0.4f);
+            SporeExploded?.Invoke(mushroom.position);
         });
-        Destroy(touched.body.gameObject);
+        Destroy(mushroom.body.gameObject);
     }
 
     // ---------- 음식 폭발 ----------
@@ -387,7 +396,7 @@ public class JunSpores : MonoBehaviour
             if (food.IsFullyInfected) continue;
             Vector2 point = food.ClosestPoint(center);
             if (Vector2.Distance(point, center) > radius || network.IsBlocked(center, point, out _)) continue;
-            if (food.Crack(JunBalance.Current.infect.blastShell)) network.InfectFood(food, point);
+            if (food.Crack(JunBalance.Current.infect.blastShell)) network.BlastFood(food, point);
         }
         network.Scatter(center, threads, radius, new Vector2(0.65f, 1f), JunBalance.Current.mold.burstSpeedScale, false);
         Puff(center, threads * 6, radius * 3f, 1.8f, MoldColor);

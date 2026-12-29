@@ -259,7 +259,7 @@ public partial class KTH_MyceliumNetwork
             else if (!strand.isSolid && strand.food != null && !strand.food.IsFullyInfected && strand.food.Shell <= 0f) inFood.Add(strand);
         }
 
-        float power = Rules.dig * time * (1f + Rules.surge * (most - Rules.count));
+        float power = Stats.Get(KTH_MyceliumStat.RootPower, Rules.dig) * time * (1f + Rules.surge * (most - Rules.count));
         foreach (List<Strand> group in pressing.Values)
         {
             if (group.Count > 0) Bore(group, power * group.Count);

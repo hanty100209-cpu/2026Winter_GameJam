@@ -9,7 +9,7 @@ using UnityEngine.Rendering;
 /// </summary>
 public class KTH_FridgeLighting : MonoBehaviour
 {
-    [Tooltip("줄(Row)들의 부모. 줄마다 양옆에 조명을 하나씩 단다")]
+    [Tooltip("줄(Row_)들을 담은 오브젝트. 줄마다 양옆에 조명을 하나씩 단다")]
     [SerializeField] private Transform shelves;
 
     [Header("양옆 조명")]
@@ -48,7 +48,7 @@ public class KTH_FridgeLighting : MonoBehaviour
 
     private void Start()
     {
-        foreach (Transform row in shelves)
+        foreach (Transform row in FindRows(shelves))
         {
             for (int side = 0; side < 2; side++)
             {
@@ -57,6 +57,17 @@ public class KTH_FridgeLighting : MonoBehaviour
             }
         }
         Apply();
+    }
+
+    /// <summary>켜져 있는 줄(Row)을 모두 찾는다. 줄이 층(Floor)으로 한 번 더 묶인 씬도 있다.</summary>
+    public static List<Transform> FindRows(Transform shelves)
+    {
+        var rows = new List<Transform>();
+        foreach (Transform child in shelves.GetComponentsInChildren<Transform>())
+        {
+            if (child.name.StartsWith("Row_")) rows.Add(child);
+        }
+        return rows;
     }
 
     private void OnValidate()
@@ -98,8 +109,8 @@ public class KTH_FridgeLighting : MonoBehaviour
     private void Set(Light target, float side, Vector3 offset, Vector3 direction, float intensity, float range, float angle, float innerAngle)
     {
         if (target == null) return;
-        target.transform.localPosition = new Vector3(side * offset.x, offset.y, offset.z);
-        target.transform.localRotation = Quaternion.LookRotation(direction);
+        target.transform.position = target.transform.parent.position + new Vector3(side * offset.x, offset.y, offset.z);
+        target.transform.rotation = Quaternion.LookRotation(direction);
         target.color = shelfColor;
         target.intensity = intensity;
         target.range = range;

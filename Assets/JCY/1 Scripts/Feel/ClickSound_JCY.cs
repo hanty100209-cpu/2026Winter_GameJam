@@ -8,7 +8,7 @@ namespace JCY
     {
         private const int SampleRate = 44100;
 
-        private static AudioClip snap, deny, collect;
+        private static AudioClip snap, deny, collect, kill;
 
         /// <summary>끝까지 당겼을 때의 "딱".</summary>
         public static AudioClip Snap => snap != null ? snap : snap = Create("Snap_JCY", 0.05f, time =>
@@ -24,6 +24,12 @@ namespace JCY
         /// <summary>영양이나 수분 방울이 들어올 때의 "뽁".</summary>
         public static AudioClip Collect => collect != null ? collect : collect = Create("Collect_JCY", 0.09f, time =>
             Mathf.Sin((620f + 2600f * time) * time * Mathf.PI * 2f) * Mathf.Exp(-time * 45f));
+
+        /// <summary>킬 표시가 꽂힐 때의 묵직한 "챙".</summary>
+        public static AudioClip Kill => kill != null ? kill : kill = Create("Kill_JCY", 0.45f, time =>
+            Mathf.Sin(time * 85f * Mathf.PI * 2f) * 0.5f * Mathf.Exp(-time * 22f)
+            + (Mathf.Sin(time * 1320f * Mathf.PI * 2f) + Mathf.Sin(time * 1985f * Mathf.PI * 2f) * 0.6f) * 0.25f * Mathf.Exp(-time * 11f)
+            + Noise(time) * 0.25f * Mathf.Exp(-time * 70f));
 
         private static float Noise(float time) => Mathf.PerlinNoise(time * 9000f, 0.5f) * 2f - 1f;
 
