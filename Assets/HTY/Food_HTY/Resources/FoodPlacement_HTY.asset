@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c2e16f032794067a55dd1f12f4a7d57, type: 3}
+  m_Name: FoodPlacement_HTY
+  m_EditorClassIdentifier: Assembly-CSharp::HTY.Food.FoodPlacement_HTY
+  foodList: {fileID: 11400000, guid: 57bb15620d04ea74d94484f09d4d21ea, type: 2}
+  shuffleEveryDay: 1
+  extraFoods:
+  - {fileID: 1000000000000000005, guid: ad3557c3f65d415c8f46466b8353e63b, type: 3}
+  - {fileID: 1000000000000000005, guid: e37dca7ea4e44962a811effcf8108d5f, type: 3}
+  - {fileID: 1000000000000000005, guid: 659904bdb97b4fde802301fa6e6b4432, type: 3}
+  - {fileID: 1000000000000000005, guid: 50478d9f6ae84ddc95f9ab7ffdb33e72, type: 3}
+  - {fileID: 1000000000000000005, guid: 47f104d40d3f4ca09415ccf49cde051d, type: 3}
+  - {fileID: 1000000000000000005, guid: a752e278097046dfacfdbcbf2b0bba13, type: 3}
+  - {fileID: 1000000000000000005, guid: 45cdade1e4b74366b7ad6f24f9d3bd12, type: 3}
+  minCount: 4
+  mix: 0.7
+  heightRange: {x: -50, y: 47}
+  floor: {x: -24.3, y: -49.2, z: 24.3}
+  spacing: 0.6
+  edgeMargin: 0.3
+  startClearance: 2

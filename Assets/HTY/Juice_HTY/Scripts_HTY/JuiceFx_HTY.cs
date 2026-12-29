@@ -11,7 +11,7 @@ namespace HTY.Juice
     /// 균사를 당기고, 쏘고, 음식에 닿고, 다 썩게 할 때 빠르고 날렵한 손맛을 더한다. 보이기만 하고 게임 규칙에는 영향이 없다.
     /// 균사가 있는 씬이면 Resources/JuiceFx_HTY 프리팹이 자동으로 생기므로 씬에 놓지 않아도 된다. 색과 세기는 프리팹에서 바꾼다.
     /// </summary>
-    [RequireComponent(typeof(StreakFx_HTY), typeof(FoodJelly_HTY))]
+    [RequireComponent(typeof(StreakFx_HTY), typeof(FoodJelly_HTY), typeof(HyphaSpread_HTY))]
     public class JuiceFx_HTY : MonoBehaviour
     {
         const string PrefabName = "JuiceFx_HTY";
@@ -51,6 +51,8 @@ namespace HTY.Juice
         readonly Dictionary<KTH_Food, float> touchTimes = new Dictionary<KTH_Food, float>();
         StreakFx_HTY fx;
         FoodJelly_HTY jelly;
+        HyphaSpread_HTY spread;
+        FoodFx_HTY foodFx;
         KTH_MyceliumNetwork network;
         ShooterAim_HTY aim;
         KTH_MoldBurst moldBurst;
@@ -79,6 +81,8 @@ namespace HTY.Juice
         {
             if (instance == null) return;
             instance.fx.Clear();
+            instance.spread.Clear();
+            instance.foodFx.Clear();
             instance.heads.Clear();
         }
 
@@ -93,6 +97,9 @@ namespace HTY.Juice
             instance = this;
             fx = GetComponent<StreakFx_HTY>();
             jelly = GetComponent<FoodJelly_HTY>();
+            spread = GetComponent<HyphaSpread_HTY>();
+            spread.Absorbed += OnAbsorbed;
+            foodFx = new GameObject("FoodFx_HTY").AddComponent<FoodFx_HTY>(); // 음식보다 살짝 앞에 그리므로 이 오브젝트의 자식으로 두지 않는다
         }
 
         void Start()
@@ -115,6 +122,7 @@ namespace HTY.Juice
         void OnDestroy()
         {
             if (instance == this) instance = null;
+            if (foodFx != null) Destroy(foodFx.gameObject);
             if (network != null)
             {
                 network.Shot -= OnShot;
@@ -216,6 +224,7 @@ namespace HTY.Juice
 
         void OnFoodTouched(KTH_Food food, Vector2 position)
         {
+            if (food.ContactCount == 1) foodFx.ShowStart(food, position);
             if (food.IsFullyInfected || (touchTimes.TryGetValue(food, out float next) && Time.time < next)) return;
             touchTimes[food] = Time.time + TouchInterval;
 
@@ -227,12 +236,20 @@ namespace HTY.Juice
             jelly.Hit(food, -outward, squash, tilt);
         }
 
+        // 다 썩으면 균사가 둘레로 퍼졌다가 빨려 들고, 그때 크게 터진다.
         void OnFullyInfected(KTH_Food food)
         {
-            Vector2 center = food.GetComponent<SpriteRenderer>().bounds.center;
             touchTimes.Remove(food);
+            spread.Play(food, network);
+            jelly.Hit(food, Vector2.down, squash, tilt);
+        }
+
+        void OnAbsorbed(KTH_Food food)
+        {
+            Vector2 center = food.GetComponent<SpriteRenderer>().bounds.center;
             Burst(center, food.Radius, 22, food);
-            jelly.Hit(food, Vector2.down, squash * 1.8f, tilt);
+            foodFx.ShowEnd(food);
+            jelly.Hit(food, Vector2.right, -squash * 1.8f, tilt);
             if (shake > 0f && IsOnScreen(center) && Camera.main.TryGetComponent(out FridgeCamera_HTY fridgeCamera)) fridgeCamera.Shake(shake);
         }
 

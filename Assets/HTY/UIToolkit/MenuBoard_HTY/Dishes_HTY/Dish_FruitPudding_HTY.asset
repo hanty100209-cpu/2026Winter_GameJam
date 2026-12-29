@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8da6c97cc9f73b43b2fe5a4a2d18a97, type: 3}
+  m_Name: Dish_FruitPudding_HTY
+  m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.DishSO_HTY
+  id: FruitPudding
+  displayName: "\uACFC\uC77C \uD478\uB529"
+  image: {fileID: 21300000, guid: 02ce331225ec4fcc9e02e3b980138453, type: 3}
+  ingredients:
+  - {fileID: 11400000, guid: 2f6a46bc02fb4fdc8285a3e013466f54, type: 2}
+  - {fileID: 11400000, guid: c9c7473ae9b14454a87e90c446a49a95, type: 2}
+  - {fileID: 11400000, guid: c4add88e53b95f94fb8b0b21c1dfa086, type: 2}
+  description: "\uD0F1\uAE00\uD55C \uD478\uB529\uC5D0 \uD3EC\uB3C4\uC640 \uB538\uAE30\uB97C \uACC1\uB4E4\uC600\uB2E4."
