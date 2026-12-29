@@ -10,12 +10,13 @@ using UnityEngine.UI;
 using UnityEngine.Video;
 
 /// <summary>
-/// 게임이 끝날 때 엔딩 컷신 영상을 화면 가득 튼다. 영상은 Assets/StreamingAssets/KTH_Ending.mp4이고, 파일만 바꾸면 컷신이 바뀐다.
+/// 게임이 끝날 때 엔딩 컷신 영상을 화면 가득 튼다. 영상은 Assets/StreamingAssets에 있고, 파일만 바꾸면 컷신이 바뀐다.
 /// 게임 시간이 멈춰 있어도 재생되고, 배경음악 같은 다른 소리는 컷신 동안 멈춘다. 화면 효과도 꺼서 영상의 원래 색으로 보여 준다. Space나 Esc로 넘길 수 있다.
 /// </summary>
 public class KTH_EndingVideo : MonoBehaviour
 {
-    private const string FileName = "KTH_Ending.mp4";
+    private const string HappyFile = "KTH_Ending.mp4";  // 인간이 모두 사라졌을 때
+    private const string BadFile = "KTH_BadEnding.mp4"; // 기한까지 인간이 살아남았을 때. 팡팡이가 소독당한다
     private const float PrepareLimit = 10f; // 이 시간 안에 영상이 준비되지 않으면 건너뛴다 (초)
     private const float SkipDelay = 0.5f;  // 앞 장면에서 누른 키로 바로 넘어가지 않게 한다
     private const float DarkenTime = 0.5f; // 마지막 장면이 어두워지는 시간. 화면 효과를 다시 켜도 티가 나지 않게 한다
@@ -29,15 +30,15 @@ public class KTH_EndingVideo : MonoBehaviour
     private bool isOver;
     private bool isMuting; // 다른 소리를 멈춰 둔 동안 true
 
-    /// <summary>영상을 튼다. 끝나거나 넘기면 finished를 부르고 서서히 사라진다. 영상을 틀 수 없으면 바로 부른다.</summary>
-    public static void Play(Action finished)
+    /// <summary>엔딩에 맞는 영상을 튼다. 끝나거나 넘기면 finished를 부르고 서서히 사라진다. 영상을 틀 수 없으면 바로 부른다.</summary>
+    public static void Play(bool isHappy, Action finished)
     {
         var video = new GameObject(nameof(KTH_EndingVideo)).AddComponent<KTH_EndingVideo>();
-        video.Build();
+        video.Build(isHappy ? HappyFile : BadFile);
         video.StartCoroutine(video.Run(finished));
     }
 
-    private void Build()
+    private void Build(string fileName)
     {
         var canvas = gameObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -55,7 +56,7 @@ public class KTH_EndingVideo : MonoBehaviour
         player = gameObject.AddComponent<VideoPlayer>();
         player.playOnAwake = false;
         player.source = VideoSource.Url;
-        player.url = Path.Combine(Application.streamingAssetsPath, FileName);
+        player.url = Path.Combine(Application.streamingAssetsPath, fileName);
         player.renderMode = VideoRenderMode.APIOnly;
         player.timeUpdateMode = VideoTimeUpdateMode.UnscaledGameTime; // 엔딩에서는 게임 시간이 멈춰 있다
         player.skipOnDrop = false; // 켜 두면 첫 장면에서 그림이 멈춘 채 시간만 흐를 때가 있다
