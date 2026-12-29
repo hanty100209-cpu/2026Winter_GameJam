@@ -36,6 +36,9 @@ namespace HTY.Juice
         [Tooltip("음식이 완전히 감염될 때 화면이 흔들리는 거리")]
         [SerializeField, Range(0f, 0.5f)] float shake = 0.1f;
 
+        [Header("렉 줄이기")]
+        [SerializeField] FxBudget_HTY budget = new FxBudget_HTY();
+
         // 자라는 줄기 끝을 앞서가는 뾰족한 머리. 꼬리가 늦게 따라와서 빠를수록 길어진다.
         class Head
         {
@@ -57,6 +60,7 @@ namespace HTY.Juice
         ShooterAim_HTY aim;
         KTH_MoldBurst moldBurst;
         KTH_FoodManager foods;
+        Camera view;
         IList tips;
         FieldInfo tipPosition, tipHeading, tipDepth;
         float nextWallTime;
@@ -105,6 +109,8 @@ namespace HTY.Juice
         void Start()
         {
             network = FindFirstObjectByType<KTH_MyceliumNetwork>();
+            view = Camera.main;
+            budget.Apply(network);
             aim = new ShooterAim_HTY();
             FindTips();
             network.Shot += OnShot;
@@ -195,7 +201,7 @@ namespace HTY.Juice
                 // 지나간 자리 양옆으로 가는 선이 갈라져 나간다.
                 head.untilSpark -= deltaTime * amount;
                 if (head.untilSpark > 0f) continue;
-                head.untilSpark = 0.055f;
+                head.untilSpark = 0.1f;
                 float side = Random.value < 0.5f ? -1f : 1f;
                 fx.AddStreak(position, Rotate(-direction, side * Random.Range(18f, 40f)), Random.Range(0.35f, 0.7f) * reach, 0.03f * thickness, 0.24f, hyphaColor);
             }
@@ -213,7 +219,7 @@ namespace HTY.Juice
 
         void OnWallHit(Vector2 position, Vector2 normal)
         {
-            if (Time.time < nextWallTime) return;
+            if (Time.time < nextWallTime || !IsOnScreen(position)) return;
             nextWallTime = Time.time + WallInterval;
             Fan(position, normal, 70f, 6, 0.8f, hyphaColor);
         }
@@ -224,6 +230,7 @@ namespace HTY.Juice
 
         void OnFoodTouched(KTH_Food food, Vector2 position)
         {
+            if (!IsOnScreen(position)) return;
             if (food.ContactCount == 1) foodFx.ShowStart(food, position);
             if (food.IsFullyInfected || (touchTimes.TryGetValue(food, out float next) && Time.time < next)) return;
             touchTimes[food] = Time.time + TouchInterval;
@@ -232,7 +239,7 @@ namespace HTY.Juice
             Vector2 outward = (position - center).normalized;
             // 안쪽으로 한 줄이 꿰뚫고 바깥으로 튄다.
             fx.AddStreak(position + outward * 0.3f, -outward, food.Radius * 1.5f + 0.3f, 0.085f * thickness, 0.3f, moldColor);
-            Fan(position, outward, 75f, 9, 1.1f, moldColor);
+            Fan(position, outward, 75f, 6, 1.1f, moldColor);
             jelly.Hit(food, -outward, squash, tilt);
         }
 
@@ -240,6 +247,7 @@ namespace HTY.Juice
         void OnFullyInfected(KTH_Food food)
         {
             touchTimes.Remove(food);
+            if (!IsOnScreen(food.transform.position)) return;
             spread.Play(food, network);
             jelly.Hit(food, Vector2.down, squash, tilt);
         }
@@ -247,10 +255,10 @@ namespace HTY.Juice
         void OnAbsorbed(KTH_Food food)
         {
             Vector2 center = food.GetComponent<SpriteRenderer>().bounds.center;
-            Burst(center, food.Radius, 22, food);
+            Burst(center, food.Radius, 14, food);
             foodFx.ShowEnd(food);
             jelly.Hit(food, Vector2.right, -squash * 1.8f, tilt);
-            if (shake > 0f && IsOnScreen(center) && Camera.main.TryGetComponent(out FridgeCamera_HTY fridgeCamera)) fridgeCamera.Shake(shake);
+            if (shake > 0f && IsOnScreen(center) && view.TryGetComponent(out FridgeCamera_HTY fridgeCamera)) fridgeCamera.Shake(shake);
         }
 
         // ---------- 모양 ----------
@@ -258,6 +266,8 @@ namespace HTY.Juice
         /// <summary>가는 선이 사방으로 시원하게 뻗어 나간다. 긴 선과 짧은 선이 번갈아 나온다.</summary>
         void Burst(Vector2 center, float radius, int count, KTH_Food food = null)
         {
+            if (!IsOnScreen(center)) return;
+
             // 음식이면 납작하거나 네모난 모양이라도 겉에서 시작한다.
             Vector2 Edge(Vector2 direction) => food != null
                 ? Vector2.Lerp(center, food.ClosestPoint(center + direction * (radius * 1.5f)), 0.9f)
@@ -273,7 +283,7 @@ namespace HTY.Juice
                 fx.AddStreak(Edge(direction), direction, length, (isLong ? 0.085f : 0.05f) * thickness, isLong ? Random.Range(0.34f, 0.46f) : Random.Range(0.24f, 0.34f),
                     isLong ? moldColor : hyphaColor, isLong ? 0f : 0.05f);
             }
-            for (int i = count; i > 0; i--)
+            for (int i = count / 2; i > 0; i--)
             {
                 Vector2 direction = Random.insideUnitCircle.normalized;
                 fx.AddSpeck(Edge(direction), direction * Random.Range(3f, 9f), Random.Range(0.03f, 0.06f), Random.Range(0.35f, 0.7f), Color.Lerp(moldColor, hyphaColor, Random.value));
@@ -288,16 +298,18 @@ namespace HTY.Juice
             {
                 float angle = count > 1 ? Mathf.Lerp(-spread, spread, i / (count - 1f)) + Random.Range(-8f, 8f) : 0f;
                 fx.AddStreak(position, Rotate(direction, angle), length * Random.Range(0.55f, 1.1f) * reach, 0.045f * thickness, Random.Range(0.18f, 0.28f), color);
-                fx.AddSpeck(position, Rotate(direction, Random.Range(-spread, spread)) * Random.Range(1.5f, 5f), Random.Range(0.025f, 0.045f), Random.Range(0.25f, 0.45f), color);
+                if (i % 2 == 0) fx.AddSpeck(position, Rotate(direction, Random.Range(-spread, spread)) * Random.Range(1.5f, 5f), Random.Range(0.025f, 0.045f), Random.Range(0.25f, 0.45f), color);
             }
         }
 
         int Scale(int count) => Mathf.RoundToInt(count * amount);
 
-        static bool IsOnScreen(Vector2 position)
+        // 보이지 않는 곳의 이펙트는 만들지 않는다. 화면 끝에 걸친 음식은 보이도록 조금 넉넉하게 잡는다.
+        bool IsOnScreen(Vector2 position)
         {
-            Vector3 point = Camera.main.WorldToViewportPoint(position);
-            return point.x > 0f && point.x < 1f && point.y > 0f && point.y < 1f;
+            const float Margin = 0.1f;
+            Vector3 point = view.WorldToViewportPoint(position);
+            return point.x > -Margin && point.x < 1f + Margin && point.y > -Margin && point.y < 1f + Margin;
         }
 
         static Vector2 ToDirection(float radians) => new Vector2(Mathf.Cos(radians), Mathf.Sin(radians));

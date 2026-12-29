@@ -19,13 +19,14 @@ namespace HTY.Juice
         [Tooltip("뻗어 나가는 길이. 최소, 최대")]
         [SerializeField] Vector2 length = new Vector2(0.7f, 1.4f);
         [Tooltip("음식 하나에서 나오는 가닥 수")]
-        [SerializeField, Range(0, 60)] int strandCount = 30;
+        [SerializeField, Range(0, 60)] int strandCount = 16;
         [SerializeField, Range(0f, 0.2f)] float thickness = 0.018f;
         [SerializeField] Color growColor = new Color(0.56f, 0.86f, 0.4f);
         [Tooltip("빨려 들 때의 색")]
         [SerializeField] Color absorbColor = new Color(0.82f, 1f, 0.55f);
 
         const float StepLength = 0.11f;
+        const int MaxSpreads = 4; // 한꺼번에 여럿이 썩으면 나머지는 퍼지는 과정 없이 바로 터진다
 
         /// <summary>구불구불한 선 하나. 곁가지는 줄기의 start 지점까지 자란 뒤에 나온다.</summary>
         class Strand
@@ -38,6 +39,7 @@ namespace HTY.Juice
         {
             public KTH_Food food;
             public float age;
+            public Vector2 center; // 음식 위치를 기준으로 한 그림의 가운데
             public readonly List<Strand> strands = new List<Strand>();
         }
 
@@ -54,9 +56,14 @@ namespace HTY.Juice
         /// <summary>음식 둘레 전체에서 퍼진다. network는 벽을 알아보는 데에만 쓴다.</summary>
         public void Play(KTH_Food food, KTH_MyceliumNetwork network)
         {
-            var spread = new Spread { food = food };
+            if (spreads.Count >= MaxSpreads)
+            {
+                Absorbed?.Invoke(food);
+                return;
+            }
             Vector2 origin = food.transform.position;
             Vector2 center = food.GetComponent<SpriteRenderer>().bounds.center;
+            var spread = new Spread { food = food, center = center - origin };
             for (int i = 0; i < strandCount; i++)
             {
                 float angle = (i + Random.Range(-0.35f, 0.35f)) * 360f / strandCount;
@@ -71,7 +78,7 @@ namespace HTY.Juice
                 Strand stem = Grow(root - origin, angle, wanted, start, thickness, 9f);
                 spread.strands.Add(stem);
 
-                int branches = Random.Range(2, 5);
+                int branches = Random.Range(1, 3);
                 for (int k = 0; k < branches; k++)
                 {
                     int at = Random.Range(1, Mathf.Max(2, Mathf.CeilToInt(stem.points.Length * 0.7f)));
@@ -157,8 +164,7 @@ namespace HTY.Juice
         static Vector2 Pull(Vector2 point, Spread spread, float left)
         {
             if (left >= 1f) return point;
-            Vector2 center = spread.food.GetComponent<SpriteRenderer>().bounds.center - spread.food.transform.position;
-            return center + (Vector2)(Quaternion.Euler(0f, 0f, (1f - left) * 35f) * (point - center)) * left;
+            return spread.center + (Vector2)(Quaternion.Euler(0f, 0f, (1f - left) * 35f) * (point - spread.center)) * left;
         }
 
         static Vector2 Direction(float degrees) => new Vector2(Mathf.Cos(degrees * Mathf.Deg2Rad), Mathf.Sin(degrees * Mathf.Deg2Rad));

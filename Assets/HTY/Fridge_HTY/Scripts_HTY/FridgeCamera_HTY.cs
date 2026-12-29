@@ -32,6 +32,14 @@ namespace HTY.Fridge
             startPosition = transform.position;
         }
 
+        /// <summary>처음 시점의 높이를 바꾸고 바로 그곳을 본다.</summary>
+        public void SetStartHeight(float height)
+        {
+            startPosition = transform.position;
+            startPosition.y = height;
+            transform.position = startPosition;
+        }
+
         /// <summary>처음 시점으로 바로 돌아간다.</summary>
         public void ResetView()
         {

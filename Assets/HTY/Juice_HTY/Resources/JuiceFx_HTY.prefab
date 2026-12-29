@@ -134,7 +134,7 @@ MonoBehaviour:
   spreadTime: 0.8
   absorbTime: 0.28
   length: {x: 0.7, y: 1.4}
-  strandCount: 30
+  strandCount: 16
   thickness: 0.018
   growColor: {r: 0.56, g: 0.86, b: 0.4, a: 1}
   absorbColor: {r: 0.82, g: 1, b: 0.55, a: 1}

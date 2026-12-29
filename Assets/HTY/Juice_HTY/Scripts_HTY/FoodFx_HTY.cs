@@ -10,7 +10,7 @@ namespace HTY.Juice
     public class FoodFx_HTY : MonoBehaviour
     {
         const string ListName = "FoodFxList_HTY";
-        const int MaxPieces = 1500;
+        const int MaxPieces = 400;
         const int AtlasSize = 4;       // 그림이 가로세로로 4칸씩 있다
         const int SortingOrder = 17;   // 터지는 가루(16)보다 위, 가는 선(18)보다 아래
         const float FrontDistance = 0.1f; // 음식보다 카메라 쪽으로 나오는 거리
