@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="Settings_HTY" src="project://database/Assets/HTY/UIToolkit/Settings_HTY/Settings_HTY.uxml?fileID=9197481963319205126&amp;guid=3f0c5a7e1b9d4c62a8e4d1760b52c9f3&amp;type=3#Settings_HTY" />
+    <Style src="project://database/Assets/HTY/UIToolkit/GameHud_HTY/GameHud_HTY.uss" />
+    <Style src="project://database/Assets/HTY/UIToolkit/Settings_HTY/TitleSettings_HTY.uss" />
+    <ui:VisualElement name="settings-backdrop" class="hud settings-backdrop">
+        <ui:VisualElement class="panel settings settings--center">
+            <ui:Instance template="Settings_HTY" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

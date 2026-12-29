@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="Settings_HTY" src="project://database/Assets/HTY/UIToolkit/Settings_HTY/Settings_HTY.uxml?fileID=9197481963319205126&amp;guid=3f0c5a7e1b9d4c62a8e4d1760b52c9f3&amp;type=3#Settings_HTY" />
     <ui:Template name="FoodBook" src="../FoodBook_HTY/FoodBook_HTY.uxml" />
     <ui:Template name="MenuBoard" src="../MenuBoard_HTY/MenuBoard_HTY.uxml" />
     <ui:Template name="DayScreen" src="../DishOrder_HTY/DayScreen_HTY.uxml" />
@@ -52,33 +53,7 @@
 
         <!-- 오른쪽 아래: 설정 -->
         <ui:VisualElement name="settings-panel" class="panel settings hidden">
-            <ui:VisualElement class="panel-header">
-                <ui:Label text="설정" class="panel-title" />
-                <ui:Button name="settings-close" text="닫기" class="small-button" focusable="false" />
-            </ui:VisualElement>
-            <ui:VisualElement class="settings__row">
-                <ui:Label text="소리" class="settings__label" />
-                <ui:Button name="sound-button" text="켬" class="small-button" focusable="false" />
-            </ui:VisualElement>
-            <ui:VisualElement class="settings__row">
-                <ui:Label text="전체 음량" class="settings__label" />
-                <ui:Slider name="master-slider" low-value="0" high-value="100" value="100" class="settings__slider" focusable="false" />
-                <ui:Label name="master-value" text="100" class="settings__value" />
-            </ui:VisualElement>
-            <ui:VisualElement class="settings__row">
-                <ui:Label text="배경음악" class="settings__label" />
-                <ui:Slider name="bgm-slider" low-value="0" high-value="100" value="100" class="settings__slider" focusable="false" />
-                <ui:Label name="bgm-value" text="100" class="settings__value" />
-            </ui:VisualElement>
-            <ui:VisualElement class="settings__row">
-                <ui:Label text="효과음" class="settings__label" />
-                <ui:Slider name="sfx-slider" low-value="0" high-value="100" value="100" class="settings__slider" focusable="false" />
-                <ui:Label name="sfx-value" text="100" class="settings__value" />
-            </ui:VisualElement>
-            <ui:VisualElement class="settings__row">
-                <ui:Label text="전체 화면" class="settings__label" />
-                <ui:Button name="fullscreen-button" text="끔" class="small-button" focusable="false" />
-            </ui:VisualElement>
+            <ui:Instance template="Settings_HTY" />
         </ui:VisualElement>
         <ui:Button name="settings-button" class="round-button round-button--bottom-right" focusable="false">
             <ui:VisualElement class="round-button__ring" picking-mode="Ignore" />
