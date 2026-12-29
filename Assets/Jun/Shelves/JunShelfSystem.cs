@@ -7,6 +7,8 @@ using UnityEngine;
 public sealed class JunShelfSystem : MonoBehaviour
 {
     [SerializeField] KTH_MyceliumNetwork network;
+    [SerializeField] GameObject cutsceneFridge;
+    public GameObject CutsceneFridge => cutsceneFridge;
     [SerializeField] Material fractureMaterial;
     [SerializeField, Min(2)] int innerHits = 2;
     [SerializeField, Min(2)] int floorHits = 5;

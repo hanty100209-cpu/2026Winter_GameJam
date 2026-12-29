@@ -4,6 +4,28 @@ using UnityEngine;
 // 절단면은 선반 로컬 X 기준. 유리, 프레임, 철망의 원래 재질과 UV를 보존한다.
 internal static class JunShelfCut
 {
+    // 각 타일이 양 끝의 마감 면까지 포함한다. 부서진 타일의 삼각형만 뺀다.
+    public static void SelectPanels(Mesh source, Mesh target, byte[] wear)
+    {
+        var indices = source.triangles;
+        int perPanel = indices.Length / wear.Length;
+        int length = 0;
+        for (int i = 0; i < wear.Length; i++)
+        {
+            if (wear[i] == byte.MaxValue) continue;
+            System.Array.Copy(indices, i * perPanel, indices, length, perPanel);
+            length += perPanel;
+        }
+        if (target.vertexCount == 0)
+        {
+            target.vertices = source.vertices;
+            target.normals = source.normals;
+            target.tangents = source.tangents;
+            target.uv = source.uv;
+        }
+        target.SetTriangles(indices, 0, length, 0);
+    }
+
     struct Vertex
     {
         public Vector3 position, normal;
@@ -78,6 +100,44 @@ internal static class JunShelfCut
                 }
             }
         }
+        // 철망과 유리 선반은 절단된 쪽에만 얇은 금속 마감재를 댄다.
+        float min = local.MultiplyPoint3x4(source.bounds.min).x;
+        float max = local.MultiplyPoint3x4(source.bounds.max).x;
+        foreach (var span in spans)
+        {
+            if (span.x > Mathf.Min(min, max) + .001f) EndPlate(span.x, 1);
+            if (span.y < Mathf.Max(min, max) - .001f) EndPlate(span.y, -1);
+        }
+        void EndPlate(float x, int side)
+        {
+            var bounds = source.bounds;
+            var center = bounds.center;
+            center.x = (x + side * .018f - local.m03) / local.m00;
+            var ext = bounds.extents;
+            ext.x = .018f / Mathf.Abs(local.m00);
+            ext.y *= 1.025f;
+            ext.z *= 1.007f;
+            var output = triangles[triangles.Length - 1];
+            for (int axis = 0; axis < 3; axis++)
+            for (int sign = -1; sign <= 1; sign += 2)
+            {
+                var normal = Vector3.zero;
+                normal[axis] = sign;
+                var u = Vector3.zero;
+                u[(axis + 1) % 3] = 1;
+                var vAxis = Vector3.Cross(normal, u);
+                int start = vertices.Count;
+                for (int k = 0; k < 4; k++)
+                {
+                    float a = k == 1 || k == 2 ? 1f : -1f, b = k >= 2 ? 1f : -1f;
+                    vertices.Add(center + Vector3.Scale(ext, normal + u * a + vAxis * b));
+                    normals.Add(normal);
+                    coords.Add(new Vector2((a + 1) * .5f, (b + 1) * .5f));
+                }
+                output.AddRange(new[] {start, start+1, start+2, start, start+2, start+3});
+            }
+        }
+
         target.Clear();
         target.indexFormat = vertices.Count > 65535 ? UnityEngine.Rendering.IndexFormat.UInt32 : UnityEngine.Rendering.IndexFormat.UInt16;
         target.SetVertices(vertices);
