@@ -30,6 +30,8 @@ public sealed class JunFoodLayout
         "BlackBag" => 6.3f, "CornDog" => 5.6f, "Dumpling" => 2.4f, "DumplingBag" => 6.3f,
         "FrozenPizza" => 6.72f, "IceBag" => 6.35f, "IceBar" => 4.8f,
         "IceCreamCone" => 5.25f, "IceCreamTub" => 4.5f, "IceTray" => 6.8f,
+        "Potato" => 4.2f, "Onion" => 4.0f, "Mushroom" => 4.0f,
+        "Tofu" => 4.6f, "Chili" => 4.4f, "Corn" => 5.0f,
         _ => 3f
     };
 
