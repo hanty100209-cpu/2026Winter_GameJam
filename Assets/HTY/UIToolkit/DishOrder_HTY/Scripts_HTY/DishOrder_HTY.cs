@@ -223,7 +223,7 @@ namespace HTY.Hud
                 }
                 SetPaused(false);
                 RevealCard();
-                glow.Show(Current);
+                glow.Show(Current, book);
 
                 for (; TimeLeft > 0f; TimeLeft -= TimerPaused ? 0f : Time.deltaTime)
                 {
@@ -551,6 +551,14 @@ namespace HTY.Hud
             resultLabel.text = $"생존 인간 -0\n원인: {blue.DisplayName}에 핀 푸른 곰팡이";
             string reason = $"{blue.DisplayName}에 핀 푸른 곰팡이가 요리를 맛있게 만들었습니다";
             if (saved > 0) reason += $"\n다른 재료의 감염도 소용없어져 {saved}명이 살아남았습니다";
+            StartCoroutine(ShowSavedNotice(blue, reason));
+        }
+
+        // 음식을 가져가는 컷신 동안에는 UI가 숨으므로, 컷신이 끝난 뒤에 보여 준다. 컷신은 이 프레임의 끝에서 시작한다.
+        IEnumerator ShowSavedNotice(IngredientSO_HTY blue, string reason)
+        {
+            yield return null;
+            while (KTH_ShadowCutscene.IsPlaying) yield return null;
             ShowBlueNotice(blue, "푸른 곰팡이 때문에 아무도 죽지 않았습니다", reason);
         }
 
