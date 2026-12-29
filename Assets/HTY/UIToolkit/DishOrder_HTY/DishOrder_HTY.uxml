@@ -19,12 +19,13 @@
                 </ui:VisualElement>
                 <ui:Label name="order-time" class="order__time" />
             </ui:VisualElement>
+            <ui:Button name="order-skip" class="small-button order__skip" text="기다리지 않고 넘기기" focusable="false" />
         </ui:VisualElement>
         <ui:Label name="order-result" class="order__result hidden" />
         <ui:Label name="order-next-day" class="order__next-day" />
     </ui:VisualElement>
 
-    <!-- 가운데 위: 푸른 곰팡이가 피었거나, 그 때문에 아무도 죽지 않았을 때 잠깐 나온다 -->
+    <!-- 가운데 위: 주문된 재료에 푸른 곰팡이가 있거나, 그 때문에 아무도 죽지 않았을 때 잠깐 나온다 -->
     <ui:VisualElement class="notice-area" picking-mode="Ignore">
         <ui:VisualElement name="blue-notice" class="panel notice" picking-mode="Ignore">
             <ui:VisualElement name="blue-image" class="notice__image" picking-mode="Ignore" />

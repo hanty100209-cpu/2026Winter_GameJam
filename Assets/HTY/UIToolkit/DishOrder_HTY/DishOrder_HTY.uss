@@ -25,6 +25,8 @@
 /* 줄어들 때마다 배치를 다시 계산하지 않도록 너비 대신 scale을 바꾼다 */
 .order__fill { height: 10px; background-color: var(--hud-survivors); transform-origin: left; }
 .order__time { width: 48px; font-size: 17px; -unity-font-style: bold; -unity-text-align: middle-right; }
+.order__skip { align-self: stretch; -unity-font-style: bold; }
+.hud .order__skip { margin-top: 6px; }
 .order--urgent .order__fill { background-color: rgb(224, 86, 70); }
 .order--urgent .order__time { color: rgb(255, 130, 112); }
 

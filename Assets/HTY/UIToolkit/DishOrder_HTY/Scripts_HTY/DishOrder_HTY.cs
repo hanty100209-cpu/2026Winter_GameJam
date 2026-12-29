@@ -117,6 +117,7 @@ namespace HTY.Hud
         readonly List<Slot> slots = new List<Slot>();
         FoodBook_HTY book;
         MenuBoard_HTY menuBoard;
+        Button skipButton;
         VisualElement card, image, ingredients, timer, fill, dayScreen, blueNotice, blueImage;
         Label captionLabel, nameLabel, timeLabel, resultLabel, nextDayLabel, dayTitle, dayText, blueTitle, blueText;
         Coroutine taking;
@@ -224,6 +225,7 @@ namespace HTY.Hud
                 SetPaused(false);
                 RevealCard();
                 glow.Show(Current, book);
+                WarnBlueMoldInOrder();
 
                 for (; TimeLeft > 0f; TimeLeft -= TimerPaused ? 0f : Time.deltaTime)
                 {
@@ -284,6 +286,19 @@ namespace HTY.Hud
             resultLabel = root.Q<Label>("order-result");
             nextDayLabel = root.Q<Label>("order-next-day");
             card.RegisterCallback<ClickEvent>(e => ReopenMenu());
+            skipButton = root.Q<Button>("order-skip");
+            skipButton.RegisterCallback<ClickEvent>(e =>
+            {
+                e.StopPropagation(); // 카드를 누른 것으로 보고 메뉴판이 열리지 않게 한다
+                SkipWait();
+            });
+        }
+
+        /// <summary>남은 제한 시간을 건너뛰고 사람이 바로 재료를 가져가게 한다. 기다리는 중이 아니면 아무 일도 없다.</summary>
+        public void SkipWait()
+        {
+            if (Current == null || TimerPaused || menuBoard.IsShowing) return;
+            TimeLeft = 0f;
         }
 
         // 주문 카드를 누르면 메뉴판을 다시 보여 준다. 보는 동안에도 제한 시간은 흐른다.
@@ -317,18 +332,27 @@ namespace HTY.Hud
             return Mathf.Max(0, today.min - dish.Grade, dish.Grade - today.max);
         }
 
-        // 다 썩은 음식에 확률로 푸른 곰팡이가 핀다. 지금 주문을 망칠 수 있으면 미리 알려 준다.
+        // 다 썩은 음식에 확률로 푸른 곰팡이가 핀다. 지금 주문을 망치게 되면 미리 알려 준다.
         void TryBlueMold(KTH_Food food)
         {
             if (Random.value >= blueMoldChance) return;
             food.gameObject.AddComponent<BlueMold_HTY>();
+            if (Current != null) WarnBlueMold(Current.Ingredients.Where(i => i != null && IsSame(food, i)), "에 푸른 곰팡이가 피었습니다");
+        }
 
-            IngredientSO_HTY ingredient = Current == null ? null : Current.Ingredients.FirstOrDefault(i => i != null && IsSame(food, i));
-            if (ingredient == null) return;
-            List<KTH_Food> others = FindFoods().FindAll(other => other != food && IsSame(other, ingredient) && !BlueMold_HTY.IsOn(other));
-            if (others.Exists(other => other.IsFullyInfected)) return; // 사람은 그것을 가져간다
-            string advice = others.Count > 0 ? $"\n다른 {ingredient.DisplayName} 하나를 완전히 감염시키면 막을 수 있습니다" : "";
-            ShowBlueNotice(ingredient, $"{ingredient.DisplayName}에 푸른 곰팡이가 피었습니다", "이대로면 요리가 맛있어져서 아무도 죽지 않습니다" + advice);
+        // 전에 핀 푸른 곰팡이가 새 주문의 재료에 있으면 알려 준다.
+        void WarnBlueMoldInOrder()
+        {
+            List<KTH_Food> blueFoods = FindFoods().FindAll(BlueMold_HTY.IsOn);
+            WarnBlueMold(Current.Ingredients.Where(i => i != null && blueFoods.Exists(food => IsSame(food, i))), "에 푸른 곰팡이가 피어 있습니다");
+        }
+
+        void WarnBlueMold(IEnumerable<IngredientSO_HTY> ingredients, string state)
+        {
+            List<IngredientSO_HTY> blue = ingredients.Distinct().ToList();
+            if (blue.Count == 0) return;
+            ShowBlueNotice(blue[0], string.Join(", ", blue.Select(i => i.DisplayName)) + state,
+                "사람은 푸른 곰팡이가 핀 재료부터 가져갑니다\n이대로면 요리가 맛있어져서 아무도 죽지 않습니다");
         }
 
         void ShowBlueNotice(IngredientSO_HTY ingredient, string title, string text)
@@ -354,8 +378,8 @@ namespace HTY.Hud
             foreach (IngredientSO_HTY ingredient in dish.Ingredients)
             {
                 if (ingredient == null) continue;
-                // 같은 재료가 여러 개면 가장 많이 감염된 것을, 똑같이 다 감염됐으면 푸른 곰팡이가 아닌 것을 가져간다.
-                KTH_Food food = foods.Where(f => IsSame(f, ingredient)).OrderByDescending(f => f.InfectionRatio).ThenBy(BlueMold_HTY.IsOn).FirstOrDefault();
+                // 같은 재료가 여러 개면 푸른 곰팡이가 핀 것을 먼저, 없으면 가장 많이 감염된 것을 가져간다.
+                KTH_Food food = foods.Where(f => IsSame(f, ingredient)).OrderByDescending(BlueMold_HTY.IsOn).ThenByDescending(f => f.InfectionRatio).FirstOrDefault();
                 if (food == null) continue;
                 foods.Remove(food);
                 if (BlueMold_HTY.IsOn(food)) blue = ingredient;
@@ -541,6 +565,7 @@ namespace HTY.Hud
             fill.style.scale = new Scale(new Vector2(Mathf.Clamp01(TimeLeft / timeLimit), 1f));
             timeLabel.text = $"{Mathf.CeilToInt(TimeLeft)}초";
             card.EnableInClassList(UrgentClass, TimeLeft <= urgentTime);
+            skipButton.EnableInClassList(HiddenClass, TimerPaused);
         }
 
         // 재료를 감염시켰는데도 사람이 줄지 않은 까닭을 알려 준다.

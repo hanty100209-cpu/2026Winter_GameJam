@@ -52,6 +52,7 @@ namespace HTY.Juice
         readonly Dictionary<object, Head> heads = new Dictionary<object, Head>();
         readonly List<object> finished = new List<object>();
         readonly Dictionary<KTH_Food, float> touchTimes = new Dictionary<KTH_Food, float>();
+        readonly HashSet<KTH_Food> started = new HashSet<KTH_Food>(); // 첫 감염 조각을 이미 튀긴 음식
         StreakFx_HTY fx;
         FoodJelly_HTY jelly;
         HyphaSpread_HTY spread;
@@ -231,8 +232,10 @@ namespace HTY.Juice
         void OnFoodTouched(KTH_Food food, Vector2 position)
         {
             if (!IsOnScreen(position)) return;
-            if (food.ContactCount == 1) foodFx.ShowStart(food, position);
-            if (food.IsFullyInfected || (touchTimes.TryGetValue(food, out float next) && Time.time < next)) return;
+            if (food.IsFullyInfected) return; // 이미 다 썩은 음식을 지나가는 것뿐이다
+            // 규칙에 막힌 접촉은 닿은 횟수가 늘지 않으므로, 횟수만 보면 첫 조각이 또 튄다.
+            if (food.ContactCount == 1 && started.Add(food)) foodFx.ShowStart(food, position);
+            if (touchTimes.TryGetValue(food, out float next) && Time.time < next) return;
             touchTimes[food] = Time.time + TouchInterval;
 
             Vector2 center = food.GetComponent<SpriteRenderer>().bounds.center;
@@ -247,6 +250,7 @@ namespace HTY.Juice
         void OnFullyInfected(KTH_Food food)
         {
             touchTimes.Remove(food);
+            started.Remove(food);
             if (!IsOnScreen(food.transform.position)) return;
             spread.Play(food, network);
             jelly.Hit(food, Vector2.down, squash, tilt);

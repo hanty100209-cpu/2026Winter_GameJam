@@ -35,6 +35,7 @@ public class KTH_MyceliumShooter : MonoBehaviour
     private Vector2 pressPoint;
     private Vector2 direction;
     private float length;
+    private float pressTime = float.NegativeInfinity; // 아직 아무것도 잡지 못한 누르기를 시작한 시각
 
     private void Reset()
     {
@@ -80,11 +81,14 @@ public class KTH_MyceliumShooter : MonoBehaviour
 
         if (!aiming)
         {
-            if (IsPointerOverUI() || !network.TryFindGrabPoint(mouse, settings.GrabRadius, out Vector2 grabPoint)) return;
+            bool isOverUI = IsPointerOverUI();
+            if (pointer.press.wasPressedThisFrame) pressTime = isOverUI ? float.NegativeInfinity : Time.unscaledTime;
+            if (isOverUI || !TryFindGrabPoint(mouse, out Vector2 grabPoint)) return;
             DrawCircle(grabPoint, 0.18f, settings.ArrowColor);
-            if (!pointer.press.wasPressedThisFrame) return;
+            if (!pointer.press.isPressed || Time.unscaledTime - pressTime > settings.LateGrabTime) return;
 
             aiming = true;
+            pressTime = float.NegativeInfinity;
             origin = grabPoint;
             pressPoint = mouse;
         }
@@ -99,6 +103,20 @@ public class KTH_MyceliumShooter : MonoBehaviour
             return;
         }
         DrawAim();
+    }
+
+    /// <summary>가까운 균사를 먼저 찾고, 없을 때만 보정 거리까지 넓힌다. 처음부터 넓게 찾으면 바로 옆 가지 대신 먼 마디가 잡힌다.</summary>
+    private bool TryFindGrabPoint(Vector2 mouse, out Vector2 grabPoint)
+    {
+        return TryFindGrabPoint(mouse, settings.GrabRadius, out grabPoint)
+            || (settings.AssistRadius > settings.GrabRadius && TryFindGrabPoint(mouse, settings.AssistRadius, out grabPoint));
+    }
+
+    // 포자나 음식이 터지며 나온 가지는 네트워크의 가지가 아니라서 따로 찾는다.
+    private bool TryFindGrabPoint(Vector2 mouse, float radius, out Vector2 grabPoint)
+    {
+        return network.TryFindGrabPoint(mouse, radius, out grabPoint)
+            || (network.TryGetComponent(out JCY.BranchBurst_JCY burst) && burst.TryFindBranchPoint(mouse, radius, out grabPoint));
     }
 
     /// <summary>수분을 내고 쏜다. 너무 짧게 당겼거나 수분이 모자라면 쏘지 않는다.</summary>

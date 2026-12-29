@@ -32,6 +32,7 @@ public class KTH_MyceliumNetwork : MonoBehaviour
         public float speedScale = 1f; // 폭발적 성장이면 1보다 크다
         public KTH_Food lastFood;     // 마지막으로 닿은 음식. 지나온 음식으로 되돌아가지 않게 한다
         public KTH_Food food;   // 지금 지나는 중인 음식 (연속 감염 방지)
+        public List<KTH_Food> pierced; // 이번 발에 뚫은 음식. 직접 쏜 줄기만 가진다
     }
 
     private struct Segment
@@ -59,6 +60,7 @@ public class KTH_MyceliumNetwork : MonoBehaviour
 
     private const float SegmentCellSize = 0.5f; // 가지를 나눠 담는 칸의 크기 (유닛)
     private const int RedirectAttempts = 24;
+    private const int MaxPierces = 3; // 한 발이 음식을 뚫고 힘을 얻는 횟수
     private const float AutoGrowStep = 0.03f; // 도트 한 칸쯤. 크면 뚝뚝 끊겨 보인다
     private const float MinAutoGrowInterval = 0.2f;
     private const float StartSafeRadius = 1f;    // 시작 마디에서 이 거리 안은 갉아먹히지 않는다
@@ -198,6 +200,7 @@ public class KTH_MyceliumNetwork : MonoBehaviour
         if (!nodes.Exists(node => node.Position == origin)) AddNode(origin, 0);
         stemEnds.RemoveAll(end => end.position == origin); // 여기서 이어 쏘면 더는 끝이 아니다.
         Tip tip = AddTip(origin, Mathf.Atan2(direction.y, direction.x), length, 0, 0, null);
+        tip.pierced = new List<KTH_Food>();
         Shot?.Invoke(origin);
         if (Random.value >= Stats.Get(KTH_MyceliumStat.BurstChance, 0f)) return;
 
@@ -465,9 +468,18 @@ public class KTH_MyceliumNetwork : MonoBehaviour
             tip.lastFood = food;
             if (food == tip.food) continue;
             InfectFood(food, hit.point);
+            if (hit.distance > 0f) Pierce(tip, food); // 0이면 그 음식 안에서 쏜 것이라 뚫은 것이 아니다
         }
         tip.food = touching;
         return blocked;
+    }
+
+    /// <summary>관통 능력이 있으면 직접 쏜 줄기가 음식을 뚫을 때마다 더 멀리 나아간다. 같은 음식은 한 발에 한 번만 센다.</summary>
+    private void Pierce(Tip tip, KTH_Food food)
+    {
+        if (tip.pierced == null || tip.pierced.Count >= MaxPierces || tip.pierced.Contains(food)) return;
+        tip.pierced.Add(food);
+        tip.remaining += Stats.Get(KTH_MyceliumStat.PierceLength, 0f);
     }
 
     private bool FindWall(Vector2 origin, Vector2 direction, float length, out Vector2 end, out Vector2 normal)

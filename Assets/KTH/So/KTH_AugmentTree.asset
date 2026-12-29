@@ -473,6 +473,66 @@ MonoBehaviour:
     priceGrowth: 1.5
     ability:
       rid: 5570730185380593682
+  - id: rat_infect
+    position: {x: 20, y: 600}
+    parentIds:
+    - 47c3b0103e9e4a2c95a315156f2f5661
+    displayName: "\uC950 \uAC10\uC5FC"
+    description: "\uADE0\uC0AC\uC5D0 \uB2FF\uC740 \uC950\uAC00 \uAC10\uC5FC\uB418\uC5B4\n\uBA39\uB294 \uC74C\uC2DD\uC5D0 \uACF0\uD321\uC774\uB97C \uC62E\uAE34\uB2E4."
+    icon: {fileID: 0}
+    price: 30
+    size: 130
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 950786844605808710
+  - id: pierce
+    position: {x: 570, y: -370}
+    parentIds:
+    - bounce
+    displayName: "\uAD00\uD1B5"
+    description: "\uC9C1\uC811 \uC3DC \uADE0\uC0AC\uAC00 \uC74C\uC2DD\uC744 \uB6AB\uC744 \uB54C\uB9C8\uB2E4\n\uB354 \uBA40\uB9AC \uB098\uC544\uAC04\uB2E4. \uD55C \uBC1C\uC5D0 3\uBC88\uAE4C\uC9C0."
+    icon: {fileID: 0}
+    price: 150
+    size: 130
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 950786844605808711
+  - id: domino
+    position: {x: 610, y: 690}
+    parentIds:
+    - bloom
+    displayName: "\uB3C4\uBBF8\uB178"
+    description: "\uAC1C\uD654\uB85C \uBED7\uC740 \uAC00\uC9C0\uC5D0 \uAC10\uC5FC\uB41C \uC74C\uC2DD\uC740\n\uB05D\uAE4C\uC9C0 \uBE60\uB974\uAC8C \uC369\uB294\uB2E4."
+    icon: {fileID: 0}
+    price: 150
+    size: 130
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 950786844605808712
+  - id: chain_feast
+    position: {x: 920, y: -55}
+    parentIds:
+    - nutrition_gain
+    displayName: "\uC5F0\uC1C4 \uD3EC\uC2DD"
+    description: "\uC74C\uC2DD\uC744 \uC5F0\uB2EC\uC544 \uC369\uD788\uBA74 \uC5F0\uC1C4\uB9C8\uB2E4\n\uC601\uC591\uC744 20%\uC529 \uB354 \uC5BB\uB294\uB2E4. \uCD5C\uB300 100%."
+    icon: {fileID: 0}
+    price: 150
+    size: 130
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 950786844605808713
   references:
     version: 2
     RefIds:
@@ -502,6 +562,29 @@ MonoBehaviour:
       type: {class: NodeUpGrade_SporePower_JCY, ns: JCY, asm: Assembly-CSharp}
       data:
         addPercent: 20
+    - rid: 950786844605808710
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 24
+          add: 1
+          percent: 0
+    - rid: 950786844605808711
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 25
+          add: 1.5
+          percent: 0
+    - rid: 950786844605808712
+      type: {class: NodeUpGrade_Domino_JCY, ns: JCY, asm: Assembly-CSharp}
+      data:
+        rushSpeed: 1.5
+    - rid: 950786844605808713
+      type: {class: NodeUpGrade_ChainFeast_JCY, ns: JCY, asm: Assembly-CSharp}
+      data:
+        addPercent: 20
+        maxPercent: 100
     - rid: 5570730178806284350
       type: {class: KTH_NodeUpGrade_Length, ns: , asm: Assembly-CSharp}
       data:

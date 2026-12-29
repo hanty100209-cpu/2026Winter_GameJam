@@ -52,4 +52,4 @@ MonoBehaviour:
   shelfPerRat: 10
   edgeMargin: 1.2
   depthRange: {x: 0.4, y: 1.6}
-  startWithInfection: 1
+  startWithInfection: 0

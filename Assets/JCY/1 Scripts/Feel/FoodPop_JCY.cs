@@ -127,7 +127,8 @@ namespace JCY
             foreach (Body body in bodies.Values) Restore(body);
             if (!isStopped) return;
             stopLeft -= Time.unscaledDeltaTime;
-            if (stopLeft <= 0f) Resume();
+            // 컷신은 시작할 때의 배율을 기억했다가 되돌린다. 멈춘 사이에 끝난 것으로 치면 느린 배율이 되돌아와 그대로 남으므로, 풀릴 때까지 기다린다.
+            if (stopLeft <= 0f && Time.timeScale != 0f) Resume();
         }
 
         private void LateUpdate()
