@@ -4,7 +4,7 @@ using UnityEngine;
 namespace JCY
 {
     /// <summary>균사가 내는 효과음의 종류.</summary>
-    public enum MyceliumSfx_JCY { Shoot, Infect, RotDone, SporeRelease, SporePop, FoodBurst, Leak }
+    public enum MyceliumSfx_JCY { Shoot, Infect, RotDone, SporeRelease, SporePop, FoodBurst, Leak, NodeAppear, NodeSelect, NodeUnlock }
 
     /// <summary>
     /// 균사 효과음 모음. Resources/MyceliumSound_JCY 하나만 쓴다.
@@ -46,8 +46,16 @@ namespace JCY
         [Tooltip("음식이 뚫려 액체가 튈 때.")]
         [SerializeField] private Sfx leak;
 
+        [Header("증강 창")]
+        [Tooltip("증강 창을 열어 노드들이 펼쳐질 때. 노드 수와 상관없이 한 번 난다.")]
+        [SerializeField] private Sfx nodeAppear;
+        [Tooltip("노드를 골랐을 때.")]
+        [SerializeField] private Sfx nodeSelect;
+        [Tooltip("노드를 해금하거나 강화해서 터지는 순간.")]
+        [SerializeField] private Sfx nodeUnlock;
+
         [Header("이어지는 소리")]
-        [Tooltip("균사가 뻗어 나가는 동안.")]
+        [Tooltip("균사를 쏴서 뻗어 나가는 동안. 끝과 처음이 이어지는 소리를 넣는다.")]
         [SerializeField] private Loop grow;
         [Tooltip("음식이 썩어 가는 동안.")]
         [SerializeField] private Loop rot;
@@ -66,6 +74,9 @@ namespace JCY
                 case MyceliumSfx_JCY.SporePop: return sporePop;
                 case MyceliumSfx_JCY.FoodBurst: return foodBurst;
                 case MyceliumSfx_JCY.Leak: return leak;
+                case MyceliumSfx_JCY.NodeAppear: return nodeAppear;
+                case MyceliumSfx_JCY.NodeSelect: return nodeSelect;
+                case MyceliumSfx_JCY.NodeUnlock: return nodeUnlock;
                 default: throw new ArgumentOutOfRangeException(nameof(kind), kind, null);
             }
         }
