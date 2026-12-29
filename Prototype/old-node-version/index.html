@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>곰팡이 프로토타입</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="stage">
+  <canvas id="view"></canvas>
+  <section id="hud">
+    <div class="row"><b id="day"></b><span id="zone"></span><span id="survivors"></span><span id="nutrition"></span></div>
+    <div id="moisture"><i></i><span></span></div>
+    <div id="menu"></div>
+    <button id="finish">이번 판 끝내기</button>
+  </section>
+  <div id="notice"></div>
+  <section id="shop" hidden></section>
+  <div id="help">끌어서 쏘기 · 휠 확대 · 오른쪽 끌기나 WASD로 이동</div>
+</main>
+<aside id="panel">
+  <nav id="tabs"></nav>
+  <div id="tab"></div>
+</aside>
+<div id="tip" hidden></div>
+<script src="balance.js"></script>
+<script src="fridge.js"></script>
+<script src="sim.js"></script>
+<script src="game.js"></script>
+<script src="tools.js"></script>
+</body>
+</html>

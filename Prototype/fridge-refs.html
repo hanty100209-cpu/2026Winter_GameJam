@@ -1,0 +1,19 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>냉장고 레퍼런스</title>
+<style>body{font:16px/1.5 "Malgun Gothic",sans-serif;background:#f3f3f1;color:#222;margin:28px}h1{font-size:24px;margin:0 0 8px}h2{font-size:18px;margin:26px 0 10px}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}a{background:#fff;border-radius:10px;padding:12px;color:inherit;text-decoration:none}img{width:100%;height:330px;object-fit:contain;display:block;margin-bottom:8px}b{display:block}</style>
+<h1>심플한 3D 냉장고 레퍼런스</h1>그림을 누르면 원본 페이지가 열립니다. 참고용이며 그대로 쓰는 에셋이 아닙니다.
+<div id="r"></div><script>
+const T=(id)=>"https://ts1.mm.bing.net/th?id=OIP."+id+"&w=600&h=700&rs=1&pid=ImgDetMain";
+const D=[["가. 질감과 형태: 둥근 장난감",[
+["1","단색 냉장고","iIlCiuva6PPpY0mTOrJ43QHaHa","https://www.behance.net/gallery/180534383/3D-Scene-with-a-Cute-Fridge"],
+["2","둥근 빈 냉장고","l8YEY2OssDxEKyHih3BWGQHaE7","https://kit8.net/3dassets/homeappliances/opened-empty-refrigerator/"],
+["3","흰 몸통, 하늘색 속","52x20l1JAxx9DQ0KwGuoDQHaFX","https://www.freepik.com/premium-psd/3d-refrigerator-illustration_34207057.htm"],
+["4","두툼한 선반 클로즈업","XjUdNivMlpeFi1HUlpmtkwHaFU","https://www.behance.net/gallery/182919821/3D-MODEL-Mini-fridge-heladera"]]],
+["나. 구도: 정면에서 본 속",[
+["5","벽과 선반 선만","tWZutRg-q2TJJST6skO7JgAAAA","https://www.dreamstime.com/illustration/clean-out-refrigerator.html"],
+["6","세로로 긴 정면","shNYwAFKpCg-V6QP5ltahAHaO0","https://www.freepik.com/premium-ai-image/empty-refrigerator-interior-with-glass-shelves_344471485.htm"]]],
+["다. 게임 화면",[
+["7","정면 냉장고와 음식","szWscI5yHk7k_Q92R8O3HAHaNK","https://www.amazon.com.br/Fill-Fridge-Restock-Refrigerator-Organization/dp/B0B99YTFHC"],
+["8","단색 빈 선반","zGkBjXIXrVVeQDRSoIvORAHaL2","https://www.amazon.co.uk/Fill-Fridge-Cabinet-Organizing-Game/dp/B09VH6M2WD"]]]];
+r.innerHTML=D.map(([h,x])=>`<h2>${h}</h2><div class=g>`+x.map(([n,t,i,u])=>`<a href="${u}" target=_blank><img src="${T(i)}" alt="${t}"><b>${n}. ${t}</b></a>`).join("")+"</div>").join("");
+</script></html>
