@@ -954,7 +954,7 @@ MonoBehaviour:
   link: {fileID: 947255544}
   glow: {fileID: 0}
   rats: {fileID: 0}
-  startHeight: 35.94617
+  startHeight: 32.917446
   startViewHeight: 32.917446
   blueMoldFoodId: Cheese
   blueMoldChance: 0.1

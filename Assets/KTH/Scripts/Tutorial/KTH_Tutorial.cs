@@ -58,7 +58,8 @@ public class KTH_Tutorial : MonoBehaviour
     {
         bubble.SetActive(false);
         view = Camera.main;
-        if (SaveData_JCY.TutorialDone) enabled = false;
+        // 에디터에서는 대사를 바로 확인할 수 있게 매번 보여 준다.
+        if (SaveData_JCY.TutorialDone && !Application.isEditor) enabled = false;
     }
 
     private void OnEnable()
