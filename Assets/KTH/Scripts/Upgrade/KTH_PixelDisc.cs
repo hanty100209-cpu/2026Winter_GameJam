@@ -45,7 +45,8 @@ public static class KTH_PixelDisc
         return sprite;
     }
 
-    private static bool IsInside(int x, int y, int diameter, bool square)
+    /// <summary>해당 도트 칸이 모양 안에 들어가는지.</summary>
+    public static bool IsInside(int x, int y, int diameter, bool square)
     {
         float radius = diameter * 0.5f;
         float dx = Mathf.Abs(x + 0.5f - radius) / radius, dy = Mathf.Abs(y + 0.5f - radius) / radius;

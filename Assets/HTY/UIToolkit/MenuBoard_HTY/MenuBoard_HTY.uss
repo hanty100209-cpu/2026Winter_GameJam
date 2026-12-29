@@ -127,24 +127,21 @@
 .ingredient:disabled .ingredient__image { width: 30px; height: 33px; opacity: 0.6; }
 .hud .ingredient:disabled .ingredient__name { color: var(--menu-gold-dim); }
 
-.menu-page { position: absolute; left: 0; right: 0; bottom: 22px; font-size: 13px; -unity-text-align: middle-center; color: var(--menu-text-dim); }
+.menu-time { position: absolute; left: 0; right: 0; bottom: 22px; font-size: 13px; -unity-text-align: middle-center; color: var(--menu-text-dim); }
 
-/* 메뉴판 바깥 양옆의 버튼 */
-.menu-side {
+/* 메뉴판 바깥 오른쪽 위의 닫기 버튼 */
+.menu-close {
     position: absolute;
-    width: 52px; height: 52px;
+    right: -108px; top: 0;
+    width: 76px; height: 36px;
     margin: 0; padding: 0;
-    font-size: 18px;
+    font-size: 16px;
     color: var(--menu-gold);
     background-color: var(--menu-sheet);
     border-width: 2px;
     border-color: var(--menu-gold-dim);
-    border-radius: 26px;
+    border-radius: 18px;
 }
 
-.menu-side:hover { background-color: var(--menu-hover); border-color: var(--menu-gold); }
-.menu-side:active { background-color: var(--menu-cover-edge); }
-.menu-side:disabled { opacity: 0.3; }
-.menu-side--prev { left: -84px; top: 335px; }
-.menu-side--next { right: -84px; top: 335px; }
-.menu-side--close { right: -108px; top: 0; width: 76px; height: 36px; font-size: 16px; border-radius: 18px; }
+.menu-close:hover { background-color: var(--menu-hover); border-color: var(--menu-gold); }
+.menu-close:active { background-color: var(--menu-cover-edge); }
