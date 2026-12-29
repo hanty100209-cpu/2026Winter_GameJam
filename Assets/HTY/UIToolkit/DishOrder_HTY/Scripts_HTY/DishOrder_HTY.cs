@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using DG.Tweening;
 using HTY.Fridge;
+using HTY.Juice;
 using HTY.Rat;
 using JCY;
 using UnityEngine;
@@ -269,6 +270,7 @@ namespace HTY.Hud
             card.AddToClassList(HiddenClass);
             ResetFoods();
             link.StartNewDay();
+            JuiceFx_HTY.Clear();
             if (rats != null) rats.Respawn();
             if (Camera.main.TryGetComponent(out FridgeCamera_HTY fridgeCamera)) fridgeCamera.ResetView();
             yield return new WaitForSeconds(dayScreenTime);

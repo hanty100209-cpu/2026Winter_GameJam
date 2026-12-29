@@ -1,0 +1,30 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- 설정 창의 내용. 메인 HUD와 타이틀이 함께 쓴다 -->
+    <ui:VisualElement class="panel-header">
+        <ui:Label text="설정" class="panel-title" />
+        <ui:Button name="settings-close" text="닫기" class="small-button" focusable="false" />
+    </ui:VisualElement>
+    <ui:VisualElement class="settings__row">
+        <ui:Label text="소리" class="settings__label" />
+        <ui:Button name="sound-button" text="켬" class="small-button" focusable="false" />
+    </ui:VisualElement>
+    <ui:VisualElement class="settings__row">
+        <ui:Label text="전체 음량" class="settings__label" />
+        <ui:Slider name="master-slider" low-value="0" high-value="100" value="100" class="settings__slider" focusable="false" />
+        <ui:Label name="master-value" text="100" class="settings__value" />
+    </ui:VisualElement>
+    <ui:VisualElement class="settings__row">
+        <ui:Label text="배경음악" class="settings__label" />
+        <ui:Slider name="bgm-slider" low-value="0" high-value="100" value="100" class="settings__slider" focusable="false" />
+        <ui:Label name="bgm-value" text="100" class="settings__value" />
+    </ui:VisualElement>
+    <ui:VisualElement class="settings__row">
+        <ui:Label text="효과음" class="settings__label" />
+        <ui:Slider name="sfx-slider" low-value="0" high-value="100" value="100" class="settings__slider" focusable="false" />
+        <ui:Label name="sfx-value" text="100" class="settings__value" />
+    </ui:VisualElement>
+    <ui:VisualElement class="settings__row">
+        <ui:Label text="전체 화면" class="settings__label" />
+        <ui:Button name="fullscreen-button" text="끔" class="small-button" focusable="false" />
+    </ui:VisualElement>
+</ui:UXML>
