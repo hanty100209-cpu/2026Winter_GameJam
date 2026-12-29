@@ -478,12 +478,15 @@ public class KTH_AugmentPanel : MonoBehaviour
         int cheapest = int.MaxValue;
         foreach (KTH_AugmentNode node in tree.nodes)
         {
-            if (node.unlockedAtStart || IsMaxLevel(node)) continue;
-            if (!IsUnlocked(node) && !node.parentIds.TrueForAll(id => tree.Find(id) is not KTH_AugmentNode parent || parent.unlockedAtStart || IsUnlocked(parent))) continue;
+            if (OpensForFree(node) || IsMaxLevel(node)) continue;
+            if (!IsUnlocked(node) && !node.parentIds.TrueForAll(id => tree.Find(id) is not KTH_AugmentNode parent || OpensForFree(parent) || IsUnlocked(parent))) continue;
             cheapest = Mathf.Min(cheapest, node.GetPrice(GetLevel(node)));
         }
         return cheapest == int.MaxValue ? 0 : cheapest;
     }
+
+    // 영양 없이 열 수 있는 노드(균사체)는 이미 열린 셈 치고, 그 다음 노드의 가격을 본다.
+    private static bool OpensForFree(KTH_AugmentNode node) => node.unlockedAtStart || (!node.IsEmpty && node.GetPrice(0) == 0);
 
     /// <summary>노드 id별 현재 레벨. 저장할 때 쓴다.</summary>
     public IReadOnlyDictionary<string, int> Levels => levels;
