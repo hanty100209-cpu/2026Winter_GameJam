@@ -3,7 +3,7 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 주인공 팡팡이. 균사가 처음 시작되는 자리에 앉아 있고, 균사를 쏘면 쏘는 쪽으로 통통 튄다.
-/// 보이기만 하고 조작과 감염에는 영향이 없다. 균사가 있는 씬이면 자동으로 붙으므로 씬에 놓지 않아도 된다.
+/// 보이기만 하고 조작과 감염에는 영향이 없다. 균사가 있고 JunVirus가 없는 씬이면 자동으로 붙는다.
 /// 그림은 Resources/KTH_PangPang.png이고, 크기는 그 그림의 Pixels Per Unit으로 바꾼다.
 /// </summary>
 [RequireComponent(typeof(KTH_MyceliumNetwork))]
@@ -32,6 +32,7 @@ public class KTH_PangPang : MonoBehaviour
 
     private static void Attach(Scene scene, LoadSceneMode mode)
     {
+        if (FindFirstObjectByType<JunVirus>() != null) return; // 시작점에 이미 캐릭터(JunVirus)가 있으면 두 마리가 겹쳐 보인다
         foreach (KTH_MyceliumNetwork target in FindObjectsByType<KTH_MyceliumNetwork>(FindObjectsSortMode.None))
         {
             if (!target.TryGetComponent(out KTH_PangPang _)) target.gameObject.AddComponent<KTH_PangPang>();

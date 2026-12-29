@@ -11,6 +11,7 @@ using UnityEngine.UI;
 public class JunTopBar : MonoBehaviour
 {
     [SerializeField] private Text survivors;
+    [SerializeField] private Text survivorsLabel;
     [Tooltip("MoistureGauge 머티리얼을 쓰는 막대. 모양과 색은 그 머티리얼에서 바꾼다")]
     [SerializeField] private Image moistureBar;
     [SerializeField] private Image moistureIcon;
@@ -38,6 +39,17 @@ public class JunTopBar : MonoBehaviour
     [Tooltip("숫자가 통 튀어 오르는 높이")]
     [SerializeField, Min(0f)] private float gainHop = 14f;
 
+    [Header("승객이 죽을 때")]
+    [Tooltip("남은 승객이 화면 가운데로 올 때의 크기 (배)")]
+    [SerializeField, Min(1f)] private float killScale = 2.6f;
+    [Tooltip("가운데로 오고 돌아가는 시간 (초)")]
+    [SerializeField, Min(0.01f)] private float killMoveTime = 0.3f;
+    [Tooltip("그동안 뒤가 어두워지는 정도")]
+    [SerializeField, Range(0f, 1f)] private float killShade = 0.6f;
+
+    // 묶음 안에서 "남은 승객", 숫자, 해골을 합친 것의 가운데
+    private static readonly Vector2 SurvivorsCenter = new Vector2(130f, -72f);
+
     private const int LoadFrames = 5; // 저장한 영양이 들어오는 처음 몇 프레임은 얻은 것으로 치지 않는다
     private const float IconGap = 6f;
     private static readonly int FillId = Shader.PropertyToID("_Fill");
@@ -58,9 +70,16 @@ public class JunTopBar : MonoBehaviour
     private Color moistureColor;
     private bool isDry;
     private Tween drying;
+    private RectTransform survivorsGroup; // 글자, 숫자, 킬 표시를 함께 옮긴다
+    private Image survivorsShade;
+    private float survivorsFocus;         // 가운데로 온 정도 (0~1)
 
     /// <summary>남은 승객 옆에 뜨는 킬 표시.</summary>
     public KillMark_JCY KillMark => killMark != null ? killMark : killMark = KillMark_JCY.Create(survivors);
+
+    /// <summary>승객이 죽는 연출이 나오거나 제자리로 돌아가는 중인지.</summary>
+    public bool IsKilling => survivorsFocus > 0f || IsKillMarkShown;
+    private bool IsKillMarkShown => killMark != null && killMark.gameObject.activeSelf;
 
     public Button BookButton => bookButton;
     public Button SettingsButton => settingsButton;
@@ -74,6 +93,44 @@ public class JunTopBar : MonoBehaviour
         moistureColor = moistureIcon.color;
         bornFrame = Time.frameCount;
         edgeShade.canvasRenderer.SetAlpha(0f);
+        CreateSurvivorsGroup();
+    }
+
+    private void CreateSurvivorsGroup()
+    {
+        Transform parent = survivors.transform.parent;
+        survivorsShade = new GameObject("SurvivorsShade", typeof(RectTransform)) { layer = gameObject.layer }.AddComponent<Image>();
+        survivorsShade.raycastTarget = false;
+        survivorsShade.enabled = false;
+        RectTransform shade = survivorsShade.rectTransform;
+        shade.SetParent(parent, false);
+        shade.anchorMin = Vector2.zero;
+        shade.anchorMax = Vector2.one;
+        shade.sizeDelta = Vector2.zero;
+
+        // 크기가 0이고 왼쪽 위에 있어서, 넣은 글자들의 자리는 그대로다.
+        survivorsGroup = (RectTransform)new GameObject("SurvivorsGroup", typeof(RectTransform)) { layer = gameObject.layer }.transform;
+        survivorsGroup.SetParent(parent, false);
+        survivorsGroup.anchorMin = survivorsGroup.anchorMax = new Vector2(0f, 1f);
+        survivorsGroup.sizeDelta = Vector2.zero;
+        survivorsGroup.anchoredPosition = Vector2.zero;
+        survivorsLabel.transform.SetParent(survivorsGroup, false);
+        survivors.transform.SetParent(survivorsGroup, false);
+    }
+
+    // 킬 표시가 떠 있는 동안 남은 승객을 화면 가운데에 크게 보이고, 끝나면 제자리로 돌린다.
+    private void MoveSurvivors()
+    {
+        float target = IsKillMarkShown ? 1f : 0f;
+        if (survivorsFocus == target) return;
+        survivorsFocus = Mathf.MoveTowards(survivorsFocus, target, Mathf.Min(Time.unscaledDeltaTime, 0.05f) / killMoveTime);
+        float amount = Mathf.SmoothStep(0f, 1f, survivorsFocus);
+        Vector2 size = ((RectTransform)survivorsGroup.parent).rect.size;
+        var center = new Vector2(size.x * 0.5f, -size.y * 0.5f);
+        survivorsGroup.anchoredPosition = (center - SurvivorsCenter * killScale) * amount;
+        survivorsGroup.localScale = Vector3.one * Mathf.Lerp(1f, killScale, amount);
+        survivorsShade.color = new Color(0f, 0f, 0f, killShade * amount);
+        survivorsShade.enabled = amount > 0f;
     }
 
     public void SetSurvivors(int value) => survivors.text = value.ToString();
@@ -225,6 +282,7 @@ public class JunTopBar : MonoBehaviour
 
     private void LateUpdate()
     {
+        MoveSurvivors();
         // 아이콘과 숫자를 합친 폭의 가운데가 화면 가운데에 오게 한다. 자릿수가 바뀌면 부드럽게 따라간다.
         textWidth = Mathf.Lerp(nutrition.preferredWidth, textWidth, Mathf.Exp(-14f * Time.unscaledDeltaTime));
         RectTransform text = nutrition.rectTransform, icon = nutritionIcon.rectTransform;

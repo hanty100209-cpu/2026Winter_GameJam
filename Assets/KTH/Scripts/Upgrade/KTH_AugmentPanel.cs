@@ -201,8 +201,8 @@ public class KTH_AugmentPanel : MonoBehaviour
         Deselect();
     }
 
-    /// <summary>캐릭터를 화면 가운데로 데려온다. amount가 1이면 한가운데다.</summary>
-    public void CenterCharacter(float amount) => panZoom.SetFocus(Vector2.zero, 1f, amount);
+    /// <summary>캐릭터를 인게임의 시작 자리와 같은 화면 한가운데로 데려온다. amount가 1이면 도착한다.</summary>
+    public void CenterCharacter(float amount) => panZoom.MoveToScreenCenter(amount);
 
     /// <summary>되감지 않고 바로 닫는다. 화면이 가려져 있을 때 쓴다.</summary>
     public void CloseNow() => gameObject.SetActive(false);
