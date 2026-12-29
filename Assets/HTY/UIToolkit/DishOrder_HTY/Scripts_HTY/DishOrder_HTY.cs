@@ -29,6 +29,7 @@ namespace HTY.Hud
         const string UrgentClass = "order--urgent";
         const string LossClass = "order__result--loss";
         const string GlowPrefabName = "IngredientGlow_HTY";
+        const string RatsPrefabName = "RatSpawner_HTY";
         const string DayShownClass = "day--shown";
         const float DayFadeTime = 0.5f; // DishOrder_HTY.uss의 .day transition과 같아야 한다
         const float HandDelay = 0.25f; // 여러 재료를 옮길 때 손 사이의 간격
@@ -49,7 +50,7 @@ namespace HTY.Hud
         [SerializeField] KthLink_HTY link;
         [Tooltip("재료를 테두리로 빛나게 한다. 비워 두면 Resources의 IngredientGlow_HTY 프리팹을 쓴다")]
         [SerializeField] IngredientGlow_HTY glow;
-        [Tooltip("다음 날에 쥐도 처음 자리로 돌린다. 비워 두면 쥐를 건드리지 않는다")]
+        [Tooltip("쥐를 풀어 놓고, 다음 날에 처음 자리로 돌린다. 비워 두면 Resources의 RatSpawner_HTY 프리팹을 쓴다")]
         [SerializeField] RatSpawner_HTY rats;
 
         /// <summary>하루 동안 주문되는 요리의 등급 범위. 등급은 그 요리에서 가장 어려운 재료의 별 개수다.</summary>
@@ -130,6 +131,7 @@ namespace HTY.Hud
         {
             hud.Survivors = startSurvivors;
             if (glow == null) glow = Instantiate(Resources.Load<IngredientGlow_HTY>(GlowPrefabName));
+            if (rats == null) rats = Instantiate(Resources.Load<RatSpawner_HTY>(RatsPrefabName));
             MoveStart();
             ArrangeFoods();
         }
@@ -368,7 +370,7 @@ namespace HTY.Hud
             ResetFoods();
             link.StartNewDay();
             JuiceFx_HTY.Clear();
-            if (rats != null) rats.Respawn();
+            rats.Respawn();
             if (Camera.main.TryGetComponent(out FridgeCamera_HTY fridgeCamera)) fridgeCamera.ResetView();
             yield return new WaitForSeconds(dayScreenTime);
 

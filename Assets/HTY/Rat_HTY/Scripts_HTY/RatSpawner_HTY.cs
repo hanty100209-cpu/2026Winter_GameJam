@@ -14,9 +14,11 @@ namespace HTY.Rat
     [DefaultExecutionOrder(-100)] // 쥐가 음식을 찾기 전에 맡아 둔다.
     public class RatSpawner_HTY : MonoBehaviour
     {
+        const float SearchInterval = 0.5f; // 먹을 음식이 없을 때 다시 찾아보는 간격 (초)
         const float StandHeight = 0.8f; // 음식의 바닥이 선반에서 이 거리 안이면 그 선반에 놓인 것으로 본다
 
         [SerializeField] Rat_JCY ratPrefab;
+        [Tooltip("비워 두면 씬에서 찾는다")]
         [SerializeField] KTH_MyceliumNetwork network;
 
         [Header("배치")]
@@ -59,6 +61,7 @@ namespace HTY.Rat
 
         void Start()
         {
+            if (network == null) network = FindFirstObjectByType<KTH_MyceliumNetwork>();
             if (startWithInfection)
                 network.Stats.AddEffect(new KTH_MyceliumUpgrade.Effect { stat = KTH_MyceliumStat.NpcInfection, add = 1f });
 
@@ -199,6 +202,7 @@ namespace HTY.Rat
                     resident.food = food;
                     resident.ratFood = ratFood;
                 }
+                if (resident.ratFood == null) resident.mealTime = Time.time + SearchInterval;
             }
 
             if (resident.ratFood != null)
