@@ -210,11 +210,7 @@ namespace HTY.Hud
 
         void ApplySerifFont()
         {
-            foreach (string family in SerifFonts)
-            {
-                if (serifFont != null) break;
-                serifFont = FontAsset.CreateFontAsset(family, "Regular");
-            }
+            if (serifFont == null) serifFont = GameHud_HTY.CreateOSFont(SerifFonts);
             if (serifFont != null) menuBook.style.unityFontDefinition = FontDefinition.FromSDFFont(serifFont);
         }
 

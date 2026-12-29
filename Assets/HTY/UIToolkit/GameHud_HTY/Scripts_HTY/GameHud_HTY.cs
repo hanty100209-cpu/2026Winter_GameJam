@@ -203,12 +203,35 @@ namespace HTY.Hud
                 root.style.unityFontDefinition = FontDefinition.FromFont(font);
                 return;
             }
-            foreach (string family in FallbackFonts)
-            {
-                if (osFont != null) break;
-                osFont = FontAsset.CreateFontAsset(family, "Regular");
-            }
+            if (osFont == null) osFont = CreateOSFont(FallbackFonts);
             if (osFont != null) root.style.unityFontDefinition = FontDefinition.FromSDFFont(osFont);
+        }
+
+        /// <summary>
+        /// PC에 설치된 글꼴 중 처음 찾은 것으로 글꼴 에셋을 만든다. 없으면 null.
+        /// DontSave를 붙이지 않으면 플레이를 끝낼 때 글꼴 텍스처가 먼저 사라져 UI Toolkit이 글자를 그리다 오류를 낸다.
+        /// </summary>
+        public static FontAsset CreateOSFont(string[] families)
+        {
+            foreach (string family in families)
+            {
+                FontAsset created = FontAsset.CreateFontAsset(family, "Regular");
+                if (created == null) continue;
+
+                string fontName = "OSFont_HTY " + family;
+#if UNITY_EDITOR
+                // DontSave라 지난 플레이에서 만든 것이 에디터에 남아 있다. 쌓이지 않게 지운다.
+                foreach (FontAsset old in Resources.FindObjectsOfTypeAll<FontAsset>())
+                    if (old.name == fontName) DestroyImmediate(old);
+#endif
+                created.name = fontName;
+                created.hideFlags = HideFlags.DontSave;
+                created.material.hideFlags = HideFlags.DontSave;
+                // 글자가 늘어 새로 생기는 텍스처는 첫 텍스처의 설정을 물려받는다.
+                foreach (Texture2D atlas in created.atlasTextures) atlas.hideFlags = HideFlags.DontSave;
+                return created;
+            }
+            return null;
         }
 
         void RefreshStatus()

@@ -29,10 +29,13 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Ambient: 0.5
+    - _Ambient: 0.45
     - _DepthSpread: 0.3
     - _Highlight: 1.25
-    - _LightStrength: 1.8
+    - _LightStrength: 1.2
+    - _Steps: 4
+    - _DitherWidth: 0.5
+    - _DitherSize: 3
     - _MoldBump: 0.45
     m_Colors: []
   m_BuildTextureStacks: []

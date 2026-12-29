@@ -9,6 +9,9 @@ Shader "KTH/Food Infection 3D"
         _Ambient ("Ambient (빛이 없는 쪽 밝기)", Range(0, 1)) = 0.5
         _Highlight ("Highlight (빛을 가장 많이 받은 곳의 밝기)", Range(0.5, 2)) = 1.25
         _LightStrength ("Light Strength (조명 세기)", Range(0, 5)) = 1.8
+        _Steps ("Steps (명암 단계 수)", Range(2, 8)) = 4
+        _DitherWidth ("Dither Width (단계 사이에 점무늬가 끼는 폭)", Range(0, 1)) = 0.5
+        _DitherSize ("Dither Size (점 크기, 세로 1080 화면 기준 픽셀)", Range(1, 8)) = 3
         [Header(Mold)]
         _MoldBump ("Mold Bump (곰팡이 울퉁불퉁함)", Range(0, 1)) = 0.45
         _DepthSpread ("Depth Spread (뒤쪽으로 늦게 번지는 정도)", Range(0, 1)) = 0.3
@@ -47,6 +50,7 @@ Shader "KTH/Food Infection 3D"
             half4 _Tint;
             half4 _MoldDark, _MoldLight, _MoldEdge;
             half _Ambient, _Highlight, _LightStrength, _MoldBump, _DepthSpread;
+            float _Steps, _DitherWidth, _DitherSize;
 
             struct Attributes { float3 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
             struct Varyings
@@ -103,6 +107,17 @@ Shader "KTH/Food Infection 3D"
                 return nearest;
             }
 
+            // 명암을 몇 단계의 색면으로 끊고, 단계가 바뀌는 곳에만 PS1처럼 점무늬를 넣는다.
+            half3 Posterize(half3 light, float2 pixel)
+            {
+                static const float Bayer[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+                uint2 at = (uint2)(pixel / max(1, round(_DitherSize * _ScreenParams.y / 1080))) % 4;
+                float threshold = (Bayer[at.y * 4 + at.x] + 0.5) / 16;
+                float3 level = light * (_Steps - 1);
+                float3 blend = saturate((frac(level) - 0.5) / max(_DitherWidth, 0.001) + 0.5);
+                return saturate((floor(level) + step(threshold, blend)) / (_Steps - 1));
+            }
+
             half3 Lighting(float3 positionWS, float3 normalWS, float4 positionCS)
             {
                 Light mainLight = GetMainLight();
@@ -126,7 +141,7 @@ Shader "KTH/Food Infection 3D"
                 LIGHT_LOOP_END
                 #endif
                 // 조명이 세도 하얗게 날아가지 않게 밝은 쪽을 _Highlight에서 멈춘다.
-                return lerp(_Ambient, _Highlight, saturate(sum * _LightStrength));
+                return lerp(_Ambient, _Highlight, Posterize(saturate(sum * _LightStrength), positionCS.xy));
             }
 
             half4 Frag(Varyings input) : SV_Target
