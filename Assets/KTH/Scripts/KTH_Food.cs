@@ -28,6 +28,7 @@ public class KTH_Food : MonoBehaviour
     private readonly float[] targetRadii = new float[MaxSpots];
     private readonly List<Vector2> healthyPoints = new List<Vector2>(); // 아직 감염되지 않은 표본점
     private SpriteRenderer spriteRenderer;
+    private Collider2D foodCollider;
     private MaterialPropertyBlock block;
     private KTH_FoodManager manager;
     private KTH_FoodReward reward;
@@ -49,6 +50,7 @@ public class KTH_Food : MonoBehaviour
     private void Awake()
     {
         spriteRenderer = GetComponent<SpriteRenderer>();
+        foodCollider = GetComponentInChildren<Collider2D>();
         block = new MaterialPropertyBlock();
         manager = KTH_FoodManager.Instance;
         if (manager == null)
@@ -58,6 +60,16 @@ public class KTH_Food : MonoBehaviour
             return;
         }
         spriteRenderer.sharedMaterial = manager.FoodMaterial;
+    }
+
+    private void OnEnable()
+    {
+        if (manager != null) manager.Register(this);
+    }
+
+    private void OnDisable()
+    {
+        if (manager != null) manager.Unregister(this);
     }
 
     private void Start()
@@ -73,6 +85,15 @@ public class KTH_Food : MonoBehaviour
         if (changed) UpdateInfectionRatio();
         if (changed || lastMatrix != transform.localToWorldMatrix) ApplyToRenderer();
         if (IsFullyInfected) GiveCurrency(reward.nutritionPerSecond * Time.deltaTime, reward.moisturePerSecond * Time.deltaTime);
+    }
+
+    /// <summary>음식 가운데에서 가장자리까지의 대략적인 거리.</summary>
+    public float Radius => foodCollider != null ? Mathf.Max(foodCollider.bounds.extents.x, foodCollider.bounds.extents.y) : 0f;
+
+    /// <summary>주어진 위치에서 가장 가까운 음식 위의 점. 음식 안쪽이면 그 위치 그대로이다.</summary>
+    public Vector2 ClosestPoint(Vector2 worldPoint)
+    {
+        return foodCollider != null ? foodCollider.ClosestPoint(worldPoint) : (Vector2)transform.position;
     }
 
     /// <summary>닿은 지점을 감염시킨다. 빠르게 퍼지는 범위는 이때 정해지며, rangeScale로 넓힐 수 있다.</summary>
@@ -130,14 +151,15 @@ public class KTH_Food : MonoBehaviour
         IsFullyInfected = true;
         GiveCurrency(reward.nutrition, reward.moisture);
         onFullyInfected.Invoke();
+        manager.NotifyFullyInfected(this);
     }
 
-    private static void GiveCurrency(float nutrition, float moisture)
+    private void GiveCurrency(float nutrition, float moisture)
     {
         KTH_CurrencyManager currency = KTH_CurrencyManager.Instance;
         if (currency == null) return;
-        currency.Add(KTH_Currency.Nutrition, nutrition);
-        currency.Add(KTH_Currency.Moisture, moisture);
+        currency.Add(KTH_Currency.Nutrition, nutrition * manager.GetGain(KTH_Currency.Nutrition));
+        currency.Add(KTH_Currency.Moisture, moisture * manager.GetGain(KTH_Currency.Moisture));
     }
 
     private bool IsCovered(Vector2 point)
@@ -163,7 +185,6 @@ public class KTH_Food : MonoBehaviour
     private void CreateSamples()
     {
         Matrix4x4 worldToFood = WorldToFood();
-        var foodCollider = GetComponentInChildren<Collider2D>();
         if (foodCollider == null)
         {
             Debug.LogWarning($"{name}: Collider2D가 없어서 균사가 닿을 수 없습니다.", this);

@@ -5,7 +5,8 @@ using UnityEngine;
 public enum KTH_AugmentNodeType
 {
     [InspectorName("진화 노드 (한 번)")] Evolve = 0,
-    [InspectorName("업그레이드 노드 (여러 번)")] Upgrade = 1
+    [InspectorName("업그레이드 노드 (여러 번)")] Upgrade = 1,
+    [InspectorName("빈 노드 (이름만)")] Empty = 2
 }
 
 /// <summary>증강 노드 하나의 데이터.</summary>
@@ -30,7 +31,9 @@ public class KTH_AugmentNode
     [SerializeReference] public KTH_NodeUpGrade ability;
 
     public bool IsUpgrade => type == KTH_AugmentNodeType.Upgrade;
-    public int MaxLevel => IsUpgrade ? maxLevel : 1;
+    /// <summary>이름만 보이는 노드. 살 수 없고, 부모가 열리면 저절로 열려 자식으로 이어 준다.</summary>
+    public bool IsEmpty => type == KTH_AugmentNodeType.Empty;
+    public int MaxLevel => IsEmpty ? 0 : IsUpgrade ? maxLevel : 1;
 
     /// <summary>지금 레벨에서 다음 레벨로 올리는 가격.</summary>
     public int GetPrice(int level) => IsUpgrade ? Mathf.RoundToInt(price * Mathf.Pow(priceGrowth, level)) : price;

@@ -46,9 +46,9 @@ MonoBehaviour:
     ability:
       rid: 5570730180157374465
   - id: branch
-    position: {x: 250, y: 240}
+    position: {x: 422.25055, y: 100.7497}
     parentIds:
-    - root
+    - 47c3b0103e9e4a2c95a315156f2f5661
     displayName: "\uC794\uAC00\uC9C0"
     description: "\uC904\uAE30\uAC00 \uC790\uB77C\uB294 \uBAA8\uB4E0 \uACF3\uC5D0\uC11C
       \uC794\uAC00\uC9C0\uAC00 \uB3CB\uB294\uB2E4."
@@ -127,8 +127,9 @@ MonoBehaviour:
     position: {x: -452.76376, y: 533.2421}
     parentIds:
     - root
-    displayName: "\uAE4A\uC774 \uC99D\uAC00"
-    description: "\uB178\uB4DC\uC758 \uAE4A\uC774\uAC00 \uB298\uC5B4\uB0A8"
+    displayName: "\uAE38\uC774 \uC99D\uAC00"
+    description: "\uAC15\uD654\uD560 \uB54C\uB9C8\uB2E4 \uADE0\uC0AC\uB97C \uC3E0
+      \uC218 \uC788\uB294 \uAE38\uC774\uAC00 20% \uB298\uC5B4\uB09C\uB2E4."
     icon: {fileID: 0}
     price: 10
     size: 110
@@ -153,15 +154,335 @@ MonoBehaviour:
     priceGrowth: 1.5
     ability:
       rid: 5570730178806284351
+  - id: 47c3b0103e9e4a2c95a315156f2f5661
+    position: {x: 132.47545, y: 106.40494}
+    parentIds:
+    - root
+    displayName: "\uAC10\uC5FC"
+    description: 
+    icon: {fileID: 0}
+    price: 10
+    size: 110
+    unlockedAtStart: 0
+    type: 2
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: -2
+  - id: burst
+    position: {x: -760, y: 290}
+    parentIds:
+    - speed
+    displayName: "\uD3ED\uBC1C\uC801 \uC131\uC7A5"
+    description: "\uADE0\uC0AC\uB97C \uC3E0 \uB54C 15% \uD655\uB960\uB85C\n2.5\uBC30
+      \uAE38\uACE0 3\uBC30 \uBE60\uB974\uAC8C \uC790\uB780\uB2E4."
+    icon: {fileID: 0}
+    price: 20
+    size: 130
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 5570730185380593664
+  - id: burst_chance
+    position: {x: -1030, y: 350}
+    parentIds:
+    - burst
+    displayName: "\uD3ED\uBC1C \uD655\uB960 \uC99D\uAC00"
+    description: "\uAC15\uD654\uD560 \uB54C\uB9C8\uB2E4 \uD3ED\uBC1C\uC801 \uC131\uC7A5
+      \uD655\uB960\uC774\n5%p \uC624\uB978\uB2E4."
+    icon: {fileID: 0}
+    price: 15
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 5570730185380593665
+  - id: track
+    position: {x: -1000, y: 60}
+    parentIds:
+    - cont
+    displayName: "\uC74C\uC2DD \uCD94\uC801"
+    description: "\uAC00\uAE4C\uC6B4 \uC74C\uC2DD\uC774 \uC788\uC73C\uBA74\n\uC904\uAE30\uAC00
+      \uADF8\uCABD\uC73C\uB85C \uD718\uC5B4 \uC790\uB780\uB2E4."
+    icon: {fileID: 0}
+    price: 20
+    size: 130
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 5570730185380593666
+  - id: track_range
+    position: {x: -1270, y: 90}
+    parentIds:
+    - track
+    displayName: "\uCD94\uC801 \uBC94\uC704 \uC99D\uAC00"
+    description: "\uAC15\uD654\uD560 \uB54C\uB9C8\uB2E4 \uC74C\uC2DD\uC744 \uB290\uB07C\uB294
+      \uAC70\uB9AC\uAC00\n0.5 \uB298\uC5B4\uB09C\uB2E4."
+    icon: {fileID: 0}
+    price: 15
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 5570730185380593667
+  - id: sprout_chance
+    position: {x: -720, y: -330}
+    parentIds:
+    - sprout
+    displayName: "\uC2F9\uD2D4\uC6C0 \uD655\uB960 \uC99D\uAC00"
+    description: "\uAC15\uD654\uD560 \uB54C\uB9C8\uB2E4 \uC2F9\uC774 \uD2C0 \uD655\uB960\uC774\n10%p
+      \uC624\uB978\uB2E4."
+    icon: {fileID: 0}
+    price: 15
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 5570730185380593668
+  - id: auto_interval
+    position: {x: -380, y: -490}
+    parentIds:
+    - auto
+    displayName: "\uC131\uC7A5 \uC8FC\uAE30 \uAC10\uC18C"
+    description: "\uAC15\uD654\uD560 \uB54C\uB9C8\uB2E4 \uC790\uB3D9 \uC131\uC7A5
+      \uC8FC\uAE30\uAC00\n12% \uC9E7\uC544\uC9C4\uB2E4."
+    icon: {fileID: 0}
+    price: 20
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 5570730185380593669
+  - id: sub_branch
+    position: {x: 720, y: 10}
+    parentIds:
+    - branch
+    displayName: "\uCD94\uAC00 \uC794\uAC00\uC9C0"
+    description: "\uAC15\uD654\uD560 \uB54C\uB9C8\uB2E4 \uC794\uAC00\uC9C0\uC5D0\uC11C\n\uB610
+      \uC794\uAC00\uC9C0\uAC00 \uB3CB\uC744 \uD655\uB960\uC774 5%p \uC624\uB978\uB2E4."
+    icon: {fileID: 0}
+    price: 15
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 5570730185380593670
+  - id: spore
+    position: {x: 720, y: 230}
+    parentIds:
+    - branch
+    displayName: "\uD3EC\uC790"
+    description: "\uC904\uAE30\uAC00 \uB2E4 \uC790\uB77C\uBA74 30% \uD655\uB960\uB85C
+      \uD3EC\uC790\uAC00 \uB0A0\uC544\uAC00\n\uB2FF\uC740 \uACF3\uC5D0\uC11C \uD130\uC9C4\uB2E4."
+    icon: {fileID: 0}
+    price: 25
+    size: 130
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 5570730185380593671
+  - id: spore_chance
+    position: {x: 980, y: 320}
+    parentIds:
+    - spore
+    displayName: "\uD3EC\uC790 \uD655\uB960 \uC99D\uAC00"
+    description: "\uAC15\uD654\uD560 \uB54C\uB9C8\uB2E4 \uD3EC\uC790\uAC00 \uC0DD\uAE38
+      \uD655\uB960\uC774\n10%p \uC624\uB978\uB2E4."
+    icon: {fileID: 0}
+    price: 15
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 5570730185380593672
+  - id: spore_power
+    position: {x: 1000, y: 130}
+    parentIds:
+    - spore
+    displayName: "\uD3EC\uC790 \uD3ED\uBC1C \uC704\uB825"
+    description: "\uAC15\uD654\uD560 \uB54C\uB9C8\uB2E4 \uD3EC\uC790\uAC00 \uD130\uC9C0\uB294
+      \uBC94\uC704\uAC00\n20% \uB113\uC5B4\uC9C4\uB2E4."
+    icon: {fileID: 0}
+    price: 15
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 5570730185380593673
+  - id: bloom
+    position: {x: 400, y: 370}
+    parentIds:
+    - 47c3b0103e9e4a2c95a315156f2f5661
+    displayName: "\uAC1C\uD654"
+    description: "\uC74C\uC2DD\uC774 \uC644\uC804\uD788 \uAC10\uC5FC\uB418\uBA74
+      50% \uD655\uB960\uB85C\n\uACF0\uD321\uC774\uAC00 \uD321 \uD130\uC838 \uC8FC\uBCC0\uC73C\uB85C
+      \uD37C\uC9C4\uB2E4."
+    icon: {fileID: 0}
+    price: 30
+    size: 150
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 5570730185380593674
+  - id: bloom_chance
+    position: {x: 660, y: 480}
+    parentIds:
+    - bloom
+    displayName: "\uAC1C\uD654 \uD655\uB960 \uC99D\uAC00"
+    description: "\uAC15\uD654\uD560 \uB54C\uB9C8\uB2E4 \uAC1C\uD654 \uD655\uB960\uC774\n10%p
+      \uC624\uB978\uB2E4."
+    icon: {fileID: 0}
+    price: 15
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 5570730185380593675
+  - id: bloom_range
+    position: {x: 430, y: 620}
+    parentIds:
+    - bloom
+    displayName: "\uAC1C\uD654 \uBC94\uC704 \uC99D\uAC00"
+    description: "\uAC15\uD654\uD560 \uB54C\uB9C8\uB2E4 \uAC1C\uD654\uAC00 \uD37C\uC9C0\uB294
+      \uAC70\uB9AC\uAC00\n20% \uB298\uC5B4\uB09C\uB2E4."
+    icon: {fileID: 0}
+    price: 15
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 5570730185380593676
+  - id: infect_speed
+    position: {x: 200, y: 520}
+    parentIds:
+    - 47c3b0103e9e4a2c95a315156f2f5661
+    displayName: "\uAC10\uC5FC \uC18D\uB3C4 \uC99D\uAC00"
+    description: "\uAC15\uD654\uD560 \uB54C\uB9C8\uB2E4 \uC74C\uC2DD\uC774 \uAC10\uC5FC\uB418\uB294
+      \uC18D\uB3C4\uAC00\n20% \uBE68\uB77C\uC9C4\uB2E4."
+    icon: {fileID: 0}
+    price: 15
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 5570730185380593677
+  - id: instant
+    position: {x: 150, y: 740}
+    parentIds:
+    - infect_speed
+    displayName: "\uBE60\uB978 \uC7A0\uC2DD"
+    description: "\uAC10\uC5FC\uC774 70%\uC5D0 \uC774\uB974\uBA74\n\uB098\uBA38\uC9C0\uAC00
+      \uBC14\uB85C \uC644\uB8CC\uB41C\uB2E4."
+    icon: {fileID: 0}
+    price: 30
+    size: 130
+    unlockedAtStart: 0
+    type: 0
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 5570730185380593678
+  - id: nutrition_gain
+    position: {x: 470, y: -160}
+    parentIds:
+    - 47c3b0103e9e4a2c95a315156f2f5661
+    displayName: "\uC601\uC591 \uD761\uC218"
+    description: "\uAC15\uD654\uD560 \uB54C\uB9C8\uB2E4 \uC74C\uC2DD\uC5D0\uC11C
+      \uC5BB\uB294 \uC601\uC591\uC774\n15% \uB298\uC5B4\uB09C\uB2E4."
+    icon: {fileID: 0}
+    price: 15
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 5570730185380593679
+  - id: moisture_gain
+    position: {x: 730, y: -200}
+    parentIds:
+    - nutrition_gain
+    displayName: "\uC218\uBD84 \uD761\uC218"
+    description: "\uAC15\uD654\uD560 \uB54C\uB9C8\uB2E4 \uC74C\uC2DD\uC5D0\uC11C
+      \uC5BB\uB294 \uC218\uBD84\uC774\n15% \uB298\uC5B4\uB09C\uB2E4."
+    icon: {fileID: 0}
+    price: 15
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 5570730185380593680
+  - id: moisture_start
+    position: {x: 110, y: -450}
+    parentIds:
+    - root
+    displayName: "\uC218\uBD84 \uBE44\uCD95"
+    description: "\uAC15\uD654\uD560 \uB54C\uB9C8\uB2E4 \uC218\uBD84\uC744\n\uBC14\uB85C
+      20 \uC5BB\uB294\uB2E4."
+    icon: {fileID: 0}
+    price: 10
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 5570730185380593681
+  - id: moisture_cost
+    position: {x: 390, y: -440}
+    parentIds:
+    - moisture_start
+    displayName: "\uC218\uBD84 \uC808\uC57D"
+    description: "\uAC15\uD654\uD560 \uB54C\uB9C8\uB2E4 \uADE0\uC0AC\uB97C \uC3D8\uB294
+      \uB370 \uB4DC\uB294 \uC218\uBD84\uC774\n8% \uC904\uC5B4\uB4E0\uB2E4."
+    icon: {fileID: 0}
+    price: 15
+    size: 110
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 1.5
+    ability:
+      rid: 5570730185380593682
   references:
     version: 2
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
     - rid: 5570730178806284350
-      type: {class: KTH_NodeUpGrade_Depth, ns: , asm: Assembly-CSharp}
+      type: {class: KTH_NodeUpGrade_Length, ns: , asm: Assembly-CSharp}
       data:
-        addDepth: 1
+        addPercent: 20
     - rid: 5570730178806284351
       type: {class: KTH_NodeUpGrade_Speed, ns: , asm: Assembly-CSharp}
       data:
@@ -208,3 +529,133 @@ MonoBehaviour:
         - stat: 11
           add: 0.2
           percent: 0
+    - rid: 5570730185380593664
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 12
+          add: 0.15
+          percent: 0
+    - rid: 5570730185380593665
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 12
+          add: 0.05
+          percent: 0
+    - rid: 5570730185380593666
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 13
+          add: 1.5
+          percent: 0
+    - rid: 5570730185380593667
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 13
+          add: 0.5
+          percent: 0
+    - rid: 5570730185380593668
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 10
+          add: 0.1
+          percent: 0
+    - rid: 5570730185380593669
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 14
+          add: 0
+          percent: -12
+    - rid: 5570730185380593670
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 15
+          add: 0.05
+          percent: 0
+    - rid: 5570730185380593671
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 16
+          add: 0.3
+          percent: 0
+    - rid: 5570730185380593672
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 16
+          add: 0.1
+          percent: 0
+    - rid: 5570730185380593673
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 17
+          add: 0
+          percent: 20
+    - rid: 5570730185380593674
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 21
+          add: 0.5
+          percent: 0
+    - rid: 5570730185380593675
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 21
+          add: 0.1
+          percent: 0
+    - rid: 5570730185380593676
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 22
+          add: 0
+          percent: 20
+    - rid: 5570730185380593677
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 20
+          add: 0.2
+          percent: 0
+    - rid: 5570730185380593678
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 23
+          add: 0.3
+          percent: 0
+    - rid: 5570730185380593679
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 18
+          add: 0.15
+          percent: 0
+    - rid: 5570730185380593680
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 19
+          add: 0.15
+          percent: 0
+    - rid: 5570730185380593681
+      type: {class: KTH_NodeUpGrade_StartMoisture, ns: , asm: Assembly-CSharp}
+      data:
+        addMoisture: 20
+    - rid: 5570730185380593682
+      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 9
+          add: 0
+          percent: -8

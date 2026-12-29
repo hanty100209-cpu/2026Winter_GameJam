@@ -12,6 +12,9 @@ public class KTH_AugmentNodeView : MonoBehaviour
     [SerializeField] private Text nameText;
 
     public KTH_AugmentNode Node { get; private set; }
+    public Text NameText => nameText;
+    /// <summary>도트 칸에 맞춘 제자리.</summary>
+    public Vector2 Home { get; private set; }
 
     public void Setup(KTH_AugmentNode node, Action<KTH_AugmentNode> onClick, float pixelSize)
     {
@@ -23,14 +26,15 @@ public class KTH_AugmentNodeView : MonoBehaviour
         float snappedSize = diameter * pixelSize;
         Vector2 corner = node.position - Vector2.one * (snappedSize * 0.5f);
         corner = new Vector2(Mathf.Round(corner.x / pixelSize), Mathf.Round(corner.y / pixelSize)) * pixelSize;
-        rect.anchoredPosition = corner + Vector2.one * (snappedSize * 0.5f);
+        Home = corner + Vector2.one * (snappedSize * 0.5f);
+        rect.anchoredPosition = Home;
         rect.sizeDelta = Vector2.one * snappedSize;
         ring.sprite = KTH_PixelDisc.GetRing(diameter, node.IsUpgrade);
         fill.sprite = KTH_PixelDisc.GetFill(diameter, node.IsUpgrade);
         fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
 
         icon.sprite = node.icon;
-        icon.enabled = node.icon != null;
+        icon.enabled = node.icon != null && !node.IsEmpty;
         button.onClick.AddListener(() => onClick(node));
     }
 

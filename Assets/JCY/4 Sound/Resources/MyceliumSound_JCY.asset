@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c29498d99bca5fc74bff35afee753eb, type: 3}
+  m_Name: MyceliumSound_JCY
+  m_EditorClassIdentifier: Assembly-CSharp::JCY.MyceliumSoundSO_JCY
+  shoot:
+    clips:
+    - {fileID: 8300000, guid: 516dcb3666b47629be503f6d8255afa8, type: 3}
+    - {fileID: 8300000, guid: fc180e3be69e54c361a4cf87c9d2ca82, type: 3}
+    - {fileID: 8300000, guid: a442ed708df8a35ad40efd353fe18a3e, type: 3}
+    volume: 0.6
+    minInterval: 0.05
+  infect:
+    clips:
+    - {fileID: 8300000, guid: 15a265db5f8c32b70d63b1b506cf5bc5, type: 3}
+    - {fileID: 8300000, guid: b8aee733ad8576a453b3201b5802f9c2, type: 3}
+    - {fileID: 8300000, guid: ebc0e90990adb91e11d3de1580c6b6f8, type: 3}
+    volume: 0.6
+    minInterval: 0.12
+  rotDone:
+    clips:
+    - {fileID: 8300000, guid: 4ba146c87b9b6ddbf8bb30a9354e7475, type: 3}
+    - {fileID: 8300000, guid: dfae4d6cb1dfb0d8150db336757f2460, type: 3}
+    volume: 0.8
+    minInterval: 0.1
+  sporeRelease:
+    clips:
+    - {fileID: 8300000, guid: b3e221cfcb5c3392de010e374902d988, type: 3}
+    - {fileID: 8300000, guid: 755cdfb215532a04529d77938d8d4f9c, type: 3}
+    - {fileID: 8300000, guid: 55ad1900879653373fd02d84b3ac7ead, type: 3}
+    volume: 0.4
+    minInterval: 0.08
+  sporePop:
+    clips:
+    - {fileID: 8300000, guid: 001898f4d20a69424457f426564b900a, type: 3}
+    - {fileID: 8300000, guid: ee5209f327676cfeb182f529d1610ee8, type: 3}
+    - {fileID: 8300000, guid: f5274bdd4dbbde7509e966d9ba2ac144, type: 3}
+    - {fileID: 8300000, guid: 519f0ae450b2aca58ea56e201c707b65, type: 3}
+    volume: 0.8
+    minInterval: 0.06
+  foodBurst:
+    clips:
+    - {fileID: 8300000, guid: 7153ac7bc2c449fd193c876dacb88580, type: 3}
+    - {fileID: 8300000, guid: b60c17784dd97c297d73d8a5cbaec0e9, type: 3}
+    volume: 0.9
+    minInterval: 0.1
+  leak:
+    clips:
+    - {fileID: 8300000, guid: 65b2d9e4fa27fdfa92f14c4c208d0e26, type: 3}
+    - {fileID: 8300000, guid: 4e97f0caf37611ff12721e953df9d010, type: 3}
+    - {fileID: 8300000, guid: a758efca8355d10fda9657b710f9e7b0, type: 3}
+    volume: 0.5
+    minInterval: 0.1
+  grow:
+    clip: {fileID: 8300000, guid: 304e390558e136f45ec62ba7f49efb5d, type: 3}
+    volume: 0.45
+  rot:
+    clip: {fileID: 8300000, guid: d3e8db7c54b34a7bfe4beef4f840339e, type: 3}
+    volume: 0.4

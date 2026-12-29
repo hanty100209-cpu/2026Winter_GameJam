@@ -1,5 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Template name="FoodBook" src="../FoodBook_HTY/FoodBook_HTY.uxml" />
+    <ui:Template name="MenuBoard" src="../MenuBoard_HTY/MenuBoard_HTY.uxml" />
     <Style src="GameHud_HTY.uss" />
     <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
 
@@ -77,7 +78,14 @@
             <ui:VisualElement class="icon icon--gear" picking-mode="Ignore" />
         </ui:Button>
 
-        <!-- 음식 레시피 북 (맨 위에 그려지도록 마지막에 둔다) -->
+        <!-- 오른쪽 아래, 레시피 북 버튼 왼쪽: 메뉴판 (책이 열리면 뒤로 가려지도록 책보다 먼저 둔다) -->
+        <ui:Button name="menu-button" class="round-button round-button--menu" focusable="false">
+            <ui:VisualElement class="round-button__ring" picking-mode="Ignore" />
+            <ui:VisualElement class="icon icon--menu" picking-mode="Ignore" />
+        </ui:Button>
+
+        <!-- 화면을 덮는 창 (맨 위에 그려지도록 마지막에 둔다) -->
         <ui:Instance template="FoodBook" name="food-book" class="hud" picking-mode="Ignore" />
+        <ui:Instance template="MenuBoard" name="menu-board" class="hud" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

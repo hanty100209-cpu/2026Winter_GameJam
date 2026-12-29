@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 702ea1263c5f5e94e934cfa971fa5c6e, type: 3}
+  m_Name: Ingredient_Tangerine_HTY
+  m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.IngredientSO_HTY
+  id: Tangerine
+  displayName: "\uADE4"
+  image: {fileID: 21300000, guid: c19c16680d1cc9d4ebe349925b2c7f65, type: 3}
+  stars: 2
+  description: "\uD478\uB978 \uACF0\uD321\uC774\uAC00 \uAC00\uC7A5 \uC88B\uC544\uD558\uB294
+    \uACFC\uC77C. \uD55C \uC54C\uC774 \uBB3C\uB4E4\uBA74 \uC606 \uC54C\uB3C4 \uAE08\uC138
+    \uBB3C\uB4E0\uB2E4."
+  nutrition: 8
+  moisture: 20
+  infection: 5
+  maxAnalysis: 10
+  speedPerAnalysis: 10
