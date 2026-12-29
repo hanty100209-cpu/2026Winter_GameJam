@@ -8,7 +8,7 @@ namespace JCY
     /// <summary>
     /// 한 점에서 가지를 사방으로 터뜨린다. 포자와 음식 폭발이 함께 쓴다.
     /// 균사 캔버스에 직접 그리고 음식도 감염시키지만, KTH_MyceliumNetwork가 키우는 가지와는 따로 자란다.
-    /// 터진 가지의 끝에는 마디가 생겨서 플레이어가 잡아당길 수 있다.
+    /// 터진 가지의 끝에는 마디가 생기며, 플레이어는 마디와 가지 중간을 모두 잡아당길 수 있다.
     /// 필요한 능력이 자동으로 붙여 주므로 씬에 없어도 된다.
     /// </summary>
     [RequireComponent(typeof(KTH_MyceliumNetwork))]
@@ -16,6 +16,7 @@ namespace JCY
     {
         private const int MaxDepth = 2;
         private const float WallGap = 0.05f;
+        private const float CellSize = 0.5f; // 가지를 나눠 담는 칸의 크기 (유닛)
 
         // 앞이 막히면 이 각도(라디안)만큼 비켜 본다.
         private static readonly float[] DetourAngles = { 0.5f, -0.5f, 1f, -1f };
@@ -52,6 +53,7 @@ namespace JCY
         private readonly List<Tip> tips = new List<Tip>();
         private readonly List<RaycastHit2D> hits = new List<RaycastHit2D>();
         private readonly HashSet<Vector2> nodePositions = new HashSet<Vector2>();
+        private readonly Dictionary<Vector2Int, List<(Vector2 from, Vector2 to)>> branchCells = new Dictionary<Vector2Int, List<(Vector2 from, Vector2 to)>>(); // 칸마다 지나가는 가지
         private KTH_MyceliumNetwork network;
         private KTH_MyceliumCanvas canvas;
 
@@ -124,7 +126,76 @@ namespace JCY
         }
 
         /// <summary>두 점을 가지로 잇는다.</summary>
-        public void Connect(Vector2 from, Vector2 to) => canvas.DrawSegment(from, to, 0, Thickness);
+        public void Connect(Vector2 from, Vector2 to) => Draw(from, to, 0, Thickness);
+
+        /// <summary>
+        /// 터진 가지 위에서 position에 가장 가까운 점을 찾는다. 플레이어가 잡을 때만 쓴다.
+        /// 네트워크의 가지 목록에 넣으면 쥐, NPC, 포자의 반응까지 달라지므로 따로 찾는다.
+        /// </summary>
+        public bool TryFindBranchPoint(Vector2 position, float radius, out Vector2 point)
+        {
+            point = position;
+            bool found = false;
+            float best = radius * radius;
+            Vector2Int min = ToCell(position - Vector2.one * radius);
+            Vector2Int max = ToCell(position + Vector2.one * radius);
+            for (int y = min.y; y <= max.y; y++)
+            {
+                for (int x = min.x; x <= max.x; x++)
+                {
+                    if (!branchCells.TryGetValue(new Vector2Int(x, y), out List<(Vector2 from, Vector2 to)> cell)) continue;
+                    foreach ((Vector2 from, Vector2 to) in cell)
+                    {
+                        Vector2 line = to - from;
+                        float t = Mathf.Clamp01(Vector2.Dot(position - from, line) / Mathf.Max(line.sqrMagnitude, 1e-6f));
+                        Vector2 closest = from + line * t;
+                        float distance = (closest - position).sqrMagnitude;
+                        if (distance > best) continue;
+                        best = distance;
+                        point = closest;
+                        found = true;
+                    }
+                }
+            }
+            return found;
+        }
+
+        private void Draw(Vector2 from, Vector2 to, int depth, int thickness)
+        {
+            canvas.DrawSegment(from, to, depth, thickness);
+
+            Vector2Int min = ToCell(Vector2.Min(from, to));
+            Vector2Int max = ToCell(Vector2.Max(from, to));
+            for (int y = min.y; y <= max.y; y++)
+            {
+                for (int x = min.x; x <= max.x; x++)
+                {
+                    var key = new Vector2Int(x, y);
+                    if (!branchCells.TryGetValue(key, out List<(Vector2 from, Vector2 to)> cell)) branchCells.Add(key, cell = new List<(Vector2 from, Vector2 to)>());
+                    cell.Add((from, to));
+                }
+            }
+        }
+
+        // 화면에서 지워진 가지는 잡히지 않게 한다.
+        private void OnErased(Vector2 center, float radius)
+        {
+            Vector2 reach = Vector2.one * (radius + CellSize); // 가운데가 범위 안인 가지가 걸친 칸을 모두 본다
+            Vector2Int min = ToCell(center - reach);
+            Vector2Int max = ToCell(center + reach);
+            for (int y = min.y; y <= max.y; y++)
+            {
+                for (int x = min.x; x <= max.x; x++)
+                {
+                    if (!branchCells.TryGetValue(new Vector2Int(x, y), out List<(Vector2 from, Vector2 to)> cell)) continue;
+                    cell.RemoveAll(branch => ((branch.from + branch.to) * 0.5f - center).sqrMagnitude <= radius * radius);
+                }
+            }
+        }
+
+        private void OnCleared() => branchCells.Clear();
+
+        private static Vector2Int ToCell(Vector2 position) => Vector2Int.FloorToInt(position / CellSize);
 
         /// <summary>두 점 사이가 벽이나 캔버스 테두리로 막혀 있는지.</summary>
         public bool IsBlocked(Vector2 from, Vector2 to)
@@ -139,6 +210,16 @@ namespace JCY
             network = GetComponent<KTH_MyceliumNetwork>();
             canvas = GetComponentInChildren<KTH_MyceliumCanvas>();
             if (canvas == null) canvas = FindFirstObjectByType<KTH_MyceliumCanvas>();
+            if (canvas == null) return;
+            canvas.Cleared += OnCleared;
+            canvas.Erased += OnErased;
+        }
+
+        private void OnDestroy()
+        {
+            if (canvas == null) return;
+            canvas.Cleared -= OnCleared;
+            canvas.Erased -= OnErased;
         }
 
         private void Update()
@@ -171,7 +252,7 @@ namespace JCY
 
             Vector2 previous = tip.Position;
             InfectFood(tip, next);
-            canvas.DrawSegment(previous, next, tip.Depth, tip.Depth == 0 ? Thickness : 1);
+            Draw(previous, next, tip.Depth, tip.Depth == 0 ? Thickness : 1);
             tip.Position = next;
             tip.Remaining -= step;
             tip.Budget -= step;

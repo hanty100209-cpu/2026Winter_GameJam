@@ -10,6 +10,12 @@ using UnityEngine.Rendering;
 [RequireComponent(typeof(SpriteRenderer))]
 public class KTH_MyceliumCanvas : MonoBehaviour
 {
+    /// <summary>그린 균사를 모두 지울 때.</summary>
+    public event System.Action Cleared;
+
+    /// <summary>둥근 범위를 지울 때 (가운데, 반지름).</summary>
+    public event System.Action<Vector2, float> Erased;
+
     [Header("캔버스 (월드 단위)")]
     [SerializeField] private Vector2 size = new Vector2(20f, 11f);
     [Tooltip("1유닛당 픽셀 수. 낮을수록 도트가 굵어진다.")]
@@ -90,6 +96,7 @@ public class KTH_MyceliumCanvas : MonoBehaviour
 
     public void Clear()
     {
+        Cleared?.Invoke();
         System.Array.Clear(pixels, 0, pixels.Length);
         allDirty = true;
     }
@@ -134,6 +141,7 @@ public class KTH_MyceliumCanvas : MonoBehaviour
     /// <summary>둥근 범위 안에 그려진 균사를 지운다.</summary>
     public void Erase(Vector2 position, float radius)
     {
+        Erased?.Invoke(position, radius);
         Vector2Int center = WorldToPixel(position);
         int reach = Mathf.CeilToInt(radius * pixelsPerUnit);
         float limit = radius * pixelsPerUnit * radius * pixelsPerUnit;

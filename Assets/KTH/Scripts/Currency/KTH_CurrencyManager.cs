@@ -17,11 +17,18 @@ public class KTH_CurrencyManager : MonoBehaviour
     [SerializeField, Min(0)] private int startNutrition;
     [SerializeField, Min(0)] private int startMoisture = 50;
 
+    [Header("저절로 차는 수분")]
+    [Tooltip("수분이 저절로 차는 간격(초). 0이면 차지 않는다")]
+    [SerializeField, Min(0f)] private float moistureInterval = 2.5f;
+    [Tooltip("한 번에 차는 수분")]
+    [SerializeField, Min(0)] private int moisturePerInterval = 1;
+
     [Header("값이 바뀔 때 (HUD 연결용)")]
     [SerializeField] private UnityEvent<int> onNutritionChanged = new UnityEvent<int>();
     [SerializeField] private UnityEvent<int> onMoistureChanged = new UnityEvent<int>();
 
     private static KTH_CurrencyManager instance;
+    private float moistureTimer;
 
     // 초당 조금씩 들어오는 양을 잃지 않도록 소수까지 모아 둔다. 밖에는 정수로만 보여 준다.
     private readonly double[] amounts = new double[Enum.GetValues(typeof(KTH_Currency)).Length];
@@ -50,6 +57,16 @@ public class KTH_CurrencyManager : MonoBehaviour
         // 연결된 UI가 시작 값을 보여 주도록 한 번 알린다.
         Notify(KTH_Currency.Nutrition);
         Notify(KTH_Currency.Moisture);
+    }
+
+    // 수분을 다 써도 다시 쏠 수 있도록 조금씩 채운다. 게임이 멈춘 동안(timeScale 0)에는 차지 않는다.
+    private void Update()
+    {
+        if (moistureInterval <= 0f) return;
+        moistureTimer += Time.deltaTime;
+        if (moistureTimer < moistureInterval) return;
+        moistureTimer -= moistureInterval;
+        Add(KTH_Currency.Moisture, moisturePerInterval);
     }
 
     public int Get(KTH_Currency currency) => (int)amounts[(int)currency];
