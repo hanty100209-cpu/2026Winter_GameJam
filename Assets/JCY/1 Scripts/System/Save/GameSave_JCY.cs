@@ -69,7 +69,7 @@ namespace JCY
             yield return null;
             if (loaded != null) RestoreNodesAndCurrency();
             IsRestored = true;
-            new ResetRows_JCY(hud, ResetNodes, ResetAll);
+            new ResetRows_JCY(hud, ResetNodes, ResetAll, StartNewGame);
             if (order == null) yield break; // 일차가 없는 씬은 저장할 때가 없다
 
             while (!order.IsEnded)
@@ -85,7 +85,7 @@ namespace JCY
         {
             var levels = new Dictionary<string, int>();
             foreach (SaveData_JCY.Node node in loaded.nodes) levels[node.id] = node.level;
-            panel.SetLevels(levels);
+            panel.SetLevels(levels, loaded.spentNutrition);
 
             currency.Set(KTH_Currency.Nutrition, loaded.nutrition);
             // 시작 수분은 노드에 따라 달라지므로 노드 다음에 넣는다.
@@ -102,11 +102,12 @@ namespace JCY
                 day = order.Day,
                 shelfDamage = shelves != null ? shelves.Capture() : loaded?.shelfDamage,
                 survivors = hud.Survivors,
-                nutrition = currency.Get(KTH_Currency.Nutrition)
+                nutrition = currency.Get(KTH_Currency.Nutrition),
+                spentNutrition = panel.SpentNutrition
             };
             foreach (KeyValuePair<string, int> entry in panel.Levels)
                 data.nodes.Add(new SaveData_JCY.Node { id = entry.Key, level = entry.Value });
-            SaveData_JCY.Write(sceneName, JsonUtility.ToJson(data));
+            SaveData_JCY.Write(sceneName, data);
         }
 
         /// <summary>찍은 노드만 되돌리고 쓴 영양을 돌려준다.</summary>
@@ -115,14 +116,10 @@ namespace JCY
             currency.Add(KTH_Currency.Nutrition, panel.ResetNodes());
         }
 
-        /// <summary>진행 상태, 레시피 북 기록을 모두 지우고 씬을 처음부터 다시 연다. 소리 설정은 남는다.</summary>
+        /// <summary>진행 상태, 튜토리얼과 레시피 북 기록을 모두 지우고 씬을 처음부터 다시 연다. 소리 설정은 남는다.</summary>
         public void ResetAll()
         {
-            StopAllCoroutines(); // 씬이 바뀌는 사이에 다시 저장되지 않게 한다
-            SaveData_JCY.Delete(sceneName);
-            if (hud.TryGetComponent(out FoodBook_HTY book)) book.ResetRecord();
-            Time.timeScale = 1f;
-
+            ClearProgress();
             Scene scene = gameObject.scene;
 #if UNITY_EDITOR
             // 빌드 목록에 없는 테스트 씬도 다시 열 수 있게 한다.
@@ -130,6 +127,22 @@ namespace JCY
 #else
             SceneManager.LoadScene(scene.buildIndex);
 #endif
+        }
+
+        /// <summary>ResetAll처럼 모두 지우고 타이틀로 돌아간다. 다시 시작하면 1일차부터다.</summary>
+        public void StartNewGame()
+        {
+            ClearProgress();
+            SceneManager.LoadScene(EndingView_HTY.TitleScene);
+        }
+
+        private void ClearProgress()
+        {
+            StopAllCoroutines(); // 씬이 바뀌는 사이에 다시 저장되지 않게 한다
+            SaveData_JCY.Delete(sceneName);
+            SaveData_JCY.TutorialDone = false;
+            if (hud.TryGetComponent(out FoodBook_HTY book)) book.ResetRecord();
+            Time.timeScale = 1f;
         }
     }
 }

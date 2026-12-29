@@ -1,13 +1,12 @@
 using System.Collections;
 using HTY.Sound;
-using HTY.Title;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 타이틀 화면. 냉장고가 웅웅거리다 가끔 덜컹하고, 마우스를 올리면 문이 살짝 열린다.
-/// 누르면 문이 눌렸다가 활짝 열리고, 안으로 들어가 게임 씬을 연다.
+/// 누르면 문이 눌렸다가 활짝 열리고, 안으로 들어가 게임 씬을 연다. 저장된 진행이 있으면 게임 씬이 이어서 시작한다.
 /// 문에 붙은 제목 글자와 설정 포스트잇의 입력도 여기서 나눠 준다.
 /// </summary>
 public class JunTitle : MonoBehaviour
@@ -26,8 +25,6 @@ public class JunTitle : MonoBehaviour
     [Header("시작")]
     [Tooltip("시작하면 열리는 씬의 경로. 빌드에서도 열리려면 Build Settings에 들어 있어야 한다")]
     [SerializeField] string gameScenePath = "Assets/Jun/SecoundMerge/MainGame.unity";
-    [Tooltip("시작할 때 저장된 진행을 지운다. 지금 타이틀의 시작하기 버튼과 같다")]
-    [SerializeField] bool resetSave = true;
 
     [Header("웅웅과 덜컹")]
     [SerializeField, Min(0f)] float humShake = 0.0003f;
@@ -333,7 +330,6 @@ public class JunTitle : MonoBehaviour
         cover.Alpha = 1f;
 
         while (loading.progress < 0.9f) yield return null; // 활성화를 막아 두면 0.9에서 멈춘다.
-        if (resetSave) NewGameTrigger_HTY.ResetGame();
         cover.OpenAfter(loading);
         loading.allowSceneActivation = true;
     }
