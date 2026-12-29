@@ -59,7 +59,7 @@ namespace HTY.Hud
         [SerializeField] AudioClip foldSound;
 
         FoodBook_HTY book;
-        VisualElement root, hud, backdrop, effects, menuBook, page, coverFront, coverInside, image, ingredients;
+        VisualElement root, hud, backdrop, effects, menuBook, page, coverFront, coverInside, image, ingredients, notes;
         Label nameLabel, descriptionLabel;
         DishSO_HTY dish;
         bool returnFromBook;
@@ -123,6 +123,7 @@ namespace HTY.Hud
             coverInside = root.Q("menu-cover-inside");
             image = root.Q("menu-image");
             ingredients = root.Q("menu-ingredients");
+            notes = root.Q("menu-notes");
             nameLabel = root.Q<Label>("menu-name");
             descriptionLabel = root.Q<Label>("menu-description");
 
@@ -414,6 +415,7 @@ namespace HTY.Hud
             descriptionLabel.text = dish.Description;
             image.style.backgroundImage = new StyleBackground(dish.Image);
             ingredients.Clear();
+            notes.Clear();
             foreach (IngredientSO_HTY ingredient in dish.Ingredients)
             {
                 if (ingredient == null) continue;
@@ -421,6 +423,7 @@ namespace HTY.Hud
                 if (book.GetFood(ingredient.Id) == null)
                     Debug.LogWarning($"요리 '{dish.DisplayName}'의 재료 '{ingredient.name}'가 레시피 북 목록(FoodList_HTY)에 없습니다.", this);
                 ingredients.Add(CreateIngredient(ingredient));
+                notes.Add(CreateNote(ingredient));
             }
         }
 
@@ -432,19 +435,52 @@ namespace HTY.Hud
             bool known = book.IsInfected(ingredient.Id);
             button.SetEnabled(known);
 
-            var photo = new VisualElement { pickingMode = PickingMode.Ignore };
-            photo.AddToClassList("ingredient__photo");
-            var picture = new VisualElement { pickingMode = PickingMode.Ignore };
-            picture.AddToClassList("ingredient__image");
+            button.Add(CreatePhoto(ingredient, known));
+            button.Add(CreateLabel(known ? ingredient.DisplayName : FoodBook_HTY.Unknown, "ingredient__name"));
+            return button;
+        }
+
+        // 왼쪽 면의 재료 소개 한 줄. 보기만 하고 눌리지 않는다.
+        VisualElement CreateNote(IngredientSO_HTY ingredient)
+        {
+            bool known = book.IsInfected(ingredient.Id);
+            VisualElement note = CreateBox("note");
+            note.EnableInClassList("note--unknown", !known);
+
+            VisualElement title = CreateBox("note__title");
+            title.Add(CreateLabel(known ? ingredient.DisplayName : FoodBook_HTY.Unknown, "note__name"));
+            if (known) title.Add(CreateLabel(new string('★', ingredient.Stars), "note__stars"));
+
+            VisualElement text = CreateBox("note__text");
+            text.Add(title);
+            text.Add(CreateLabel(known ? ingredient.Description : "아직 감염시키지 않은 재료입니다. 한 번 감염시키면 내용을 볼 수 있습니다.", "note__description"));
+
+            note.Add(CreatePhoto(ingredient, known));
+            note.Add(text);
+            return note;
+        }
+
+        VisualElement CreatePhoto(IngredientSO_HTY ingredient, bool known)
+        {
+            VisualElement photo = CreateBox("ingredient__photo");
+            VisualElement picture = CreateBox("ingredient__image");
             picture.style.backgroundImage = known ? new StyleBackground(ingredient.Image) : new StyleBackground(book.UnknownImage);
             photo.Add(picture);
+            return photo;
+        }
 
-            var label = new Label(known ? ingredient.DisplayName : FoodBook_HTY.Unknown) { pickingMode = PickingMode.Ignore };
-            label.AddToClassList("ingredient__name");
+        static VisualElement CreateBox(string className)
+        {
+            var box = new VisualElement { pickingMode = PickingMode.Ignore };
+            box.AddToClassList(className);
+            return box;
+        }
 
-            button.Add(photo);
-            button.Add(label);
-            return button;
+        static Label CreateLabel(string text, string className)
+        {
+            var label = new Label(text) { pickingMode = PickingMode.Ignore };
+            label.AddToClassList(className);
+            return label;
         }
     }
 }
