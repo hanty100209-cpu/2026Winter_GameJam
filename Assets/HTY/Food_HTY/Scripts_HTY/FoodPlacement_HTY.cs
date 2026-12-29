@@ -50,6 +50,7 @@ namespace HTY.Food
         public class Item
         {
             public Transform target;
+            public string foodId;
             public int stars;
             public float left, right, bottom;
             public float Width => right - left;
@@ -81,6 +82,8 @@ namespace HTY.Food
                     foods.Add(food);
                 }
             }
+            KTH_FoodFloors floors = KTH_FoodFloors.Load();
+            if (floors != null) floors.AddMissing(foods);
         }
 
         /// <summary>켜져 있는 음식의 크기와 난이도를 잰다.</summary>
@@ -92,7 +95,9 @@ namespace HTY.Food
             return new Item
             {
                 target = food.transform,
-                stars = ingredient != null ? ingredient.Stars : IngredientSO_HTY.MaxStars,
+                foodId = food.FoodId,
+                // 레시피 북에 없는 음식은 난이도가 없으므로 아무 데나 섞는다.
+                stars = ingredient != null ? ingredient.Stars : Random.Range(1, IngredientSO_HTY.MaxStars + 1),
                 left = bounds.min.x - position.x,
                 right = bounds.max.x - position.x,
                 bottom = bounds.min.y - position.y
@@ -106,6 +111,35 @@ namespace HTY.Food
             Vector2 start = network.transform.position;
             List<List<Space>> rows = FindRows(network, start);
 
+            // 층이 정해져 있으면 층마다 그 층의 음식을 그 층의 선반에 놓는다.
+            KTH_FoodFloors floors = KTH_FoodFloors.Load();
+            var left = new List<Item>();
+            if (floors == null) left.AddRange(Place(rows, items));
+            else
+            {
+                List<Item> all = items.ToList();
+                for (int i = 0; i < floors.Count; i++)
+                {
+                    int floor = i;
+                    left.AddRange(Place(rows.FindAll(row => floors.FloorAt(row[0].top) == floor), all.Where(item => floors.FloorOfFood(item.foodId) == floor)));
+                }
+                left.AddRange(all.Where(item => floors.FloorOfFood(item.foodId) < 0));
+            }
+
+            // 폭이 맞지 않아 남은 음식은 가장 어려운 쪽부터 빈자리를 찾는다.
+            foreach (Item item in Enumerable.Reverse(left))
+            {
+                if (!Enumerable.Reverse(rows).Any(row => TryAdd(row, item)))
+                    Debug.LogWarning($"{item.target.name}: 선반에 빈자리가 없어 옮기지 못했습니다.", item.target);
+            }
+
+            foreach (Space space in rows.SelectMany(row => row)) Spread(space);
+            Physics2D.SyncTransforms(); // KTH_Food가 옮긴 자리에서 감염 면적을 재게 한다.
+        }
+
+        // 가까운 줄부터 쉬운 음식을 놓고, 폭이 맞지 않아 남은 음식을 돌려준다.
+        List<Item> Place(List<List<Space>> rows, IEnumerable<Item> items)
+        {
             // 섞는 폭이 1보다 작으므로 별이 2개 이상 차이 나면 순서가 절대 뒤바뀌지 않는다.
             var queue = new Queue<Item>(items.OrderBy(item => item.stars + Random.Range(0f, 1f + mix)));
             float foodWidth = queue.Sum(item => item.Width + spacing);
@@ -119,15 +153,7 @@ namespace HTY.Food
                 while (queue.Count > 0 && placed < quota && TryAdd(row, queue.Peek()))
                     placed += queue.Dequeue().Width + spacing;
             }
-            // 폭이 맞지 않아 남은 음식은 가장 어려운 쪽부터 빈자리를 찾는다.
-            foreach (Item item in queue.Reverse())
-            {
-                if (!Enumerable.Reverse(rows).Any(row => TryAdd(row, item)))
-                    Debug.LogWarning($"{item.target.name}: 선반에 빈자리가 없어 옮기지 못했습니다.", item.target);
-            }
-
-            foreach (Space space in rows.SelectMany(row => row)) Spread(space);
-            Physics2D.SyncTransforms(); // KTH_Food가 옮긴 자리에서 감염 면적을 재게 한다.
+            return queue.ToList();
         }
 
         // 넓게 남은 구간일수록 잘 뽑힌다.

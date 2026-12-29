@@ -1,7 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <Style src="MenuBoard_HTY.uss" />
 
-    <!-- 주문이 들어오면 DishOrder_HTY가 띄운다. 덮인 책이 떨어져 펼쳐지고, 오른쪽 테두리를 누르면 덮이며 사라진다. 움직임은 MenuBoard_HTY.cs가 맡는다 -->
+    <!-- 주문이 들어오면 DishOrder_HTY가 띄운다. 덮인 책이 떨어져 펼쳐지고, 책 바깥이나 오른쪽 테두리를 누르면 덮이며 사라진다. 움직임은 MenuBoard_HTY.cs가 맡는다 -->
     <ui:VisualElement name="menu-backdrop" class="menu-backdrop hidden">
         <!-- 책 뒤의 그림자와 먼지. MenuBoard_HTY.cs가 그린다 -->
         <ui:VisualElement name="menu-effects" class="menu-effects" picking-mode="Ignore" />
@@ -25,7 +25,7 @@
                     </ui:VisualElement>
                     <!-- 재료 칸은 MenuBoard_HTY.cs가 채운다 -->
                     <ui:VisualElement name="menu-ingredients" class="ingredients" />
-                    <ui:Label text="오른쪽 테두리를 누르면 메뉴판을 덮습니다" class="menu-hint" picking-mode="Ignore" />
+                    <ui:Label text="책 바깥을 누르면 메뉴판을 덮습니다" class="menu-hint" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <!-- 누르면 책이 덮인다 -->
                 <ui:Button name="menu-close" class="menu-close" focusable="false" />
