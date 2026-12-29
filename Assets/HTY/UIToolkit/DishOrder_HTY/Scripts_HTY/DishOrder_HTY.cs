@@ -2,7 +2,10 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using DG.Tweening;
 using HTY.Fridge;
+using HTY.Rat;
+using JCY;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Random = UnityEngine.Random;
@@ -12,7 +15,7 @@ namespace HTY.Hud
     /// <summary>
     /// 사람들이 주문하는 요리. 무작위 요리를 책 모양 메뉴판으로 보여 주고, 책을 덮으면 제한 시간을 재고, 시간이 끝나면 사람이 냉장고에서 그 재료를 꺼내 간다.
     /// 꺼내 간 재료가 변이(완전 감염)되어 있으면 감염도만큼 생존 인간 수가 줄고, 0이 되면 끝난다.
-    /// 재료의 자리는 고정이고, 다음 주문 전에 사람이 새 재료를 같은 자리에 다시 채운다.
+    /// 재료의 자리는 고정이고, 가져가거나 쥐가 먹은 재료는 다음 주문 전에 사람이 같은 자리에 다시 채운다.
     /// 주문을 정해진 수만큼 받으면 하루가 끝난다. 다음 날에는 균사와 음식이 처음으로 돌아가고 찍은 특성만 남는다.
     /// </summary>
     public class DishOrder_HTY : MonoBehaviour
@@ -26,12 +29,24 @@ namespace HTY.Hud
         const string DayShownClass = "day--shown";
         const float DayFadeTime = 0.5f; // DishOrder_HTY.uss의 .day transition과 같아야 한다
         const float HandDelay = 0.25f; // 여러 재료를 옮길 때 손 사이의 간격
+        const float MaxRefillDelay = 1.5f; // 채울 재료가 많아도 마지막 손은 이 시간 안에 들어온다
+
+        // 음식 한 자리. 사람이 가져가거나 쥐가 다 먹으면 food가 null이 된다.
+        class Slot
+        {
+            public KTH_Food food;
+            public KTH_Food spare; // 꺼 둔 깨끗한 원본
+            public Transform parent;
+        }
 
         [SerializeField] GameHud_HTY hud;
         [Tooltip("이 목록에서 무작위로 고른다. 냉장고에 재료가 하나도 없는 요리는 나오지 않는다")]
         [SerializeField] MenuList_HTY menuList;
         [SerializeField] KthLink_HTY link;
+        [Tooltip("재료를 빛나게 한다. 비워 두면 빛나지 않는다")]
         [SerializeField] IngredientGlow_HTY glow;
+        [Tooltip("다음 날에 쥐도 처음 자리로 돌린다. 비워 두면 쥐를 건드리지 않는다")]
+        [SerializeField] RatSpawner_HTY rats;
 
         [Header("일차")]
         [Tooltip("하루에 받는 주문 수. 다 받으면 다음 날로 넘어간다")]
@@ -54,11 +69,11 @@ namespace HTY.Hud
         [SerializeField, Min(0f)] float restTime = 4f;
 
         [Header("재료")]
-        [Tooltip("켜면 다음 주문 전에 사람이 가져간 재료를 같은 자리에 새것으로 채운다")]
+        [Tooltip("켜면 다음 주문 전에 가져갔거나 쥐가 먹은 재료를 같은 자리에 새것으로 채운다")]
         [SerializeField] bool refill = true;
         [SerializeField] FridgeHand_HTY hand = new FridgeHand_HTY();
 
-        readonly List<KTH_Food> refills = new List<KTH_Food>(); // 꺼 둔 새 재료. 다음 주문 전에 채운다.
+        readonly List<Slot> slots = new List<Slot>();
         FoodBook_HTY book;
         MenuBoard_HTY menuBoard;
         VisualElement card, image, ingredients, timer, fill, endPanel, dayScreen;
@@ -82,6 +97,7 @@ namespace HTY.Hud
             book = hud.GetComponent<FoodBook_HTY>();
             menuBoard = hud.GetComponent<MenuBoard_HTY>();
             BindUI();
+            CreateSlots();
             book.KnownFoodsChanged += RefreshIngredients;
 
             DishSO_HTY last = null;
@@ -187,10 +203,7 @@ namespace HTY.Hud
 
         IEnumerator TakeAway(List<KTH_Food> foods)
         {
-            if (refill)
-            {
-                foreach (KTH_Food food in foods) refills.Add(CreateFresh(food));
-            }
+            foreach (KTH_Food food in foods) KeepFromRats(food);
             var hands = new List<Coroutine>();
             foreach (KTH_Food food in foods)
             {
@@ -200,28 +213,47 @@ namespace HTY.Hud
             foreach (Coroutine take in hands) yield return take;
         }
 
-        // 감염 상태는 복사되지 않으므로 깨끗한 새 재료가 된다.
-        static KTH_Food CreateFresh(KTH_Food food)
+        // 사람이 가져가는 동안 쥐가 먹어 없애지 못하게 한다. 꺼진 KTH_Food는 쥐가 찾지 않는다.
+        static void KeepFromRats(KTH_Food food)
         {
-            KTH_Food fresh = Instantiate(food, food.transform.parent);
-            fresh.name = food.name;
-            fresh.gameObject.SetActive(false);
-            return fresh;
+            food.enabled = false;
+            if (food.TryGetComponent(out RatFood_JCY ratFood)) Destroy(ratFood);
+            food.transform.DOKill();
+        }
+
+        void CreateSlots()
+        {
+            var spares = new GameObject("FoodSpares_HTY").transform;
+            spares.gameObject.SetActive(false); // 꺼진 곳에 복제하면 음식으로 등록되지 않는다.
+            foreach (KTH_Food food in FindFoods())
+            {
+                KTH_Food spare = Instantiate(food, spares, true);
+                spare.name = food.name;
+                slots.Add(new Slot { food = food, spare = spare, parent = food.transform.parent });
+            }
+        }
+
+        static void Fill(Slot slot)
+        {
+            slot.food = Instantiate(slot.spare, slot.parent, true);
+            slot.food.name = slot.spare.name;
         }
 
         IEnumerator Refill()
         {
-            if (refills.Count == 0) yield break;
+            List<Slot> empty = slots.FindAll(slot => slot.food == null);
+            if (!refill || empty.Count == 0) yield break;
             resultLabel.RemoveFromClassList(LossClass);
             resultLabel.text = "사람이 냉장고를 다시 채우는 중…";
 
             var placing = new List<Coroutine>();
-            foreach (KTH_Food food in refills)
+            float delay = Mathf.Min(HandDelay, MaxRefillDelay / empty.Count);
+            foreach (Slot slot in empty)
             {
-                placing.Add(StartCoroutine(hand.Place(food)));
-                yield return new WaitForSeconds(HandDelay);
+                Fill(slot);
+                placing.Add(StartCoroutine(hand.Place(slot.food)));
+                yield return new WaitForSeconds(delay);
             }
-            refills.Clear();
             foreach (Coroutine place in placing) yield return place;
         }
 
@@ -237,6 +269,7 @@ namespace HTY.Hud
             card.AddToClassList(HiddenClass);
             ResetFoods();
             link.StartNewDay();
+            if (rats != null) rats.Respawn();
             if (Camera.main.TryGetComponent(out FridgeCamera_HTY fridgeCamera)) fridgeCamera.ResetView();
             yield return new WaitForSeconds(dayScreenTime);
 
@@ -251,17 +284,19 @@ namespace HTY.Hud
             dayScreen.pickingMode = PickingMode.Ignore;
         }
 
-        // 가져간 재료를 채우고, 감염된 음식은 모두 새것으로 바꾼다.
+        // 빈자리를 채우고, 감염되었거나 쥐가 갉아먹은 음식은 모두 새것으로 바꾼다.
         void ResetFoods()
         {
-            foreach (KTH_Food food in FindFoods())
+            foreach (Slot slot in slots)
             {
-                if (!food.IsInfected) continue;
-                refills.Add(CreateFresh(food));
-                Destroy(food.gameObject);
+                if (slot.food != null)
+                {
+                    bool isFresh = !slot.food.IsInfected && slot.food.transform.localScale == slot.spare.transform.localScale;
+                    if (isFresh) continue;
+                    Destroy(slot.food.gameObject);
+                }
+                Fill(slot);
             }
-            foreach (KTH_Food food in refills) food.gameObject.SetActive(true);
-            refills.Clear();
         }
 
         void End()

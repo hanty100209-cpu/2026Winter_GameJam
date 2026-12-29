@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using HTY.Fridge;
 using HTY.Sound;
 using UnityEngine;
 using UnityEngine.Events;
@@ -135,6 +136,7 @@ namespace HTY.Hud
             root.Q<Button>("objective-button").clicked += () => achievedPanel.ToggleInClassList(HiddenClass);
             root.Q<Button>("settings-button").clicked += () => settingsPanel.ToggleInClassList(HiddenClass);
             root.Q<Button>("settings-close").clicked += () => settingsPanel.AddToClassList(HiddenClass);
+            root.Q<Button>("home-button").clicked += ReturnToStart;
             root.Q<Button>("node-button").clicked += () => onNodeButton.Invoke();
 
             soundOn = PlayerPrefs.GetInt(SoundKey, 1) == 1;
@@ -151,6 +153,12 @@ namespace HTY.Hud
             ApplySound();
             RefreshStatus();
             RefreshObjectives();
+        }
+
+        // 균사체가 시작하는 곳이 보이던 처음 시점으로 돌아간다.
+        static void ReturnToStart()
+        {
+            if (Camera.main.TryGetComponent(out FridgeCamera_HTY fridgeCamera)) fridgeCamera.ReturnToStart();
         }
 
         void OnDisable()

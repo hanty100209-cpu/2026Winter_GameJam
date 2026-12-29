@@ -24,6 +24,7 @@
 /* 증강 창처럼 화면을 덮는 창이 열렸을 때: 재화와 오른쪽 위 버튼만 남긴다 */
 .hud--compact #objective-area,
 .hud--compact #book-button,
+.hud--compact #home-button,
 .hud--compact #settings-button,
 .hud--compact #settings-panel { display: none; }
 
@@ -120,6 +121,11 @@
 
 .status__label { font-size: 16px; color: var(--hud-text-dim); }
 .hud .status__label--next { margin-left: 28px; }
+/* 증강 창과 같은 KTH의 재화 아이콘 */
+.currency-icon { width: 24px; height: 32px; margin-right: 6px; flex-shrink: 0; -unity-background-scale-mode: scale-to-fit; }
+.currency-icon--next { margin-left: 28px; }
+.currency-icon--nutrition { background-image: url("project://database/Assets/KTH/Sprites/NutritionIcon.png"); }
+.currency-icon--moisture { background-image: url("project://database/Assets/KTH/Sprites/WaterIcon.png"); }
 .status__value { font-size: 20px; -unity-font-style: bold; }
 .hud .status__value { margin-left: 8px; }
 .status__value--nutrition { color: var(--hud-nutrition); }
@@ -144,6 +150,7 @@
 .round-button:active { background-color: var(--hud-outline); }
 .round-button--top-right { right: 10px; top: 14px; }
 .round-button--bottom-right { right: 10px; bottom: 14px; }
+.round-button--home { right: 158px; bottom: 14px; }
 
 .round-button__ring {
     position: absolute;
@@ -155,6 +162,7 @@
 
 .icon { width: 36px; height: 36px; }
 .icon--node { width: 30px; height: 30px; background-image: url("Icons_HTY/Node_HTY.png"); }
+.icon--home { width: 33.75px; height: 33.75px; background-image: url("Icons_HTY/Home_HTY.png"); }
 .icon--gear { width: 33.75px; height: 33.75px; background-image: url("Icons_HTY/Gear_HTY.png"); }
 
 .alert-dot {

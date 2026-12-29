@@ -12,11 +12,15 @@ namespace HTY.Fridge
         [SerializeField] Rect area = new Rect(-21.9f, -35.4f, 43.8f, 70.8f);
         [Tooltip("1이면 잡은 곳이 마우스를 그대로 따라온다. 키우면 조금만 끌어도 많이 움직인다")]
         [SerializeField, Min(0.1f)] float dragSpeed = 1f;
+        [Tooltip("버튼으로 처음 시점에 돌아가는 데 걸리는 시간 (초)")]
+        [SerializeField, Min(0.01f)] float returnTime = 0.7f;
 
         Camera view;
         Vector3 startPosition;
         Vector2 lastPointer;
         bool dragging;
+        Vector3 returnFrom;
+        float returnProgress = 1f; // 1이면 돌아가는 중이 아니다
 
         void Awake()
         {
@@ -24,14 +28,33 @@ namespace HTY.Fridge
             startPosition = transform.position;
         }
 
-        /// <summary>처음 시점으로 돌아간다.</summary>
+        /// <summary>처음 시점으로 바로 돌아간다.</summary>
         public void ResetView()
         {
             transform.position = startPosition;
             dragging = false;
+            returnProgress = 1f;
+        }
+
+        /// <summary>처음 시점으로 부드럽게 돌아간다. 도중에 오른쪽 버튼으로 끌면 멈춘다.</summary>
+        public void ReturnToStart()
+        {
+            dragging = false;
+            returnFrom = transform.position;
+            returnProgress = 0f;
         }
 
         void LateUpdate()
+        {
+            Drag();
+            if (dragging) returnProgress = 1f;
+            if (returnProgress >= 1f) return;
+
+            returnProgress = Mathf.Min(1f, returnProgress + Time.unscaledDeltaTime / returnTime);
+            transform.position = Vector3.Lerp(returnFrom, startPosition, Mathf.SmoothStep(0f, 1f, returnProgress));
+        }
+
+        void Drag()
         {
             Mouse mouse = Mouse.current;
             if (mouse == null) return;
