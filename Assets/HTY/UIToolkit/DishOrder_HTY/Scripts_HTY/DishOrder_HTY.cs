@@ -17,7 +17,7 @@ namespace HTY.Hud
     /// <summary>
     /// 사람들이 주문하는 요리. 무작위 요리를 책 모양 메뉴판으로 보여 주고, 책을 덮으면 왼쪽 위 패널에 요리와 남은 시간을 띄우고 재료를 빛나게 하고, 시간이 끝나면 사람이 냉장고에서 그 재료를 꺼내 간다.
     /// 꺼내 간 재료가 변이(완전 감염)되어 있으면 감염도만큼 생존 인간 수가 줄고, 기한 안에 0이 되면 해피 엔딩, 기한이 지나도 남아 있으면 배드 엔딩이다.
-    /// 단, 완전히 감염된 재료에는 확률로 푸른 곰팡이가 피고, 그것이 하나라도 들어간 요리는 맛있어져서 아무도 죽지 않는다.
+    /// 단, 완전히 감염된 치즈에는 확률로 푸른 곰팡이가 피고, 그것이 하나라도 들어간 요리는 맛있어져서 아무도 죽지 않는다.
     /// 재료의 자리는 하루가 시작할 때 난이도에 맞춰 무작위로 정해지고(FoodPlacement_HTY), 가져가거나 쥐가 먹은 재료는 다음 주문 전에 사람이 같은 자리에 다시 채운다.
     /// 주문을 정해진 수만큼 받으면 하루가 끝난다. 다음 날에는 균사와 음식이 처음으로 돌아가고 찍은 특성만 남는다.
     /// </summary>
@@ -75,7 +75,9 @@ namespace HTY.Hud
         [SerializeField, Min(1)] int startSurvivors = 500;
 
         [Header("푸른 곰팡이")]
-        [Tooltip("음식이 완전히 감염될 때 푸른 곰팡이가 될 확률. 푸른 곰팡이가 든 요리로는 아무도 죽지 않는다")]
+        [Tooltip("푸른 곰팡이가 피는 재료의 ID. 다른 재료에는 피지 않는다")]
+        [SerializeField] string blueMoldFoodId = "Cheese";
+        [Tooltip("위 재료가 완전히 감염될 때 푸른 곰팡이가 될 확률. 푸른 곰팡이가 든 요리로는 아무도 죽지 않는다")]
         [SerializeField, Range(0f, 1f)] float blueMoldChance = 0.1f;
         [Tooltip("푸른 곰팡이 알림을 보여 주는 시간 (초)")]
         [SerializeField, Min(0.5f)] float blueNoticeTime = 4f;
@@ -335,9 +337,10 @@ namespace HTY.Hud
             return Mathf.Max(0, today.min - dish.Grade, dish.Grade - today.max);
         }
 
-        // 다 썩은 음식에 확률로 푸른 곰팡이가 핀다. 지금 주문을 망치게 되면 미리 알려 준다.
+        // 다 썩은 치즈에 확률로 푸른 곰팡이가 핀다. 지금 주문을 망치게 되면 미리 알려 준다.
         void TryBlueMold(KTH_Food food)
         {
+            if (!string.Equals(food.FoodId, blueMoldFoodId, StringComparison.OrdinalIgnoreCase)) return;
             if (Random.value >= blueMoldChance) return;
             food.gameObject.AddComponent<BlueMold_HTY>();
             if (Current != null) WarnBlueMold(Current.Ingredients.Where(i => i != null && IsSame(food, i)), "에 푸른 곰팡이가 피었습니다");
