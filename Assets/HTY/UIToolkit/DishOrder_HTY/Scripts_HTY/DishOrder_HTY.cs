@@ -117,6 +117,7 @@ namespace HTY.Hud
         readonly List<Slot> slots = new List<Slot>();
         FoodBook_HTY book;
         MenuBoard_HTY menuBoard;
+        Button skipButton;
         VisualElement card, image, ingredients, timer, fill, dayScreen, blueNotice, blueImage;
         Label captionLabel, nameLabel, timeLabel, resultLabel, nextDayLabel, dayTitle, dayText, blueTitle, blueText;
         Coroutine taking;
@@ -284,6 +285,19 @@ namespace HTY.Hud
             resultLabel = root.Q<Label>("order-result");
             nextDayLabel = root.Q<Label>("order-next-day");
             card.RegisterCallback<ClickEvent>(e => ReopenMenu());
+            skipButton = root.Q<Button>("order-skip");
+            skipButton.RegisterCallback<ClickEvent>(e =>
+            {
+                e.StopPropagation(); // 카드를 누른 것으로 보고 메뉴판이 열리지 않게 한다
+                SkipWait();
+            });
+        }
+
+        /// <summary>남은 제한 시간을 건너뛰고 사람이 바로 재료를 가져가게 한다. 기다리는 중이 아니면 아무 일도 없다.</summary>
+        public void SkipWait()
+        {
+            if (Current == null || TimerPaused || menuBoard.IsShowing) return;
+            TimeLeft = 0f;
         }
 
         // 주문 카드를 누르면 메뉴판을 다시 보여 준다. 보는 동안에도 제한 시간은 흐른다.
@@ -541,6 +555,7 @@ namespace HTY.Hud
             fill.style.scale = new Scale(new Vector2(Mathf.Clamp01(TimeLeft / timeLimit), 1f));
             timeLabel.text = $"{Mathf.CeilToInt(TimeLeft)}초";
             card.EnableInClassList(UrgentClass, TimeLeft <= urgentTime);
+            skipButton.EnableInClassList(HiddenClass, TimerPaused);
         }
 
         // 재료를 감염시켰는데도 사람이 줄지 않은 까닭을 알려 준다.
