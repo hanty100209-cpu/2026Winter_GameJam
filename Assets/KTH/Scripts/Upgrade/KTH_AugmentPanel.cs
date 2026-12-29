@@ -181,7 +181,16 @@ public class KTH_AugmentPanel : MonoBehaviour
     }
 
     /// <summary>창 가운데의 캐릭터.</summary>
-    public RectTransform Character => views.Find(view => view.Node.unlockedAtStart).Icon;
+    public RectTransform Character
+    {
+        get
+        {
+            // 균사체를 직접 열게 해 두면 처음부터 열린 노드가 없으므로, 부모 없는 뿌리 노드를 쓴다.
+            int index = views.FindIndex(view => view.Node.unlockedAtStart);
+            if (index < 0) index = views.FindIndex(view => view.Node.parentIds.Count == 0);
+            return views[Mathf.Max(index, 0)].Icon;
+        }
+    }
 
     /// <summary>다음 날로 넘어가는 연출을 시작하기 전에 남은 연출과 설명창을 정리한다.</summary>
     public void PrepareLeave()
