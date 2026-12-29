@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using HTY.Food;
 using UnityEngine;
 
 namespace HTY.Juice
@@ -78,7 +79,8 @@ namespace HTY.Juice
             // 그림의 투명한 여백을 빼고 실제 모양에 맞춘다.
             var foodCollider = food.GetComponentInChildren<Collider2D>();
             Bounds bounds = foodCollider != null && foodCollider.enabled ? foodCollider.bounds : food.GetComponent<SpriteRenderer>().bounds;
-            foreach (FoodBurst_HTY burst in effect.end) Add(burst, bounds.center, bounds.extents, Vector2.zero);
+            Vector2 center = new FoodView_HTY(food).ToVisible(bounds.center);
+            foreach (FoodBurst_HTY burst in effect.end) Add(burst, center, bounds.extents, Vector2.zero);
         }
 
         public void Clear() => pieces.Clear();

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using HTY.Food;
 using HTY.Fridge;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -104,6 +105,7 @@ namespace HTY.Juice
             jelly = GetComponent<FoodJelly_HTY>();
             spread = GetComponent<HyphaSpread_HTY>();
             spread.Absorbed += OnAbsorbed;
+            gameObject.AddComponent<FoodFlash_HTY>();
             foodFx = new GameObject("FoodFx_HTY").AddComponent<FoodFx_HTY>(); // 음식보다 살짝 앞에 그리므로 이 오브젝트의 자식으로 두지 않는다
         }
 
@@ -273,8 +275,9 @@ namespace HTY.Juice
             if (!IsOnScreen(center)) return;
 
             // 음식이면 납작하거나 네모난 모양이라도 겉에서 시작한다.
+            FoodView_HTY look = food != null ? new FoodView_HTY(food) : default;
             Vector2 Edge(Vector2 direction) => food != null
-                ? Vector2.Lerp(center, food.ClosestPoint(center + direction * (radius * 1.5f)), 0.9f)
+                ? look.ToVisible(Vector2.Lerp(center, food.ClosestPoint(center + direction * (radius * 1.5f)), 0.9f))
                 : center + direction * (radius * 0.8f);
 
             count = Scale(count);
