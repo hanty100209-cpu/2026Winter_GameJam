@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 1000000000000000004}
   - component: {fileID: 1000000000000000005}
   - component: {fileID: 7642951261951530699}
+  - component: {fileID: 5100000000000000001}
   m_Layer: 0
   m_Name: KTH_Food_Cheese
   m_TagString: Untagged
@@ -30,7 +31,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.1, y: 1.1, z: 1.1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 3103141665768001920}
@@ -141,13 +142,12 @@ PolygonCollider2D:
   m_AutoTiling: 0
   m_Points:
     m_Paths:
-    - - {x: -0.765625, y: -0.59375}
-      - {x: 0.765625, y: -0.359375}
-      - {x: 0.765625, y: 0.453125}
-      - {x: 0.375, y: 0.578125}
-      - {x: -0.03125, y: 0.640625}
-      - {x: -0.765625, y: 0.1875}
-      - {x: -0.765625, y: -0.578125}
+    - - {x: -1.1105, y: -0.781}
+      - {x: 1.4088, y: -0.781}
+      - {x: 1.4037, y: 0.781}
+      - {x: -1.3235, y: 0.781}
+      - {x: -1.4088, y: 0.7531}
+      - {x: -1.4088, y: -0.7668}
   m_UseDelaunayMesh: 0
 --- !u!114 &1000000000000000005
 MonoBehaviour:
@@ -183,7 +183,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::KTH_FoodModel
   model: {fileID: 3243815841556185507}
   texture: {fileID: 2800000, guid: c2720bbe55e5c2c42bb9065a45649fb7, type: 3}
-  frontZ: -0.87848586
+  frontZ: 0.05
 --- !u!1 &7554606666799347742
 GameObject:
   m_ObjectHideFlags: 0
@@ -210,9 +210,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7554606666799347742}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.13661611, y: -0.18895207, z: 0.026555482, w: 0.9720741}
-  m_LocalPosition: {x: -0.17926282, y: -0.36317864, z: 0.20330156}
-  m_LocalScale: {x: 10.952735, y: 10.952735, z: 10.952735}
+  m_LocalRotation: {x: 0, y: -0.190809, z: 0, w: 0.9816272}
+  m_LocalPosition: {x: -0.329748, y: -0.780987, z: 1.679856}
+  m_LocalScale: {x: 20.14721, y: 20.14721, z: 20.14721}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1000000000000000002}
@@ -274,3 +274,53 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &5100000000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1000000000000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8f520e0eb2345eab49e1e82091e502b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KTH_FoodPose
+  poses:
+  - position: {x: -0.329748, y: -0.780987, z: 1.679856}
+    rotation: {x: 0, y: -0.190809, z: 0, w: 0.9816272}
+    scale: {x: 20.14721, y: 20.14721, z: 20.14721}
+    center: {x: 0, y: 0, z: 1.523235}
+    size: {x: 2.817504, y: 1.561973, z: 2.955561}
+    outline:
+    - {x: -1.1105, y: -0.781}
+    - {x: 1.4088, y: -0.781}
+    - {x: 1.4037, y: 0.781}
+    - {x: -1.3235, y: 0.781}
+    - {x: -1.4088, y: 0.7531}
+    - {x: -1.4088, y: -0.7668}
+  - position: {x: -0.212874, y: -0.780986, z: 1.514482}
+    rotation: {x: 0, y: -0.1218693, z: 0, w: 0.9925461}
+    scale: {x: 20.14721, y: 20.14721, z: 20.14721}
+    center: {x: 0, y: 0, z: 1.413336}
+    size: {x: 3.017002, y: 1.561973, z: 2.735762}
+    outline:
+    - {x: -1.125, y: -0.781}
+    - {x: 1.5085, y: -0.781}
+    - {x: 1.5029, y: 0.781}
+    - {x: -1.4091, y: 0.781}
+    - {x: -1.5085, y: 0.7531}
+    - {x: -1.5085, y: -0.7668}
+  - position: {x: -0.586375, y: -0.780987, z: 1.948611}
+    rotation: {x: 0, y: -0.358368, z: 0, w: 0.9335805}
+    scale: {x: 20.14721, y: 20.14721, z: 20.14721}
+    center: {x: 0, y: 0, z: 1.669212}
+    size: {x: 2.095575, y: 1.561973, z: 3.247516}
+    outline:
+    - {x: -0.9768, y: -0.781}
+    - {x: 1.0478, y: -0.781}
+    - {x: 1.0403, y: 0.7673}
+    - {x: -0.991, y: 0.781}
+    - {x: -1.0478, y: 0.7531}
+    - {x: -1.0478, y: -0.7668}
+  chosen: -1

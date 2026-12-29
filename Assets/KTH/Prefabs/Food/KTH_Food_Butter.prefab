@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 1000000000000000004}
   - component: {fileID: 1000000000000000005}
   - component: {fileID: 7642951261951530699}
+  - component: {fileID: 5100000000000000001}
   m_Layer: 0
   m_Name: KTH_Food_Butter
   m_TagString: Untagged
@@ -141,23 +142,20 @@ PolygonCollider2D:
   m_AutoTiling: 0
   m_Points:
     m_Paths:
-    - - {x: -0.578125, y: -0.953125}
-      - {x: 0.890625, y: -0.75}
-      - {x: 0.984375, y: -0.703125}
-      - {x: 0.671875, y: -0.5}
-      - {x: 0.71875, y: -0.375}
-      - {x: 0.609375, y: -0.21875}
-      - {x: 0.515625, y: -0.203125}
-      - {x: 0.5, y: -0.28125}
-      - {x: 0.46875, y: -0.28125}
-      - {x: 0.28125, y: -0.140625}
-      - {x: 0, y: -0.1875}
-      - {x: -0.265625, y: -0.1875}
-      - {x: -0.765625, y: -0.265625}
-      - {x: -0.765625, y: -0.65625}
-      - {x: -0.984375, y: -0.671875}
-      - {x: -0.859375, y: -0.78125}
-      - {x: -0.578125, y: -0.9375}
+    - - {x: -1.5191, y: -0.4056}
+      - {x: 1.5237, y: -0.4056}
+      - {x: 1.562, y: -0.3199}
+      - {x: 0.9666, y: -0.3199}
+      - {x: 0.9666, y: -0.2056}
+      - {x: 1.1523, y: 0.223}
+      - {x: 1.0237, y: 0.2801}
+      - {x: 0.8809, y: 0.2801}
+      - {x: 0.8666, y: 0.2087}
+      - {x: 0.8094, y: 0.1944}
+      - {x: 0.7951, y: 0.3801}
+      - {x: -1.2477, y: 0.4056}
+      - {x: -1.2477, y: -0.3056}
+      - {x: -1.562, y: -0.3199}
   m_UseDelaunayMesh: 0
 --- !u!114 &1000000000000000005
 MonoBehaviour:
@@ -193,7 +191,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::KTH_FoodModel
   model: {fileID: 7170241387189525029}
   texture: {fileID: 2800000, guid: 10f0e10eb61401a428cff71761b7363a, type: 3}
-  frontZ: -0.7487093
+  frontZ: 0.05
 --- !u!1 &1409009254565103389
 GameObject:
   m_ObjectHideFlags: 0
@@ -220,9 +218,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1409009254565103389}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.15242507, y: -0.22218153, z: 0.035190098, w: 0.962374}
-  m_LocalPosition: {x: 0, y: -0.73479927, z: 0.015440977}
-  m_LocalScale: {x: 10.87682, y: 10.87682, z: 10.87682}
+  m_LocalRotation: {x: 0, y: -0.190809, z: 0, w: 0.9816272}
+  m_LocalPosition: {x: -0, y: -0.405592, z: 1.23744}
+  m_LocalScale: {x: 17.40889, y: 17.40889, z: 17.40889}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1000000000000000002}
@@ -284,3 +282,74 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &5100000000000000001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1000000000000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8f520e0eb2345eab49e1e82091e502b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KTH_FoodPose
+  poses:
+  - position: {x: -0, y: -0.405592, z: 1.23744}
+    rotation: {x: 0, y: -0.190809, z: 0, w: 0.9816272}
+    scale: {x: 17.40889, y: 17.40889, z: 17.40889}
+    center: {x: 0, y: 0, z: 1.23744}
+    size: {x: 3.123999, y: 0.811185, z: 2.383452}
+    outline:
+    - {x: -1.5191, y: -0.4056}
+    - {x: 1.5237, y: -0.4056}
+    - {x: 1.562, y: -0.3199}
+    - {x: 0.9666, y: -0.3199}
+    - {x: 0.9666, y: -0.2056}
+    - {x: 1.1523, y: 0.223}
+    - {x: 1.0237, y: 0.2801}
+    - {x: 0.8809, y: 0.2801}
+    - {x: 0.8666, y: 0.2087}
+    - {x: 0.8094, y: 0.1944}
+    - {x: 0.7951, y: 0.3801}
+    - {x: -1.2477, y: 0.4056}
+    - {x: -1.2477, y: -0.3056}
+    - {x: -1.562, y: -0.3199}
+  - position: {x: -0, y: -0.405592, z: 1.083802}
+    rotation: {x: 0, y: 0.1218693, z: 0, w: 0.9925461}
+    scale: {x: 17.40889, y: 17.40889, z: 17.40889}
+    center: {x: 0, y: 0, z: 1.083802}
+    size: {x: 3.052321, y: 0.811185, z: 2.076176}
+    outline:
+    - {x: -1.4976, y: -0.4056}
+    - {x: 1.5024, y: -0.4056}
+    - {x: 1.5262, y: -0.3199}
+    - {x: 1.0738, y: -0.3199}
+    - {x: 1.0596, y: -0.2484}
+    - {x: 1.231, y: 0.223}
+    - {x: 1.1167, y: 0.2801}
+    - {x: 0.7738, y: 0.2801}
+    - {x: 0.7596, y: 0.3801}
+    - {x: -1.2404, y: 0.4056}
+    - {x: -1.2404, y: -0.3056}
+    - {x: -1.5262, y: -0.3199}
+  - position: {x: -0, y: -0.405592, z: 1.289221}
+    rotation: {x: 0, y: 0.976296, z: 0, w: 0.2164396}
+    scale: {x: 17.40889, y: 17.40889, z: 17.40889}
+    center: {x: 0, y: 0, z: 1.289221}
+    size: {x: 3.13524, y: 0.811185, z: 2.487013}
+    outline:
+    - {x: -1.5248, y: -0.4056}
+    - {x: 1.5181, y: -0.4056}
+    - {x: 1.5676, y: -0.3199}
+    - {x: 1.2467, y: -0.3056}
+    - {x: 1.2467, y: 0.4056}
+    - {x: -0.1676, y: 0.4056}
+    - {x: -0.1819, y: 0.3801}
+    - {x: -0.7962, y: 0.3801}
+    - {x: -0.8105, y: 0.2658}
+    - {x: -1.0248, y: 0.2801}
+    - {x: -1.139, y: 0.2373}
+    - {x: -0.9533, y: -0.3056}
+    - {x: -1.5676, y: -0.3199}
+  chosen: -1
