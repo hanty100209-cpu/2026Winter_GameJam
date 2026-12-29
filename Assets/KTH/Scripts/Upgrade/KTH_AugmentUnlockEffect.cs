@@ -9,7 +9,7 @@ using Random = UnityEngine.Random;
 /// 노드 해금 연출. 게임이 멈춰 있어도 움직인다.
 /// 1. 잠식: 곰팡이가 열린 노드에서 선을 타고 기어와, 닿은 자리부터 노드를 뒤덮는다. 막 뻗은 균사는 희고 점점 검초록으로 익는다.
 ///    화면이 다가가고 노드는 숨 쉬듯 들썩인다. 강화할 때는 노드 둘레에서 바로 돋아난다.
-/// 2. 터짐: 움츠렸다가 껍질이 고운 포자로 흩어지고, 둘레의 노드들이 밀려났다가 돌아온다.
+/// 2. 터짐: 움츠렸다가 껍질이 포자로 흩어지고(JunSporeBurst), 둘레의 노드들이 밀려났다가 돌아온다.
 /// 3. 성장: 열린 노드에서 다음 노드로 선이 자라난다. 화면은 잠시 머물다 천천히 원래 위치로 돌아온다.
 /// 도중에 아무 키나 누르면 빨리 감는다.
 /// </summary>
@@ -44,18 +44,9 @@ public class KTH_AugmentUnlockEffect : MaskableGraphic
         public Color32 color;
     }
 
-    /// <summary>터질 때 흩어지는 포자.</summary>
-    private struct Spore
-    {
-        public Vector2 position;
-        public Vector2 velocity;
-        public float life;
-        public Color32 color;
-    }
-
     [Header("시간 (초)")]
     [Tooltip("노드를 처음 열 때 곰팡이가 뒤덮는 시간")]
-    [SerializeField, Range(0.1f, 4f)] private float gatherDuration = 1.5f;
+    [SerializeField, Range(0.1f, 4f)] private float gatherDuration = 1.1f;
     [Tooltip("이미 연 노드를 강화할 때 곰팡이가 뒤덮는 시간")]
     [SerializeField, Range(0.1f, 4f)] private float upgradeGatherDuration = 0.5f;
     [Tooltip("터진 뒤 다음 노드들이 자라나는 시간")]
@@ -110,10 +101,6 @@ public class KTH_AugmentUnlockEffect : MaskableGraphic
     [SerializeField, Range(0f, 1f)] private float twigChance = 0.4f;
     [Tooltip("강화할 때 노드 둘레에서 돋는 균사 수")]
     [SerializeField, Range(0, 40)] private int upgradeThreads = 12;
-    [Tooltip("흩어지는 포자의 양. 1이면 덮고 있던 곰팡이가 전부 포자가 된다")]
-    [SerializeField, Range(0f, 1f)] private float sporeAmount = 0.7f;
-    [Tooltip("포자가 날아가는 거리")]
-    [SerializeField, Min(10f)] private float sporeReach = 260f;
     [Tooltip("균사 색. 노드를 덮는 곰팡이는 첫 번째 색이 바탕, 두 번째가 반점 가운데, 마지막이 검은 포자다")]
     [SerializeField] private Color[] moldColors =
     {
@@ -123,6 +110,8 @@ public class KTH_AugmentUnlockEffect : MaskableGraphic
     [SerializeField] private Color youngColor = new Color(0.72f, 0.75f, 0.67f);
     [Tooltip("흰 균사가 짙어지는 중간의 보송보송한 색")]
     [SerializeField] private Color fuzzColor = new Color(0.45f, 0.53f, 0.38f);
+    [Tooltip("뻗어 가는 균사 끝과 터지기 직전 노드에서 나는 빛")]
+    [SerializeField] private Color glowColor = new Color(0.55f, 1f, 0.45f);
 
     private const float CrawlEnd = 0.45f;          // 곰팡이가 노드에 닿는 때 (모이는 시간 대비)
     private const float SwallowStart = 0.7f;       // 뻗어 있던 균사가 노드로 빨려들기 시작하는 때
@@ -139,11 +128,9 @@ public class KTH_AugmentUnlockEffect : MaskableGraphic
     private const float SettleDuration = 0.8f;     // 밀려난 노드들이 제자리에 멈출 때까지
     private const float ShakeInterval = 0.03f;
     private const float BurstShakeDuration = 0.4f;
-    private const float SporeDrag = 6f;
 
     private readonly List<Thread> threads = new List<Thread>();
     private readonly List<Cover> covers = new List<Cover>();
-    private readonly List<Spore> spores = new List<Spore>();
     private readonly KTH_CameraShake cameraShake = new KTH_CameraShake();
     private Vector2[] shakeOrigins;
     private Callbacks callbacks;
@@ -174,7 +161,7 @@ public class KTH_AugmentUnlockEffect : MaskableGraphic
     /// target에서 연출을 시작한다. 앞선 연출이 남아 있으면 바로 끝낸다.
     /// route는 곰팡이가 기어올 길(먼 곳부터)이고, 비어 있으면 노드 둘레에서 돋는다. 강화할 때는 짧게 보여 준다.
     /// </summary>
-    public void Play(RectTransform target, bool square, bool isUpgrade, List<Vector2> route, float dotSize, Callbacks newCallbacks)
+    public void Play(RectTransform target, bool isUpgrade, List<Vector2> route, float dotSize, Callbacks newCallbacks)
     {
         float carried = IsPlaying && node == target ? Mathf.Max(0f, focusAmount) : 0f;
         FinishNow();
@@ -202,7 +189,7 @@ public class KTH_AugmentUnlockEffect : MaskableGraphic
         threads.Clear();
         if (hasRoute) CreateCrawl(route);
         else CreateTufts();
-        CreateCovers(square, hasRoute ? (route[^1] - center) / radius : (Vector2?)null);
+        CreateCovers(hasRoute ? (route[^1] - center) / radius : (Vector2?)null);
         Focus(focusStart);
         SetVerticesDirty();
     }
@@ -245,33 +232,18 @@ public class KTH_AugmentUnlockEffect : MaskableGraphic
             if (grown >= 1f) Arrive();
         }
 
-        if (after > PaleDuration) MoveSpores(delta);
         MoveFocus(after);
         MoveNodes(after);
         Shake(after, delta);
         SetVerticesDirty();
 
-        if (hasArrived && after >= Mathf.Max(hold + goBack, SettleDuration) && spores.Count == 0) Stop();
+        if (hasArrived && after >= Mathf.Max(hold + goBack, SettleDuration)) Stop();
     }
 
     private void Burst()
     {
         hasBurst = true;
         threads.Clear();
-        foreach (Cover cover in covers)
-        {
-            if (cover.noise > sporeAmount) continue;
-            // 껍질이 있던 자리에서 바깥으로 흩어진다. 몇몇은 훨씬 멀리 날아간다.
-            Vector2 direction = (cover.offset.normalized + Random.insideUnitCircle * 0.5f).normalized;
-            float far = Random.value;
-            spores.Add(new Spore
-            {
-                position = center + cover.offset,
-                velocity = direction * (sporeReach * SporeDrag * power * Mathf.Lerp(0.15f, 1f, far * far)),
-                life = Random.Range(0.25f, 0.8f),
-                color = Random.value < 0.25f ? fuzzColor : cover.color
-            });
-        }
         callbacks.burst?.Invoke();
     }
 
@@ -292,7 +264,6 @@ public class KTH_AugmentUnlockEffect : MaskableGraphic
         for (int i = 0; i < shakeTargets.Length; i++) shakeTargets[i].anchoredPosition = shakeOrigins[i];
         threads.Clear();
         covers.Clear();
-        spores.Clear();
         SetVerticesDirty();
     }
 
@@ -376,23 +347,6 @@ public class KTH_AugmentUnlockEffect : MaskableGraphic
         for (int i = 0; i < shakeTargets.Length; i++) shakeTargets[i].anchoredPosition = shakeOrigins[i] + uiOffset;
     }
 
-    private void MoveSpores(float delta)
-    {
-        for (int i = spores.Count - 1; i >= 0; i--)
-        {
-            Spore spore = spores[i];
-            spore.life -= delta;
-            if (spore.life <= 0f)
-            {
-                spores.RemoveAt(i);
-                continue;
-            }
-            spore.position += spore.velocity * delta;
-            spore.velocity *= Mathf.Exp(-SporeDrag * delta); // 퍽 흩어졌다가 떠다닌다
-            spores[i] = spore;
-        }
-    }
-
     // ---------- 만들기 ----------
 
     /// <summary>선을 따라 기어오는 곰팡이. 울퉁불퉁한 몸통에서 잔가지가 옆으로 뻗는다.</summary>
@@ -459,7 +413,7 @@ public class KTH_AugmentUnlockEffect : MaskableGraphic
     }
 
     /// <summary>칸마다 곰팡이가 피는 때를 정한다. contact(반지름 대비)가 있으면 그 자리부터, 없으면 여기저기서 번진다.</summary>
-    private void CreateCovers(bool square, Vector2? contact)
+    private void CreateCovers(Vector2? contact)
     {
         covers.Clear();
         var seeds = new List<Vector2>(); // 곰팡이 반점의 가운데 (반지름 대비)
@@ -474,9 +428,9 @@ public class KTH_AugmentUnlockEffect : MaskableGraphic
             for (int x = -spill; x < diameter + spill; x++)
             {
                 var place = new Vector2(x + 0.5f - half, y + 0.5f - half) / half;
-                bool isInside = KTH_PixelDisc.IsInside(x, y, diameter, square);
+                bool isInside = KTH_PixelDisc.IsInside(x, y, diameter);
                 float rough = Mathf.PerlinNoise(shift.x + x * 0.35f, shift.y + y * 0.35f);
-                float outside = (square ? Mathf.Max(Mathf.Abs(place.x), Mathf.Abs(place.y)) : place.magnitude) - 1f;
+                float outside = place.magnitude - 1f;
                 // 노드 밖으로는 울퉁불퉁하게 조금만 삐져나온다.
                 if (!isInside && outside > (rough - 0.35f) * 2f * (CoverSpill - 1f)) continue;
 
@@ -534,11 +488,12 @@ public class KTH_AugmentUnlockEffect : MaskableGraphic
         if (!IsPlaying) return;
         if (!hasBurst || time - gather < PaleDuration)
         {
+            // 터지기 직전까지 노드 안쪽에서 빛이 차오른다.
+            float charge = Mathf.InverseLerp(CrawlEnd, 1f, time / gather);
+            JunDots.Light(helper, center, radius * (1.6f + charge), JunDots.Fade(glowColor, charge * charge * 0.35f));
             AddThreads(helper);
             AddCovers(helper);
-            return;
         }
-        foreach (Spore spore in spores) AddQuad(helper, (Vector2)Vector2Int.FloorToInt(spore.position / pixelSize) * pixelSize, pixelSize, spore.color);
     }
 
     /// <summary>먼 곳에서부터 노드 쪽으로 자라 들어온 뒤, 뒤쪽부터 노드로 빨려든다.</summary>
@@ -554,7 +509,9 @@ public class KTH_AugmentUnlockEffect : MaskableGraphic
             if (age < 0f || thread.distance > tail) continue;
             age += (thread.noise - 0.5f) * 0.08f;
             Color32 cellColor = age < YoungAge ? youngColor : age < RipeAge ? fuzzColor : thread.color;
-            AddQuad(helper, (Vector2)thread.cell * pixelSize, pixelSize, cellColor);
+            Vector2 place = (Vector2)thread.cell * pixelSize;
+            if (age < YoungAge && thread.noise < 0.08f) JunDots.Light(helper, place, pixelSize * 9f, JunDots.Fade(glowColor, 0.4f));
+            AddQuad(helper, place, pixelSize, cellColor);
         }
     }
 
@@ -573,15 +530,6 @@ public class KTH_AugmentUnlockEffect : MaskableGraphic
         }
     }
 
-    private static void AddQuad(VertexHelper helper, Vector2 min, float size, Color32 quadColor)
-    {
-        Vector2 max = min + Vector2.one * size;
-        int first = helper.currentVertCount;
-        helper.AddVert(min, quadColor, Vector4.zero);
-        helper.AddVert(new Vector3(min.x, max.y), quadColor, Vector4.zero);
-        helper.AddVert(max, quadColor, Vector4.zero);
-        helper.AddVert(new Vector3(max.x, min.y), quadColor, Vector4.zero);
-        helper.AddTriangle(first, first + 1, first + 2);
-        helper.AddTriangle(first + 2, first + 3, first);
-    }
+    private static void AddQuad(VertexHelper helper, Vector2 min, float size, Color32 quadColor) =>
+        JunDots.Box(helper, min, min + Vector2.one * size, quadColor);
 }

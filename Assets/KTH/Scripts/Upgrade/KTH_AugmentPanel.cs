@@ -28,10 +28,14 @@ public class KTH_AugmentPanel : MonoBehaviour
     [SerializeField] private KTH_AugmentTooltip tooltip;
     [SerializeField] private KTH_AugmentUnlockEffect unlockEffect;
 
+    [Tooltip("노드를 찍을 때 터지는 포자. 노드 위에 그린다")]
+    [SerializeField] private JunSporeBurst sporeBurst;
+    [Tooltip("창 뒤를 떠다니는 포자")]
+    [SerializeField] private JunSporeAir air;
+
     [Header("모습")]
     [Tooltip("도트 하나의 크기. 클수록 도트가 굵어진다")]
-    [SerializeField, Range(2f, 16f)] private float pixelSize = 6f;
-    [SerializeField] private Color selectedColor = new Color(1f, 0.80f, 0.35f);
+    [SerializeField, Range(2f, 16f)] private float pixelSize = 4f;
     [SerializeField] private Color lockedColor = new Color(0.27f, 0.33f, 0.35f);
     [SerializeField] private Color availableColor = new Color(0.95f, 0.93f, 0.85f);
     [SerializeField] private Color unlockedColor = new Color(0.66f, 0.85f, 0.54f);
@@ -42,7 +46,16 @@ public class KTH_AugmentPanel : MonoBehaviour
     [Tooltip("영양이 모자란 노드의 테두리")]
     [SerializeField] private Color cannotBuyRingColor = new Color(0.88f, 0.32f, 0.30f);
     [Tooltip("진화를 마쳤거나 최대 레벨인 노드의 테두리")]
-    [SerializeField] private Color completeRingColor = new Color(0.40f, 0.82f, 0.92f);
+    [SerializeField] private Color completeRingColor = new Color(0.90f, 0.96f, 1f);
+    [Tooltip("진화를 마쳤거나 최대 레벨인 노드의 안쪽")]
+    [SerializeField] private Color completeFillColor = new Color(0.13f, 0.17f, 0.21f);
+    [Tooltip("가장 비싼 스킬을 연 뒤의 테두리")]
+    [SerializeField] private Color specialRingColor = new Color(0.85f, 0.50f, 1f);
+    [Tooltip("터지는 포자의 색")]
+    [SerializeField] private Color[] burstColors =
+    {
+        new Color(0.62f, 1f, 0.42f), new Color(0.30f, 0.85f, 0.42f), new Color(0.88f, 1f, 0.62f), new Color(0.32f, 0.88f, 0.75f)
+    };
 
     [Header("등장, 종료 애니메이션")]
     [SerializeField] private CanvasGroup canvasGroup;
@@ -65,7 +78,9 @@ public class KTH_AugmentPanel : MonoBehaviour
         public float startTime;  // 선이 자라기 시작하는 시각
     }
 
-    private const float FitPadding = 65f;
+    private const float FitPadding = 60f;
+    private const float BurstReach = 340f;
+    private const int BurstCount = 170;
     private const float UpgradeGrowDuration = 0.5f; // 업그레이드 노드를 처음 열 때 다음 노드가 자라는 시간
 
     private readonly List<KTH_AugmentNodeView> views = new List<KTH_AugmentNodeView>();
@@ -220,9 +235,14 @@ public class KTH_AugmentPanel : MonoBehaviour
         FinishGrowth();
         tooltip.Hide();
         KTH_AugmentNodeView view = FindView(node);
-        unlockEffect.Play((RectTransform)view.transform, node.IsUpgrade, IsUnlocked(node), CreateRoute(node), pixelSize, new KTH_AugmentUnlockEffect.Callbacks
+        unlockEffect.Play((RectTransform)view.transform, IsUnlocked(node), CreateRoute(node), pixelSize, new KTH_AugmentUnlockEffect.Callbacks
         {
-            burst = () => Unlock(node),
+            burst = () =>
+            {
+                Unlock(node);
+                sporeBurst.Burst(view.Home, node.size * 0.5f, BurstReach, BurstCount, 1f, burstColors, pixelSize);
+                air.Push(view.transform.position, 420f);
+            },
             spread = SpreadLines,
             arrive = () => FinishUnlock(node),
             focus = (zoom, amount) => panZoom.SetFocus(node.position, zoom, amount),
@@ -282,11 +302,11 @@ public class KTH_AugmentPanel : MonoBehaviour
             bool isFromParent = links[index].node == current;
             KTH_AugmentNode source = isFromParent ? links[index].parent : links[index].node;
             KTH_AugmentLines.Line line = lineBuffer[index];
-            int steps = Mathf.CeilToInt((line.to - line.from).magnitude / pixelSize);
+            int steps = Mathf.CeilToInt(KTH_AugmentLines.GetLength(line) / pixelSize);
             for (int i = 0; i <= steps; i++) // 도착하는 쪽부터 거꾸로 담는다
             {
                 float t = (float)i / steps;
-                Vector2 point = lines.GetPoint(line, index, isFromParent ? 1f - t : t);
+                Vector2 point = KTH_AugmentLines.GetPoint(line, isFromParent ? 1f - t : t);
                 if (IsOutside(point, current) && IsOutside(point, source)) route.Add(point);
             }
             current = source;
@@ -490,7 +510,8 @@ public class KTH_AugmentPanel : MonoBehaviour
         }
         CreateLinks();
         unlockEffect.transform.SetAsLastSibling(); // 노드 위에 그린다
-        upgradePop = UpgradePop_JCY.Create(unlockEffect.rectTransform);
+        upgradePop = UpgradePop_JCY.Create(unlockEffect.rectTransform, sporeBurst);
+        sporeBurst.transform.SetAsLastSibling();
         PrepareGlyphs();
         tooltip.gameObject.SetActive(false);
     }
@@ -501,15 +522,14 @@ public class KTH_AugmentPanel : MonoBehaviour
     /// </summary>
     private void PrepareGlyphs()
     {
-        var names = new StringBuilder("Lv./0123456789");
+        var names = new StringBuilder();
         var descriptions = new StringBuilder();
         foreach (KTH_AugmentNode node in tree.nodes)
         {
-            names.Append(node.displayName);
-            descriptions.Append(node.description).Append("합계 →()%.0123456789");
+            names.Append(node.displayName).Append(" - 레벨/0123456789");
+            descriptions.Append(node.description).Append(" ->%.!0123456789");
         }
         tooltip.PrepareGlyphs(names.ToString(), descriptions.ToString());
-        if (views.Count > 0) KTH_AugmentTooltip.Prepare(views[0].NameText, names.ToString());
     }
 
     /// <summary>시작 노드에서 연결을 따라 퍼지도록 보이는 노드마다 나오는 시각을 정한다.</summary>
@@ -658,18 +678,27 @@ public class KTH_AugmentPanel : MonoBehaviour
         foreach (KTH_AugmentNodeView view in views)
         {
             if (!IsVisible(view.Node)) continue;
-            view.Show(GetLevel(view.Node), IsUnlocked(view.Node), RingColor(view.Node), unlockedFillColor, nodeFillColor, availableColor);
+            JunNodeState state = GetState(view.Node);
+            Color filled = state == JunNodeState.Complete ? completeFillColor : unlockedFillColor;
+            view.Show(GetLevel(view.Node), IsUnlocked(view.Node), state, view.Node == selected, RingColor(view.Node), filled, nodeFillColor);
         }
     }
 
-    /// <summary>노드를 눌러 보지 않아도 살 수 있는지 알 수 있는 테두리 색.</summary>
-    private Color RingColor(KTH_AugmentNode node)
+    private JunNodeState GetState(KTH_AugmentNode node)
     {
-        if (node == selected) return selectedColor;
-        if (node.IsEmpty) return StateColor(node);
-        if (IsMaxLevel(node)) return completeRingColor;
-        return Nutrition >= GetPrice(node) ? canBuyRingColor : cannotBuyRingColor;
+        if (node.IsEmpty) return IsUnlocked(node) ? JunNodeState.Complete : JunNodeState.Locked;
+        if (IsMaxLevel(node)) return JunNodeState.Complete;
+        return Nutrition >= GetPrice(node) ? JunNodeState.CanBuy : JunNodeState.CannotBuy;
     }
+
+    /// <summary>노드를 눌러 보지 않아도 살 수 있는지 알 수 있는 테두리 색.</summary>
+    private Color RingColor(KTH_AugmentNode node) => GetState(node) switch
+    {
+        JunNodeState.CanBuy => canBuyRingColor,
+        JunNodeState.CannotBuy => cannotBuyRingColor,
+        JunNodeState.Locked => lockedColor,
+        _ => KTH_AugmentNodeView.IsSpecial(node) ? specialRingColor : completeRingColor
+    };
 
     private void RefreshDetail()
     {
@@ -678,11 +707,17 @@ public class KTH_AugmentPanel : MonoBehaviour
 
     private KTH_AugmentTooltip.Info CreateInfo(KTH_AugmentNode node)
     {
-        var info = new KTH_AugmentTooltip.Info { icon = node.icon, name = node.displayName };
+        var info = new KTH_AugmentTooltip.Info { name = node.displayName };
         if (node.IsEmpty) return info;
 
         info.description = node.Describe(GetLevel(node));
-        if (node.IsUpgrade) info.level = $"Lv. {GetLevel(node)} / {node.MaxLevel}";
+        if (node.IsUpgrade)
+        {
+            int level = GetLevel(node);
+            info.name = $"{node.displayName} - 레벨 {level} / {node.MaxLevel}";
+            info.now = node.DescribeAmount(level);
+            info.next = IsMaxLevel(node) ? "" : node.DescribeAmount(level + 1);
+        }
         if (IsMaxLevel(node))
         {
             info.price = node.IsUpgrade ? "최대 레벨" : "진화 완료";
@@ -692,7 +727,7 @@ public class KTH_AugmentPanel : MonoBehaviour
         else
         {
             int price = GetPrice(node);
-            info.price = $"{Nutrition} / {price}"; // 가진 영양 / 드는 영양
+            info.price = price.ToString();
             info.showCurrencyIcon = true;
             info.canBuy = Nutrition >= price;
         }
@@ -728,6 +763,7 @@ public class KTH_AugmentPanel : MonoBehaviour
             KTH_AugmentLines.Line line = lineBuffer[i];
             Link link = links[i];
             // 한쪽이 열려 있으면 다른 쪽으로 갈 수 있는 길이다.
+            line.isDotted = !IsUnlocked(link.parent) || !IsUnlocked(link.node);
             line.color = IsUnlocked(link.parent) ? StateColor(link.node) : IsUnlocked(link.node) ? StateColor(link.parent) : lockedColor;
             lineBuffer[i] = line;
         }

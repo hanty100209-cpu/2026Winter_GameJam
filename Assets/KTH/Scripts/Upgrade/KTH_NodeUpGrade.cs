@@ -15,4 +15,7 @@ public abstract class KTH_NodeUpGrade
 
     /// <summary>설명창에 보일 글. level은 지금 레벨이다.</summary>
     public virtual string Describe(string text, int level) => text;
+
+    /// <summary>이 레벨까지 올렸을 때 모두 얼마나 좋아지는지 (예: 30%). 보여 줄 것이 없으면 빈 글.</summary>
+    public virtual string DescribeAmount(int level) => "";
 }
