@@ -22,10 +22,10 @@ Shader "Hidden/KTH/Shadow Overlay"
             float4 _LightSlope;   // xy = 안쪽으로 1유닛 들어갈 때 그림자가 밀리는 거리 (월드)
             float4 _Beam;         // x = 빛줄기 폭의 절반 (화면 높이가 1), y = 가운데, z = 기울기, w = 바깥의 밝기
             float4 _Door;         // x = 문 끝의 가로 자리 (화면 높이가 1), y = 틈에서 새는 빛, z = 냉장고 밖의 밝기, w = 이보다 안쪽이면 냉장고 속
-            float4 _Inside;       // xy = 냉장고 속의 반쪽 크기 (월드), z = 그 안의 밝기
+            float4 _Inside;       // xy = 냉장고 속의 반쪽 크기 (월드), z = 그 안의 밝기, w = 가운데 높이 (월드)
             half4 _WashColor;     // 빛이 닿은 곳을 물들이는 색
             half4 _InkColor;
-            float _Wash, _Light, _BigStrength, _Amount;
+            float _Wash, _InsideWash, _Light, _BigStrength, _Amount;
 
             struct Varyings { float4 positionCS : SV_POSITION; };
 
@@ -48,7 +48,7 @@ Shader "Hidden/KTH/Shadow Overlay"
                 float3 eye = GetCameraPositionWS();
                 if (world.z > _FrameRect.w) world = eye + (world - eye) * ((_FrameRect.w - eye.z) / (world.z - eye.z));
 
-                bool inside = world.z > _Door.w && all(abs(world.xy) < _Inside.xy);
+                bool inside = world.z > _Door.w && all(abs(world.xy - float2(0, _Inside.w)) < _Inside.xy);
                 // 앞으로 튀어나온 문 위에서도 그림자가 커지지 않고 그대로 이어지게 한다.
                 if (world.z < _Door.w) world = eye + (world - eye) * ((_Door.w - eye.z) / (world.z - eye.z));
                 float2 p = (world.xy - _FrameRect.xy + _LightSlope.xy * world.z) / _FrameRect.z;
@@ -64,8 +64,9 @@ Shader "Hidden/KTH/Shadow Overlay"
                 half leak = _Door.y * (exp(-abs(p.x - _Door.x) * 26) * 0.55 + exp(-abs(p.x - _Door.x) * 6) * 0.16);
                 light *= inside ? _Inside.z : saturate(_Door.z + leak * _Inside.z);
 
-                half3 color = lerp(_WashColor.rgb * _Wash * light, _InkColor.rgb * light, big);
-                half keep = (1 - _Wash) * light * (1 - 0.90 * big);
+                float wash = inside ? _InsideWash : _Wash;
+                half3 color = lerp(_WashColor.rgb * wash * light, _InkColor.rgb * light, big);
+                half keep = (1 - wash) * light * (1 - 0.90 * big);
 
                 // 어두운 그러데이션에 띠가 생기지 않도록 고운 입자를 섞는다.
                 float grain = frac(52.9829189 * frac(dot(input.positionCS.xy, float2(0.06711056, 0.00583715)))) - 0.5;
