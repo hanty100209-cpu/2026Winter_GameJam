@@ -10,27 +10,30 @@ namespace HTY.Hud
     {
         const int SortingOrder = 30; // 음식(0), 균사(10~20)보다 앞
         const float FrontDistance = 0.8f; // 선반 앞면보다 앞으로 나오는 거리
-        const float Margin = 3f; // 재료와 손끝이 화면에서 다 사라지는 거리
+        const float Margin = 1f; // 재료와 손끝이 화면에서 다 사라지도록 재료 너비에 더하는 거리
 
         [Tooltip("손끝이 위를 향한 그림. 피벗이 재료의 가운데에 온다")]
         [SerializeField] Sprite sprite;
         [Tooltip("화면 밖에서 재료까지 손이 움직이는 시간 (초)")]
-        [SerializeField, Min(0.05f)] float moveTime = 0.6f;
+        [SerializeField, Min(0.05f)] float moveTime = 0.8f;
         [Tooltip("재료를 쥐어 앞으로 당기거나 제자리에 놓는 시간 (초)")]
         [SerializeField, Min(0.05f)] float gripTime = 0.15f;
+        [Tooltip("손 그림의 크기 배율")]
+        [SerializeField, Min(0.1f)] float handScale = 1.5f;
 
         /// <summary>빈손이 들어와 재료를 쥐고 나간다. 재료는 화면 밖에서 없앤다.</summary>
         public IEnumerator Take(KTH_Food food)
         {
             Vector3 home = food.transform.position;
             Vector3 front = GetFront(home);
-            Vector3 outside = GetOutside(front);
+            float width = food.GetComponent<SpriteRenderer>().bounds.size.x;
+            Vector3 outside = GetOutside(front, width);
             Transform hand = CreateHand(outside);
             yield return Move(outside, front, moveTime, hand);
 
             SetColliders(food, false); // 들려 나가는 재료에 균사가 닿지 않게 한다.
             yield return Move(home, front, gripTime, food.transform);
-            yield return Move(front, GetOutside(front), moveTime, hand, food.transform);
+            yield return Move(front, GetOutside(front, width), moveTime, hand, food.transform);
             UnityEngine.Object.Destroy(food.gameObject);
             UnityEngine.Object.Destroy(hand.gameObject);
         }
@@ -40,7 +43,8 @@ namespace HTY.Hud
         {
             Vector3 home = food.transform.position;
             Vector3 front = GetFront(home);
-            Vector3 outside = GetOutside(front);
+            float width = food.GetComponent<SpriteRenderer>().bounds.size.x;
+            Vector3 outside = GetOutside(front, width);
 
             // KTH_Food가 제자리에서 감염 면적을 재도록 한 프레임 둔 다음 옮긴다.
             var renderer = food.GetComponent<SpriteRenderer>();
@@ -55,7 +59,7 @@ namespace HTY.Hud
             yield return Move(front, home, gripTime, food.transform);
             SetColliders(food, true);
             food.enabled = true;
-            yield return Move(front, GetOutside(front), moveTime, hand);
+            yield return Move(front, GetOutside(front, width), moveTime, hand);
             UnityEngine.Object.Destroy(hand.gameObject);
         }
 
@@ -66,12 +70,18 @@ namespace HTY.Hud
             return Vector3.Lerp(home, eye, FrontDistance / (home.z - eye.z));
         }
 
-        // 시점이 어디에 있든 보이는 화면의 아래쪽 바깥.
-        static Vector3 GetOutside(Vector3 front)
+        // 냉장고 가운데(x = 0)를 기준으로 재료와 가까운 옆쪽. 오른쪽이면 1, 왼쪽이면 -1.
+        // 냉장고는 세로로 길어서 아래에서 들어오면 시점을 내렸을 때 팔 끝이 보인다. 옆은 가까워 팔 끝이 늘 밖에 있다.
+        static float GetSide(float x) => x >= 0f ? 1f : -1f;
+
+        // 시점이 어디에 있든 보이는 화면의 옆쪽 바깥.
+        static Vector3 GetOutside(Vector3 front, float foodWidth)
         {
             Camera view = Camera.main;
-            float bottom = view.ViewportToWorldPoint(new Vector3(0.5f, 0f, front.z - view.transform.position.z)).y;
-            return new Vector3(front.x, Mathf.Min(front.y, bottom) - Margin, front.z);
+            float side = GetSide(front.x);
+            float edge = view.ViewportToWorldPoint(new Vector3(side > 0f ? 1f : 0f, 0.5f, front.z - view.transform.position.z)).x;
+            float x = side * (Mathf.Max(side * front.x, side * edge) + foodWidth + Margin);
+            return new Vector3(x, front.y, front.z);
         }
 
         Transform CreateHand(Vector3 position)
@@ -79,7 +89,9 @@ namespace HTY.Hud
             var renderer = new GameObject("Hand_HTY").AddComponent<SpriteRenderer>();
             renderer.sprite = sprite;
             renderer.sortingOrder = SortingOrder;
-            renderer.transform.position = position;
+            // 위를 향한 그림을 눕혀 손끝이 냉장고 안쪽을 향하게 한다.
+            renderer.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, 90f * GetSide(position.x)));
+            renderer.transform.localScale = new Vector3(handScale, handScale, 1f);
             return renderer.transform;
         }
 

@@ -68,7 +68,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7a3c01de0a7a44d7a686850171cf678f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JCY.Tutorial_JCY
-  alwaysShowInEditor: 1
+  alwaysShowInEditor: 0
   minMoisture: 10
   lastStepTime: 5
   highlightColor: {r: 0.9254902, g: 0.8235294, b: 0.40784314, a: 1}

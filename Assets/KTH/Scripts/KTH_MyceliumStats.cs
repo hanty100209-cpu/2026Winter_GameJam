@@ -32,7 +32,8 @@ public enum KTH_MyceliumStat
     [InspectorName("개화 확률")] BloomChance = 21,
     [InspectorName("개화 범위 (유닛)")] BloomRange = 22,
     [InspectorName("즉시 완료 구간 (0.3이면 70%부터)")] InstantInfect = 23,
-    [InspectorName("NPC 감염 (0보다 크면 가능)")] NpcInfection = 24
+    [InspectorName("NPC 감염 (0보다 크면 가능)")] NpcInfection = 24,
+    [InspectorName("음식을 뚫을 때 더 나아가는 길이 (유닛)")] PierceLength = 25
 }
 
 /// <summary>
