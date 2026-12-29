@@ -7,8 +7,7 @@ namespace HTY.Hud
 {
     /// <summary>
     /// 주문된 요리의 재료를 냉장고 안에서 테두리로 빛나게 한다.
-    /// 사람은 같은 재료 중 가장 많이 감염된 것을 가져가므로 같은 재료는 모두 빛나고,
-    /// 하나가 변이(완전 감염)되면 그것만 다른 색으로 남아 아직 감염시킬 재료가 무엇인지 보여 준다.
+    /// 요리에 들어가는 재료는 모두 빛나고, 변이(완전 감염)된 것만 다른 색으로 바뀐다.
     /// </summary>
     public class IngredientGlow_HTY : MonoBehaviour
     {
@@ -91,14 +90,12 @@ namespace HTY.Hud
             float pulse = Mathf.Lerp(pulseMin, 1f, wave);
             foreach (Glow glow in glows)
             {
-                bool done = glow.food != null && glow.food.IsFullyInfected;
-                glow.renderer.enabled = glow.food != null && (done || !IsDone(glow.food.FoodId));
-                if (glow.renderer.enabled) Draw(glow, done ? doneColor : targetColor, done ? 1f : pulse);
+                glow.renderer.enabled = glow.food != null; // 쥐가 다 먹으면 없어진다
+                if (glow.food == null) continue;
+                bool done = glow.food.IsFullyInfected;
+                Draw(glow, done ? doneColor : targetColor, done ? 1f : pulse);
             }
         }
-
-        bool IsDone(string foodId) =>
-            glows.Exists(g => g.food != null && g.food.IsFullyInfected && g.food.FoodId == foodId);
 
         void Draw(Glow glow, Color color, float alpha)
         {
