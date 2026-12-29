@@ -149,7 +149,7 @@ namespace HTY.Hud
             if (root == null || phase == Phase.Hidden) return;
             if (!(backdrop.layout.height > 0f)) return; // 방금 띄워서 아직 화면 크기를 모른다.
 
-            float step = Mathf.Min(Time.deltaTime, MaxStep);
+            float step = Mathf.Min(Time.unscaledDeltaTime, MaxStep); // 책이 떠 있는 동안 게임은 멈춰 있다
             MoveParticles(step);
             if (phase == Phase.Open) return;
             phaseTime += step;

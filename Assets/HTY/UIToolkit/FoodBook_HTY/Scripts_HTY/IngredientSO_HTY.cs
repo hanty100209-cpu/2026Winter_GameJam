@@ -20,6 +20,12 @@ namespace HTY.Hud
         [SerializeField, Range(1, MaxStars)] int stars = 1;
         [SerializeField, TextArea(3, 6)] string description;
 
+        [Header("썩힐 때 효과 (실제 동작은 JCY의 FoodTrait_JCY에 있다)")]
+        [Tooltip("이 재료를 썩힐 때의 특별한 규칙. 비워 두면 레시피 북에 나오지 않는다")]
+        [SerializeField, TextArea(2, 4)] string rotEffect;
+        [Tooltip("잘못 썩히면 어떻게 되는지")]
+        [SerializeField, TextArea(1, 3)] string rotMistake;
+
         [Header("얻는 자원 (KTH_FoodRewards.csv에 같은 ID가 있으면 플레이할 때 그 값을 쓴다)")]
         [SerializeField, Min(0)] int nutrition;
         [SerializeField, Min(0)] int moisture;
@@ -39,6 +45,8 @@ namespace HTY.Hud
         public Sprite Image => image;
         public int Stars => stars;
         public string Description => description;
+        public string RotEffect => rotEffect;
+        public string RotMistake => rotMistake;
         public int Nutrition => nutrition;
         public int Moisture => moisture;
         public int Infection => infection;

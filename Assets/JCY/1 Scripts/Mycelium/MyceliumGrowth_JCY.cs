@@ -72,6 +72,13 @@ namespace JCY
         /// <summary>포자가 터질 때 퍼지는 가지를 늘린다. 20이면 +20%. 포자 폭발 위력 노드가 부른다.</summary>
         public void AddBurstLengthPercent(float amount) => burstLengthPercent = Mathf.Max(0f, burstLengthPercent + amount);
 
+        /// <summary>노드가 더한 값을 모두 지운다.</summary>
+        public void ClearNodeEffects()
+        {
+            sporeChance = 0f;
+            burstLengthPercent = 0f;
+        }
+
         private void Awake()
         {
             network = GetComponent<KTH_MyceliumNetwork>();

@@ -40,6 +40,14 @@ public class KTH_MyceliumNetwork : MonoBehaviour
         public Vector2 to;
     }
 
+    /// <summary>음식 추적에서 먼 음식을 거르려고 프레임마다 한 번 적어 두는 음식의 범위.</summary>
+    private struct FoodBox
+    {
+        public KTH_Food food;
+        public Vector2 min;
+        public Vector2 max;
+    }
+
     [SerializeField] private KTH_MyceliumCanvas canvas;
     [Tooltip("균사가 시작되는 위치들. 비어 있으면 이 오브젝트의 위치에서 시작한다.")]
     [SerializeField] private Transform[] startPoints;
@@ -49,6 +57,7 @@ public class KTH_MyceliumNetwork : MonoBehaviour
     [Tooltip("시작할 때 한 단계씩 적용할 업그레이드. 같은 것을 여러 번 넣으면 그만큼 레벨이 오른다")]
     [SerializeField] private KTH_MyceliumUpgrade[] startingUpgrades;
 
+    private const float SegmentCellSize = 0.5f; // 가지를 나눠 담는 칸의 크기 (유닛)
     private const int RedirectAttempts = 24;
     private const float AutoGrowStep = 0.03f; // 도트 한 칸쯤. 크면 뚝뚝 끊겨 보인다
     private const float MinAutoGrowInterval = 0.2f;
@@ -57,6 +66,10 @@ public class KTH_MyceliumNetwork : MonoBehaviour
 
     private readonly List<KTH_MyceliumNode> nodes = new List<KTH_MyceliumNode>();
     private readonly List<Segment> segments = new List<Segment>();
+    private readonly Dictionary<Vector2Int, List<int>> segmentCells = new Dictionary<Vector2Int, List<int>>(); // 칸마다 지나가는 가지의 번호
+    private int indexedSegments; // segments 중 segmentCells에 넣은 개수
+    private readonly List<FoodBox> foodBoxes = new List<FoodBox>();
+    private int foodBoxFrame = -1;
     private readonly List<Tip> tips = new List<Tip>();
     private readonly List<Tip> stemEnds = new List<Tip>(); // 다 자라서 멈춘 줄기 끝. 자동 성장이 이어서 키운다.
     private readonly List<RaycastHit2D> hits = new List<RaycastHit2D>();
@@ -236,19 +249,58 @@ public class KTH_MyceliumNetwork : MonoBehaviour
         }
         if (found) return true;
 
-        foreach (Segment segment in segments)
+        // 가지는 수만 개까지 늘어나므로 주변 칸에 있는 것만 본다.
+        IndexSegments();
+        Vector2Int min = ToCell(position - Vector2.one * radius);
+        Vector2Int max = ToCell(position + Vector2.one * radius);
+        for (int y = min.y; y <= max.y; y++)
         {
-            Vector2 line = segment.to - segment.from;
-            float t = Mathf.Clamp01(Vector2.Dot(position - segment.from, line) / Mathf.Max(line.sqrMagnitude, 1e-6f));
-            Vector2 closest = segment.from + line * t;
-            float distance = (closest - position).sqrMagnitude;
-            if (distance > best) continue;
-            best = distance;
-            grabPoint = closest;
-            found = true;
+            for (int x = min.x; x <= max.x; x++)
+            {
+                if (!segmentCells.TryGetValue(new Vector2Int(x, y), out List<int> cell)) continue;
+                foreach (int index in cell)
+                {
+                    Segment segment = segments[index];
+                    Vector2 line = segment.to - segment.from;
+                    float t = Mathf.Clamp01(Vector2.Dot(position - segment.from, line) / Mathf.Max(line.sqrMagnitude, 1e-6f));
+                    Vector2 closest = segment.from + line * t;
+                    float distance = (closest - position).sqrMagnitude;
+                    if (distance > best) continue;
+                    best = distance;
+                    grabPoint = closest;
+                    found = true;
+                }
+            }
         }
         return found;
     }
+
+    /// <summary>새로 자란 가지를 칸에 나눠 담는다. 일차가 바뀌어 segments가 비워졌으면 처음부터 다시 담는다.</summary>
+    private void IndexSegments()
+    {
+        if (segments.Count < indexedSegments)
+        {
+            segmentCells.Clear();
+            indexedSegments = 0;
+        }
+        for (; indexedSegments < segments.Count; indexedSegments++)
+        {
+            Segment segment = segments[indexedSegments];
+            Vector2Int min = ToCell(Vector2.Min(segment.from, segment.to));
+            Vector2Int max = ToCell(Vector2.Max(segment.from, segment.to));
+            for (int y = min.y; y <= max.y; y++)
+            {
+                for (int x = min.x; x <= max.x; x++)
+                {
+                    var key = new Vector2Int(x, y);
+                    if (!segmentCells.TryGetValue(key, out List<int> cell)) segmentCells.Add(key, cell = new List<int>());
+                    cell.Add(indexedSegments);
+                }
+            }
+        }
+    }
+
+    private static Vector2Int ToCell(Vector2 position) => Vector2Int.FloorToInt(position / SegmentCellSize);
 
     /// <summary>한 점만큼 자란다. 더 자랄 수 없으면 false.</summary>
     private bool Step(Tip tip)
@@ -298,9 +350,16 @@ public class KTH_MyceliumNetwork : MonoBehaviour
 
         float nearest = range;
         Vector2 target = Vector2.zero;
-        foreach (KTH_Food food in KTH_FoodManager.Instance.Foods)
+        RefreshFoodBoxes();
+        foreach (FoodBox box in foodBoxes)
         {
-            if (food.IsFullyInfected || food == tip.lastFood) continue;
+            // 음식을 감싸는 네모까지의 거리는 실제 거리보다 길 수 없으므로, 이것만으로 먼 음식을 거를 수 있다.
+            float gapX = Mathf.Max(box.min.x - tip.position.x, tip.position.x - box.max.x, 0f);
+            float gapY = Mathf.Max(box.min.y - tip.position.y, tip.position.y - box.max.y, 0f);
+            if (gapX * gapX + gapY * gapY >= nearest * nearest) continue;
+
+            KTH_Food food = box.food;
+            if (food == null || !food.isActiveAndEnabled || food.IsFullyInfected || food == tip.lastFood) continue;
             Vector2 point = food.ClosestPoint(tip.position);
             float distance = Vector2.Distance(point, tip.position);
             if (distance >= nearest || IsBlocked(tip.position, point, out _)) continue; // 벽 너머 음식은 못 느낀다
@@ -312,6 +371,19 @@ public class KTH_MyceliumNetwork : MonoBehaviour
         Vector2 toFood = target - tip.position;
         float wanted = Mathf.Atan2(toFood.y, toFood.x) * Mathf.Rad2Deg;
         tip.heading = Mathf.MoveTowardsAngle(tip.heading * Mathf.Rad2Deg, wanted, settings.FoodTurnAngle * length) * Mathf.Deg2Rad;
+    }
+
+    private void RefreshFoodBoxes()
+    {
+        if (foodBoxFrame == Time.frameCount) return;
+        foodBoxFrame = Time.frameCount;
+        foodBoxes.Clear();
+        foreach (KTH_Food food in KTH_FoodManager.Instance.Foods)
+        {
+            if (food.IsFullyInfected) continue;
+            Bounds bounds = food.Bounds;
+            foodBoxes.Add(new FoodBox { food = food, min = bounds.min, max = bounds.max });
+        }
     }
 
     /// <summary>진행 경로를 검사하며 음식은 감염시키고, 벽을 만나면 그 앞에서 멈춘다.</summary>
@@ -462,6 +534,7 @@ public class KTH_MyceliumNetwork : MonoBehaviour
 
     private void AddSegment(Vector2 from, Vector2 to, int depth)
     {
+        if (segments.Count < indexedSegments) IndexSegments(); // 밖에서 비웠으면 새로 담기 전에 칸도 비운다
         segments.Add(new Segment { from = from, to = to });
         int thickness = depth == 0 ? Mathf.Max(1, Stats.GetInt(KTH_MyceliumStat.Thickness, settings.MainThickness)) : 1;
         canvas.DrawSegment(from, to, depth, thickness);

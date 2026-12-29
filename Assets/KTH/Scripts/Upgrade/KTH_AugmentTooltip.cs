@@ -40,11 +40,13 @@ public class KTH_AugmentTooltip : MonoBehaviour, IPointerClickHandler
     private const float ScreenMargin = 20f;
     private const float HideDuration = 0.1f;
     private const float DenyDuration = 0.3f;
+    private const float PunchDuration = 0.3f;
 
     private RectTransform box;
     private RectTransform parent;
     private RectTransform target;
     private float denyTime;
+    private float punchSide = 1f;
 
     /// <summary>설명창을 눌렀을 때.</summary>
     public event Action Clicked;
@@ -77,6 +79,7 @@ public class KTH_AugmentTooltip : MonoBehaviour, IPointerClickHandler
 
         // 납작하고 작은 상태에서 늘어나며 출렁인다. 게임이 멈춰 있어도 움직인다.
         Box.DOKill();
+        Box.localRotation = Quaternion.identity;
         Box.localScale = new Vector3(0.6f, 0.2f, 1f);
         Box.DOScaleX(1f, popDuration).SetEase(Ease.OutElastic, 1f, 0.45f).SetUpdate(true);
         Box.DOScaleY(1f, popDuration * 0.7f).SetEase(Ease.OutBack, 2.5f).SetUpdate(true);
@@ -105,6 +108,18 @@ public class KTH_AugmentTooltip : MonoBehaviour, IPointerClickHandler
         Box.DOKill();
         Box.DOScale(new Vector3(0.7f, 0f, 1f), HideDuration).SetEase(Ease.InQuad).SetUpdate(true)
             .OnComplete(() => gameObject.SetActive(false));
+    }
+
+    /// <summary>강화될 때마다 기우뚱하며 튄다. strength는 0~1이다.</summary>
+    public void Punch(float strength)
+    {
+        if (!IsShown) return;
+        Box.DOKill();
+        Box.localRotation = Quaternion.identity;
+        Box.localScale = Vector3.one;
+        punchSide = -punchSide; // 번갈아 기울어야 연달아 눌러도 눈에 띈다
+        Box.DOPunchRotation(Vector3.forward * (punchSide * Mathf.Lerp(4f, 9f, strength)), PunchDuration, 7, 0.6f).SetUpdate(true);
+        Box.DOPunchScale(Vector3.one * Mathf.Lerp(0.05f, 0.14f, strength), PunchDuration, 5, 0.5f).SetUpdate(true);
     }
 
     /// <summary>살 수 없다고 좌우로 흔든다.</summary>

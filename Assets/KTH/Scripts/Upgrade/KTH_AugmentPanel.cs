@@ -8,6 +8,7 @@ using UnityEngine.UI;
 /// <summary>
 /// 증강 창. 트리 데이터로 노드를 배치하고, 선택과 진화를 처리한다.
 /// 노드를 한 번 누르면 설명창이 뜨고, 한 번 더 누르면 영양을 내고 연다.
+/// 업그레이드 노드는 화면이 움직이지 않고 제자리에서 터져서, 연달아 누르거나 꾹 눌러 계속 강화할 수 있다.
 /// 아직 열 수 없는 노드는 숨겨 두었다가, 앞 노드를 열면 그 노드에서 선이 자라나며 나타난다.
 /// </summary>
 public class KTH_AugmentPanel : MonoBehaviour
@@ -36,6 +37,12 @@ public class KTH_AugmentPanel : MonoBehaviour
     [SerializeField] private Color unlockedColor = new Color(0.66f, 0.85f, 0.54f);
     [SerializeField] private Color nodeFillColor = new Color(0.20f, 0.27f, 0.28f);
     [SerializeField] private Color unlockedFillColor = new Color(0.40f, 0.62f, 0.38f);
+    [Tooltip("지금 살 수 있는 노드의 테두리")]
+    [SerializeField] private Color canBuyRingColor = new Color(0.45f, 0.88f, 0.35f);
+    [Tooltip("영양이 모자란 노드의 테두리")]
+    [SerializeField] private Color cannotBuyRingColor = new Color(0.88f, 0.32f, 0.30f);
+    [Tooltip("진화를 마쳤거나 최대 레벨인 노드의 테두리")]
+    [SerializeField] private Color completeRingColor = new Color(0.40f, 0.82f, 0.92f);
 
     [Header("등장, 종료 애니메이션")]
     [SerializeField] private CanvasGroup canvasGroup;
@@ -59,6 +66,7 @@ public class KTH_AugmentPanel : MonoBehaviour
     }
 
     private const float FitPadding = 65f;
+    private const float UpgradeGrowDuration = 0.5f; // 업그레이드 노드를 처음 열 때 다음 노드가 자라는 시간
 
     private readonly List<KTH_AugmentNodeView> views = new List<KTH_AugmentNodeView>();
     private readonly Dictionary<string, int> levels = new Dictionary<string, int>();
@@ -68,6 +76,9 @@ public class KTH_AugmentPanel : MonoBehaviour
     private readonly Dictionary<KTH_AugmentNode, float> sprouting = new Dictionary<KTH_AugmentNode, float>(); // 자라나는 중인 새 노드와 자라기 시작하는 때(0~1)
     private float sproutWindow = 1f; // 새 노드 하나가 자라는 데 쓰는 구간 (0~1)
     private float sproutAmount;
+    private UpgradePop_JCY upgradePop;
+    private Tween growth;             // 업그레이드 노드에서 다음 노드가 자라는 중
+    private KTH_AugmentNode growthSource;
     private KTH_AugmentNode selected;
     private Sequence reveal;
     private float revealElapsed;
@@ -101,6 +112,7 @@ public class KTH_AugmentPanel : MonoBehaviour
         Time.timeScale = 1f;
         selected = null;
         unlockEffect.FinishNow();
+        FinishGrowth();
         reveal?.Kill();
         if (KTH_CurrencyManager.Instance != null) KTH_CurrencyManager.Instance.Changed -= OnCurrencyChanged;
     }
@@ -130,6 +142,8 @@ public class KTH_AugmentPanel : MonoBehaviour
         }
         isClosing = true;
         unlockEffect.FinishNow();
+        FinishGrowth();
+        upgradePop.Finish();
         Deselect();
         reveal.timeScale = Mathf.Max(1f, reveal.Duration() / closeDuration);
         reveal.PlayBackwards();
@@ -141,7 +155,11 @@ public class KTH_AugmentPanel : MonoBehaviour
         else Open();
     }
 
-    private void OnCurrencyChanged(KTH_Currency currency, int value) => RefreshDetail();
+    private void OnCurrencyChanged(KTH_Currency currency, int value)
+    {
+        RefreshNodes();
+        RefreshDetail();
+    }
 
     private void OnRectTransformDimensionsChange()
     {
@@ -166,13 +184,23 @@ public class KTH_AugmentPanel : MonoBehaviour
         return node.parentIds.Count == 0 || node.parentIds.Exists(id => tree.Find(id) is KTH_AugmentNode parent && IsUnlocked(parent));
     }
 
-    /// <summary>영양을 내고 해금 연출을 시작한다. 노드는 곰팡이가 터지는 순간 열린다. 조건이 안 맞으면 false.</summary>
+    /// <summary>
+    /// 영양을 내고 노드를 연다. 업그레이드 노드는 바로 한 단계 오르고, 진화 노드는 해금 연출에서 곰팡이가 터지는 순간 열린다.
+    /// 조건이 안 맞으면 false.
+    /// </summary>
     public bool TryEvolve(KTH_AugmentNode node)
     {
         KTH_CurrencyManager currency = KTH_CurrencyManager.Instance;
         if (unlockEffect.IsGathering || !IsAvailable(node) || currency == null) return false;
         if (!currency.TrySpend(KTH_Currency.Nutrition, node.GetPrice(GetLevel(node)))) return false;
 
+        if (node.IsUpgrade)
+        {
+            UpgradeInPlace(node);
+            return true;
+        }
+
+        FinishGrowth();
         tooltip.Hide();
         KTH_AugmentNodeView view = FindView(node);
         unlockEffect.Play((RectTransform)view.transform, node.IsUpgrade, IsUnlocked(node), CreateRoute(node), pixelSize, new KTH_AugmentUnlockEffect.Callbacks
@@ -184,6 +212,39 @@ public class KTH_AugmentPanel : MonoBehaviour
             recoil = amount => PushNodes(node, amount)
         });
         return true;
+    }
+
+    /// <summary>화면을 움직이지 않고 바로 한 단계 올린다. 앞선 연출이 끝나지 않았어도 이어서 부를 수 있다.</summary>
+    private void UpgradeInPlace(KTH_AugmentNode node)
+    {
+        if (IsUnlocked(node))
+        {
+            LevelUp(node);
+            Refresh();
+        }
+        else
+        {
+            // 처음 열 때는 다음 노드가 자라난다. 다른 노드에서 자라던 것과 섞이지 않게 먼저 끝낸다.
+            unlockEffect.FinishSpread();
+            FinishGrowth();
+            Unlock(node);
+            growthSource = node;
+            growth = DOVirtual.Float(0f, 1f, UpgradeGrowDuration, SpreadLines).SetEase(Ease.Linear).SetUpdate(true).OnComplete(FinishGrowth);
+        }
+
+        int level = GetLevel(node);
+        upgradePop.Play((RectTransform)FindView(node).transform, level, node.MaxLevel, pixelSize);
+        tooltip.Punch((float)level / node.MaxLevel);
+    }
+
+    /// <summary>업그레이드 노드에서 자라던 다음 노드들을 바로 다 자라게 한다.</summary>
+    private void FinishGrowth()
+    {
+        if (growth == null) return;
+        growth.Kill();
+        growth = null;
+        SpreadLines(1f);
+        FinishUnlock(growthSource);
     }
 
     /// <summary>
@@ -224,7 +285,7 @@ public class KTH_AugmentPanel : MonoBehaviour
     {
         List<KTH_AugmentNode> hidden = tree.nodes.FindAll(other => !IsVisible(other));
         LevelUp(node);
-        StartSprouting(hidden.FindAll(IsVisible));
+        StartSprouting(hidden.FindAll(IsVisible), node.IsUpgrade);
         if (!isClosing && isActiveAndEnabled) MyceliumSound_JCY.Play(MyceliumSfx_JCY.NodeUnlock);
 
         for (int i = 0; i < links.Count; i++)
@@ -246,8 +307,8 @@ public class KTH_AugmentPanel : MonoBehaviour
         Refresh();
     }
 
-    /// <summary>새로 드러날 노드들을 가까운 것부터 차례로 자라게 준비한다.</summary>
-    private void StartSprouting(List<KTH_AugmentNode> nodes)
+    /// <summary>새로 드러날 노드들을 가까운 것부터 차례로 자라게 준비한다. keepView면 화면을 옮기지 않는다.</summary>
+    private void StartSprouting(List<KTH_AugmentNode> nodes, bool keepView)
     {
         sproutAmount = 0f;
         if (nodes.Count == 0) return;
@@ -281,7 +342,7 @@ public class KTH_AugmentPanel : MonoBehaviour
             view.gameObject.SetActive(true);
             view.transform.localScale = Vector3.zero;
         }
-        panZoom.Include(min, max);
+        panZoom.Include(min, max, keepView);
     }
 
     private void SpreadLines(float amount)
@@ -317,7 +378,7 @@ public class KTH_AugmentPanel : MonoBehaviour
             reveal.Complete(true);
         }
         Refresh();
-        if (selected == unlocked && !isClosing && isActiveAndEnabled) ShowTooltip();
+        if (selected == unlocked && !tooltip.IsShown && !isClosing && isActiveAndEnabled) ShowTooltip();
     }
 
     /// <summary>터지는 힘에 둘레의 노드들이 밀려났다가 돌아온다. 0이면 제자리이다.</summary>
@@ -348,6 +409,41 @@ public class KTH_AugmentPanel : MonoBehaviour
         node.ability.Apply(network);
     }
 
+    /// <summary>노드 id별 현재 레벨. 저장할 때 쓴다.</summary>
+    public IReadOnlyDictionary<string, int> Levels => levels;
+
+    /// <summary>저장해 둔 레벨로 바꾸고 능력을 처음부터 다시 적용한다. 창이 열려 있었다면 닫는다.</summary>
+    public void SetLevels(IReadOnlyDictionary<string, int> newLevels)
+    {
+        gameObject.SetActive(false); // 진행 중인 해금 연출도 여기서 끝난다
+        levels.Clear();
+        if (network != null)
+        {
+            foreach (KTH_AugmentNode node in tree.nodes) node.ability?.Clear(network);
+            network.Stats.ClearNodeEffects();
+        }
+        foreach (KTH_AugmentNode node in tree.nodes)
+        {
+            int start = node.unlockedAtStart ? 1 : 0;
+            int level = Mathf.Min(Mathf.Max(start, newLevels.GetValueOrDefault(node.id)), node.MaxLevel);
+            for (int i = 0; i < level; i++) LevelUp(node);
+        }
+    }
+
+    /// <summary>찍은 노드를 모두 되돌리고, 돌려받을 영양을 알려 준다.</summary>
+    public int ResetNodes()
+    {
+        gameObject.SetActive(false); // 터지기 직전이던 노드까지 열린 뒤에 센다
+        int refund = 0;
+        foreach (KTH_AugmentNode node in tree.nodes)
+        {
+            if (node.ability != null && !node.ability.IsRefundable) continue;
+            for (int level = node.unlockedAtStart ? 1 : 0; level < GetLevel(node); level++) refund += node.GetPrice(level);
+        }
+        SetLevels(new Dictionary<string, int>());
+        return refund;
+    }
+
     private void Build()
     {
         nodeTemplate.gameObject.SetActive(false);
@@ -356,12 +452,14 @@ public class KTH_AugmentPanel : MonoBehaviour
             KTH_AugmentNodeView view = Instantiate(nodeTemplate, content);
             view.name = $"Node_{node.displayName}";
             view.Setup(node, Select, pixelSize);
+            if (node.IsUpgrade) view.Hold.Repeat = () => HoldNode(node);
             view.gameObject.SetActive(true);
             views.Add(view);
             if (node.unlockedAtStart && !node.IsEmpty) LevelUp(node);
         }
         CreateLinks();
         unlockEffect.transform.SetAsLastSibling(); // 노드 위에 그린다
+        upgradePop = UpgradePop_JCY.Create(unlockEffect.rectTransform);
         PrepareGlyphs();
         tooltip.gameObject.SetActive(false);
     }
@@ -484,6 +582,22 @@ public class KTH_AugmentPanel : MonoBehaviour
         ShowTooltip();
     }
 
+    /// <summary>업그레이드 노드를 꾹 누르는 동안 불린다. 다음에 부를 때까지의 시간을 돌려준다.</summary>
+    private float HoldNode(KTH_AugmentNode node)
+    {
+        if (isClosing || unlockEffect.IsGathering) return HoldButton_JCY.Stop;
+        if (node != selected || !tooltip.IsShown)
+        {
+            // 설명을 읽을 틈을 주고 나서 강화하기 시작한다.
+            Select(node);
+            return HoldButton_JCY.StartDelay;
+        }
+        if (IsMaxLevel(node)) return HoldButton_JCY.Stop;
+        if (TryEvolve(node)) return HoldButton_JCY.RepeatInterval;
+        tooltip.Deny();
+        return HoldButton_JCY.Stop;
+    }
+
     private void Deselect()
     {
         if (selected == null || unlockEffect.IsGathering) return;
@@ -502,15 +616,28 @@ public class KTH_AugmentPanel : MonoBehaviour
 
     private void Refresh()
     {
-        foreach (KTH_AugmentNodeView view in views)
-        {
-            if (!IsVisible(view.Node)) continue;
-            Color ring = view.Node == selected ? selectedColor : StateColor(view.Node);
-            view.Show(GetLevel(view.Node), IsUnlocked(view.Node), ring, unlockedFillColor, nodeFillColor, availableColor);
-        }
+        RefreshNodes();
         ColorLines();
         GrowLines();
         RefreshDetail();
+    }
+
+    private void RefreshNodes()
+    {
+        foreach (KTH_AugmentNodeView view in views)
+        {
+            if (!IsVisible(view.Node)) continue;
+            view.Show(GetLevel(view.Node), IsUnlocked(view.Node), RingColor(view.Node), unlockedFillColor, nodeFillColor, availableColor);
+        }
+    }
+
+    /// <summary>노드를 눌러 보지 않아도 살 수 있는지 알 수 있는 테두리 색.</summary>
+    private Color RingColor(KTH_AugmentNode node)
+    {
+        if (node == selected) return selectedColor;
+        if (node.IsEmpty) return StateColor(node);
+        if (IsMaxLevel(node)) return completeRingColor;
+        return Nutrition >= node.GetPrice(GetLevel(node)) ? canBuyRingColor : cannotBuyRingColor;
     }
 
     private void RefreshDetail()
