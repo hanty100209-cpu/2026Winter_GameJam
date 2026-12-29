@@ -7,8 +7,8 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: ColdGlow
-  m_Shader: {fileID: 4800000, guid: b078771a9a4dafb4488f134dc5cd1f8b, type: 3}
+  m_Name: NodeBackdrop
+  m_Shader: {fileID: 4800000, guid: 497422e9e7c5df34381e3be3db716193, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -29,8 +29,20 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Add: 0
+    - _ColorMask: 15
+    - _Dot: 4
+    - _Size: 190
+    - _Speed: 0.035
+    - _Stencil: 0
+    - _StencilComp: 8
+    - _StencilOp: 0
+    - _StencilReadMask: 255
+    - _StencilWriteMask: 255
+    - _UnscaledTime: 0
     m_Colors:
-    - _Color: {r: 1.312, g: 1.52, b: 1.6, a: 1}
+    - _Dark: {r: 0.018, g: 0.032, b: 0.042999983, a: 1}
+    - _Haze: {r: 0.03, g: 0.07499998, b: 0.079999976, a: 1}
+    - _Offset: {r: 0, g: 0, b: 0, a: 0}
+    - _Vein: {r: 0.07499998, g: 0.16999996, b: 0.12999997, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

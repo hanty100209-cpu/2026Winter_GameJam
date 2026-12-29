@@ -8,13 +8,16 @@ using UnityEngine.UI;
 public class JunTopBar : MonoBehaviour
 {
     [SerializeField] private Text survivors;
-    [Tooltip("오른쪽 끝이 남은 수분만큼 줄어드는 막대")]
-    [SerializeField] private RectTransform moistureFill;
+    [Tooltip("MoistureGauge 머티리얼을 쓰는 막대. 모양과 색은 그 머티리얼에서 바꾼다")]
+    [SerializeField] private Image moistureBar;
     [SerializeField] private Text nutrition;
     [SerializeField] private Button bookButton;
     [SerializeField] private Button settingsButton;
     [Tooltip("하루가 끝나고 노드 창이 열렸을 때만 보인다")]
     [SerializeField] private Button nextDayButton;
+
+    private static readonly int FillId = Shader.PropertyToID("_Fill");
+    private Material moistureMaterial;
 
     public Button BookButton => bookButton;
     public Button SettingsButton => settingsButton;
@@ -23,8 +26,19 @@ public class JunTopBar : MonoBehaviour
     public void SetSurvivors(int value) => survivors.text = value.ToString();
     public void SetNutrition(int value) => nutrition.text = value.ToString();
 
-    /// <summary>수분 막대를 채운다. 1이면 가득 찬다.</summary>
-    public void SetMoisture(float ratio) => moistureFill.anchorMax = new Vector2(Mathf.Clamp01(ratio), 1f);
+    /// <summary>수분 막대를 채운다. 1이면 가득 차고, 줄면 오른쪽 칸부터 꺼진다.</summary>
+    public void SetMoisture(float ratio)
+    {
+        // 머티리얼 에셋이 바뀌지 않도록 복사본에 값을 넣는다.
+        if (moistureMaterial == null)
+        {
+            moistureMaterial = new Material(moistureBar.material);
+            moistureBar.material = moistureMaterial;
+        }
+        moistureMaterial.SetFloat(FillId, Mathf.Clamp01(ratio));
+    }
+
+    private void OnDestroy() => Destroy(moistureMaterial);
 
     /// <summary>노드 창이 열려 있는 동안 도감과 설정 버튼을 숨긴다.</summary>
     public void SetMenuButtons(bool visible)

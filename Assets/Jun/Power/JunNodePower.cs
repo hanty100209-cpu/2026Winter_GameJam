@@ -30,10 +30,24 @@ public class JunNodePower : KTH_NodeUpGrade
     public override string Describe(string text, int level)
     {
         if (steps.Count == 0) return text;
-        float now = SumSteps(level);
-        if (level >= steps.Count) return text.Replace("{n}", now.ToString("0.#"));
-        text = text.Replace("{n}", steps[level].ToString("0.#"));
-        return level == 0 ? text : $"{text} (합계 {now:0.#}% → {now + steps[level]:0.#}%)";
+        if (level >= steps.Count) return text.Replace("{n}", SumSteps(level).ToString("0.#"));
+        return text.Replace("{n}", steps[level].ToString("0.#"));
+    }
+
+    /// <summary>첫 번째 능력이 이 노드로 모두 얼마나 올랐는지.</summary>
+    public override string DescribeAmount(int level)
+    {
+        if (steps.Count > 0) return $"{SumSteps(level):0.#}%";
+        if (effects.Count == 0) return "";
+        Effect effect = effects[0];
+        if (effect.percent != 0f) return $"{Mathf.Abs(effect.percent * level):0.#}%";
+        return effect.stat switch
+        {
+            KTH_MyceliumStat.StartMoisture => $"{effect.add * level:0.#}",
+            KTH_MyceliumStat.RootCount => $"{effect.add * level:0.#}가닥",
+            KTH_MyceliumStat.ComboTime => $"{effect.add * level:0.#}초",
+            _ => $"{effect.add * level * 100f:0.#}%" // 확률은 0.15가 15%이다
+        };
     }
 
     private float SumSteps(int level)

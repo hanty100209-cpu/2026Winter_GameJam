@@ -2,16 +2,16 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>화면을 하얀 빛으로 덮어 씬이 바뀌는 순간을 가린다. 게임 씬이 열리면 걷히고 사라진다.</summary>
+/// <summary>화면을 어둡게 덮어 씬이 바뀌는 순간을 가린다. 게임 씬이 열리면 걷히고 사라진다.</summary>
 public class JunTitleCover : MonoBehaviour
 {
-    const float FadeTime = 0.8f;
+    const float FadeTime = 0.6f;
 
     Image image;
 
     public float Alpha
     {
-        set => image.color = new Color(0.93f, 0.98f, 1f, value);
+        set => image.color = new Color(0.02f, 0.025f, 0.03f, value);
     }
 
     public static JunTitleCover Create()
@@ -22,7 +22,7 @@ public class JunTitleCover : MonoBehaviour
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = short.MaxValue;
 
-        cover.image = new GameObject("Light").AddComponent<Image>();
+        cover.image = new GameObject("Dark").AddComponent<Image>();
         cover.image.raycastTarget = false;
         RectTransform rect = cover.image.rectTransform;
         rect.SetParent(cover.transform, false);

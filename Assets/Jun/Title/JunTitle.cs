@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 
 /// <summary>
 /// 타이틀 화면. 냉장고가 웅웅거리다 가끔 덜컹하고, 마우스를 올리면 문이 살짝 열린다.
-/// 누르면 문이 눌렸다가 활짝 열리고, 빛 속으로 들어가 게임 씬을 연다.
+/// 누르면 문이 눌렸다가 활짝 열리고, 안으로 들어가 게임 씬을 연다.
 /// 문에 붙은 제목 글자와 설정 포스트잇의 입력도 여기서 나눠 준다.
 /// </summary>
 public class JunTitle : MonoBehaviour
@@ -30,9 +30,10 @@ public class JunTitle : MonoBehaviour
     [SerializeField] bool resetSave = true;
 
     [Header("웅웅과 덜컹")]
-    [SerializeField, Min(0f)] float humShake = 0.0012f;
+    [SerializeField, Min(0f)] float humShake = 0.0003f;
     [SerializeField] Vector2 rattleEvery = new Vector2(5f, 9f);
-    [SerializeField, Min(0f)] float rattleAngle = 0.9f;
+    [Tooltip("덜컹할 때 기우는 각도. 튀어 오르는 높이와 문, 글자의 흔들림도 같이 커진다")]
+    [SerializeField, Min(0f)] float rattleAngle = 0.15f;
 
     [Header("문")]
     [SerializeField] float ajarAngle = 24f;
@@ -40,10 +41,9 @@ public class JunTitle : MonoBehaviour
     [Tooltip("다 열렸을 때 카메라가 도착하는 곳")]
     [SerializeField] Transform inside;
 
-    [Header("빛과 냉기")]
+    [Header("냉장고 등과 냉기")]
     [SerializeField] Light coldLight;
-    [SerializeField] Renderer glow;
-    [SerializeField] Renderer gapGlow;
+    [SerializeField, Min(0f)] float lightIntensity = 1.4f;
     [SerializeField] ParticleSystem mist;
 
     [Header("소리")]
@@ -51,16 +51,12 @@ public class JunTitle : MonoBehaviour
     [SerializeField, Range(0f, 1f)] float humVolume = 0.35f;
     [SerializeField] AudioClip rattleSound, ajarSound, closeSound, pressSound, openSound, pickSound, stickSound, paperSound;
 
-    static readonly int ColorId = Shader.PropertyToID("_Color");
-
     JunTitleMagnet[] magnets;
     JunTitleMagnet dragged, hoveredMagnet;
     bool pressedFridge, pressedNote, hoveringFridge, starting, hurry;
     Vector3 fridgeHome;
     Quaternion fridgeRotation, doorRotation;
     float angle, angleSpeed, nextRattle, rattleTime = 10f, push;
-    MaterialPropertyBlock block;
-    Color glowColor, gapColor;
 
     void Awake()
     {
@@ -68,9 +64,6 @@ public class JunTitle : MonoBehaviour
         fridgeHome = fridge.localPosition;
         fridgeRotation = fridge.localRotation;
         doorRotation = door.localRotation;
-        block = new MaterialPropertyBlock();
-        glowColor = glow.sharedMaterial.GetColor(ColorId);
-        gapColor = gapGlow.sharedMaterial.GetColor(ColorId);
         nextRattle = Random.Range(2f, 4f);
         ShowLight();
     }
@@ -219,7 +212,7 @@ public class JunTitle : MonoBehaviour
         angleSpeed = 0f;
         if (before <= 0f) return;
         Play(closeSound, 0.7f);
-        Jiggle(25f);
+        Jiggle(8f);
     }
 
     void Shake()
@@ -232,8 +225,8 @@ public class JunTitle : MonoBehaviour
         {
             nextRattle = Random.Range(rattleEvery.x, rattleEvery.y);
             rattleTime = 0f;
-            Play(rattleSound, 0.8f);
-            Jiggle(70f);
+            Play(rattleSound, 0.35f);
+            Jiggle(80f * rattleAngle);
         }
 
         // 덜컹, 덜컹. 두 번 흔들리고 잦아든다.
@@ -242,12 +235,12 @@ public class JunTitle : MonoBehaviour
         float second = rattleTime > 0.2f ? 0.6f * Mathf.Exp(-(rattleTime - 0.2f) * 9f) : 0f;
         float rattle = first + second;
         float roll = Mathf.Sin(rattleTime * 55f) * rattle * rattleAngle;
-        offset.y += Mathf.Abs(Mathf.Sin(rattleTime * 31f)) * rattle * 0.018f;
+        offset.y += Mathf.Abs(Mathf.Sin(rattleTime * 31f)) * rattle * rattleAngle * 0.015f;
         offset.z += push;
 
         fridge.localPosition = fridgeHome + offset;
         fridge.localRotation = fridgeRotation * Quaternion.Euler(0f, 0f, roll);
-        float doorRattle = Mathf.Abs(Mathf.Sin(rattleTime * 40f)) * rattle * 1.6f;
+        float doorRattle = Mathf.Abs(Mathf.Sin(rattleTime * 40f)) * rattle * rattleAngle * 1.5f;
         door.localRotation = doorRotation * Quaternion.Euler(0f, angle + doorRattle, 0f);
     }
 
@@ -260,19 +253,9 @@ public class JunTitle : MonoBehaviour
     void ShowLight()
     {
         float ajar = Mathf.Clamp01(angle / ajarAngle);
-        float open = Mathf.InverseLerp(ajarAngle, openAngle, angle);
-        coldLight.intensity = ajar * 2.2f + open * 10f;
-        SetColor(glow, glowColor * (ajar * 0.8f + open * 1.6f));
-        // 틈에서 번지는 빛은 문이 활짝 열리면 사라진다.
-        SetColor(gapGlow, gapColor * (ajar * (1f - open) * (0.92f + 0.08f * Mathf.Sin(Time.time * 13f))));
-        hum.volume = humVolume * SoundManager_HTY.Instance.SfxVolume * (1f + ajar * 0.6f);
+        coldLight.intensity = ajar * lightIntensity;
+        hum.volume = humVolume * SoundManager_HTY.Instance.SfxVolume * (1f + ajar * 0.3f);
         hum.pitch = 1f + ajar * 0.06f;
-    }
-
-    void SetColor(Renderer target, Color color)
-    {
-        block.SetColor(ColorId, color);
-        target.SetPropertyBlock(block);
     }
 
     static void Play(AudioClip clip, float volume) => SoundManager_HTY.Instance.PlaySfx(clip, volume);
@@ -319,15 +302,12 @@ public class JunTitle : MonoBehaviour
         });
         yield return Run(0.09f, t => push = 0.035f);
 
+        mist.Stop();
+
         // 2. 쩍 하고 떨어진 뒤 활짝 열린다.
         Play(openSound, 1f);
-        Jiggle(160f);
+        Jiggle(45f);
         float crackAngle = ajarAngle + 12f;
-        // 냉기가 문틈이 아니라 안쪽 전체에서 앞으로 쏟아지게 한다.
-        ParticleSystem.ShapeModule shape = mist.shape;
-        shape.scale = new Vector3(1f, 1.9f, 0.05f);
-        mist.transform.SetPositionAndRotation(inside.position + Vector3.forward * 0.15f, Quaternion.LookRotation(Vector3.back));
-        mist.Emit(90);
         yield return Run(0.1f, t =>
         {
             angle = Mathf.Lerp(0f, crackAngle, 1f - (1f - t) * (1f - t));
@@ -342,7 +322,7 @@ public class JunTitle : MonoBehaviour
             angle = Mathf.Lerp(crackAngle, openAngle, 1f - Mathf.Pow(1f - swing, 3f));
             push = Mathf.Lerp(-0.03f, 0f, swing);
 
-            // 3. 빛 속으로 들어간다.
+            // 3. 안으로 다가가며 어두워진다.
             float move = Mathf.Clamp01((t - 0.12f) / 0.88f);
             move = move * move * (3f - 2f * move) * Mathf.Lerp(0.75f, 1f, move);
             view.transform.SetPositionAndRotation(
