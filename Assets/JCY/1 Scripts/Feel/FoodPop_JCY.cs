@@ -193,7 +193,6 @@ namespace JCY
             Bounds bounds = body.renderer.bounds;
             float radius = Mathf.Min(bounds.extents.x, bounds.extents.y);
             effect.Puff(bounds.center, Mathf.RoundToInt(45f * body.power), 4.5f * body.power + 1f, radius, dustColor);
-            effect.Ring(bounds.center, radius * (1.3f + 0.9f * body.power), 0.3f, Color.white);
             ScreenShake_JCY.Shake(shake * body.power * body.power, 0.12f + 0.2f * body.power);
             Popped?.Invoke(body.food, body.power);
         }
