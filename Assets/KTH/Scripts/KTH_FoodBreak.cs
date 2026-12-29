@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// 껍데기가 갈라지며 속이 나오는 음식 (달걀). 모양을 차례로 바꿔 갈라지는 모습을 보여 준다.
-/// 언제 갈라지는지는 음식의 규칙(EggTrait_JCY)이 정한다.
+/// 언제 갈라지는지는 KTH_Food의 껍질(Shell)이 정한다.
 /// </summary>
 [DisallowMultipleComponent, RequireComponent(typeof(KTH_FoodPose))]
 public class KTH_FoodBreak : MonoBehaviour

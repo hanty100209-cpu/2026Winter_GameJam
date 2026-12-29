@@ -13,22 +13,14 @@ public enum KTH_Currency
 [DisallowMultipleComponent]
 public class KTH_CurrencyManager : MonoBehaviour
 {
-    [Header("처음에 가지고 시작하는 양")]
+    [Tooltip("처음에 가지고 시작하는 영양. 수분은 JunBalance에 있다")]
     [SerializeField, Min(0)] private int startNutrition;
-    [SerializeField, Min(0)] private int startMoisture = 50;
-
-    [Header("저절로 차는 수분")]
-    [Tooltip("수분이 저절로 차는 간격(초). 0이면 차지 않는다")]
-    [SerializeField, Min(0f)] private float moistureInterval = 2.5f;
-    [Tooltip("한 번에 차는 수분")]
-    [SerializeField, Min(0)] private int moisturePerInterval = 1;
 
     [Header("값이 바뀔 때 (HUD 연결용)")]
     [SerializeField] private UnityEvent<int> onNutritionChanged = new UnityEvent<int>();
     [SerializeField] private UnityEvent<int> onMoistureChanged = new UnityEvent<int>();
 
     private static KTH_CurrencyManager instance;
-    private float moistureTimer;
 
     // 초당 조금씩 들어오는 양을 잃지 않도록 소수까지 모아 둔다. 밖에는 정수로만 보여 준다.
     private readonly double[] amounts = new double[Enum.GetValues(typeof(KTH_Currency)).Length];
@@ -49,7 +41,6 @@ public class KTH_CurrencyManager : MonoBehaviour
     private void Awake()
     {
         amounts[(int)KTH_Currency.Nutrition] = startNutrition;
-        amounts[(int)KTH_Currency.Moisture] = startMoisture;
     }
 
     private void Start()
@@ -59,20 +50,20 @@ public class KTH_CurrencyManager : MonoBehaviour
         Notify(KTH_Currency.Moisture);
     }
 
-    // 수분을 다 써도 다시 쏠 수 있도록 조금씩 채운다. 게임이 멈춘 동안(timeScale 0)에는 차지 않는다.
-    private void Update()
-    {
-        if (moistureInterval <= 0f) return;
-        moistureTimer += Time.deltaTime;
-        if (moistureTimer < moistureInterval) return;
-        moistureTimer -= moistureInterval;
-        Add(KTH_Currency.Moisture, moisturePerInterval);
-    }
+    // 수분은 조금이라도 남아 있으면 1로 보여 준다. 0이면 하루가 끝난 것이다.
+    public int Get(KTH_Currency currency) =>
+        currency == KTH_Currency.Moisture ? (int)Math.Ceiling(amounts[(int)currency]) : (int)amounts[(int)currency];
 
-    public int Get(KTH_Currency currency) => (int)amounts[(int)currency];
+    /// <summary>소수까지 담은 양. 막대처럼 부드럽게 움직이는 표시에 쓴다.</summary>
+    public float GetExact(KTH_Currency currency) => (float)amounts[(int)currency];
+
+    public bool IsEmpty(KTH_Currency currency) => amounts[(int)currency] <= 0;
+
+    /// <summary>조금씩 줄인다. 0보다 적어지지는 않는다.</summary>
+    public void Spend(KTH_Currency currency, float amount) => Change(currency, -amount);
 
     /// <summary>가진 양을 정해진 값으로 바꾼다. 저장한 게임을 불러올 때 쓴다.</summary>
-    public void Set(KTH_Currency currency, int amount)
+    public void Set(KTH_Currency currency, float amount)
     {
         amounts[(int)currency] = Mathf.Max(0, amount);
         Notify(currency);
@@ -94,7 +85,8 @@ public class KTH_CurrencyManager : MonoBehaviour
     private void Change(KTH_Currency currency, float amount)
     {
         int before = Get(currency);
-        amounts[(int)currency] += amount;
+        double most = currency == KTH_Currency.Moisture ? JunBalance.Current.day.maxMoisture : double.MaxValue;
+        amounts[(int)currency] = Math.Min(most, Math.Max(0, amounts[(int)currency] + amount));
         if (Get(currency) != before) Notify(currency);
     }
 

@@ -84,6 +84,18 @@ public class KTH_AugmentPanel : MonoBehaviour
     private float revealElapsed;
     private bool isClosing;
 
+    /// <summary>true인 동안 영양을 내지 않고 노드를 연다. 테스트 키(KthLink_HTY)가 켜고, 창이 닫히면 꺼진다.</summary>
+    public bool IsFree
+    {
+        get => isFree;
+        set
+        {
+            isFree = value;
+            if (isActiveAndEnabled) Refresh();
+        }
+    }
+    private bool isFree;
+
     private static int Nutrition => KTH_CurrencyManager.Instance != null ? KTH_CurrencyManager.Instance.Get(KTH_Currency.Nutrition) : 0;
 
     private void Awake()
@@ -93,8 +105,11 @@ public class KTH_AugmentPanel : MonoBehaviour
             Debug.LogError("씬에 KTH_CurrencyManager가 없습니다. 메뉴 KTH > 매니저와 설정 연결하기를 실행하세요.", this);
         tooltip.Clicked += EvolveSelected;
         panZoom.BackgroundClicked += Deselect;
+        KTH_AugmentTree.Edited += ApplyPowers;
         Build();
     }
+
+    private void OnDestroy() => KTH_AugmentTree.Edited -= ApplyPowers;
 
     private void OnEnable()
     {
@@ -110,6 +125,7 @@ public class KTH_AugmentPanel : MonoBehaviour
     private void OnDisable()
     {
         Time.timeScale = 1f;
+        isFree = false;
         selected = null;
         unlockEffect.FinishNow();
         FinishGrowth();
@@ -171,8 +187,9 @@ public class KTH_AugmentPanel : MonoBehaviour
     /// <summary>열린 노드인지. 빈 노드는 살 수 없으므로 부모를 따라 저절로 열린다.</summary>
     public bool IsUnlocked(KTH_AugmentNode node) => node.IsEmpty ? IsReachable(node) : GetLevel(node) > 0;
     public bool IsMaxLevel(KTH_AugmentNode node) => GetLevel(node) >= node.MaxLevel;
+    private int GetPrice(KTH_AugmentNode node) => isFree ? 0 : node.GetPrice(GetLevel(node));
 
-    /// <summary>레벨을 더 올릴 수 있는지. 처음 열 때는 부모가 없거나 부모 중 하나라도 열려 있어야 한다.</summary>
+    /// <summary>레벨을 더 올릴 수 있는지. 처음 열 때는 부모가 모두 열려 있어야 한다.</summary>
     public bool IsAvailable(KTH_AugmentNode node)
     {
         if (IsMaxLevel(node)) return false;
@@ -181,7 +198,7 @@ public class KTH_AugmentPanel : MonoBehaviour
 
     private bool IsReachable(KTH_AugmentNode node)
     {
-        return node.parentIds.Count == 0 || node.parentIds.Exists(id => tree.Find(id) is KTH_AugmentNode parent && IsUnlocked(parent));
+        return node.parentIds.TrueForAll(id => tree.Find(id) is not KTH_AugmentNode parent || IsUnlocked(parent));
     }
 
     /// <summary>
@@ -192,7 +209,7 @@ public class KTH_AugmentPanel : MonoBehaviour
     {
         KTH_CurrencyManager currency = KTH_CurrencyManager.Instance;
         if (unlockEffect.IsGathering || !IsAvailable(node) || currency == null) return false;
-        if (!currency.TrySpend(KTH_Currency.Nutrition, node.GetPrice(GetLevel(node)))) return false;
+        if (!currency.TrySpend(KTH_Currency.Nutrition, GetPrice(node))) return false;
 
         if (node.IsUpgrade)
         {
@@ -400,13 +417,19 @@ public class KTH_AugmentPanel : MonoBehaviour
     private void LevelUp(KTH_AugmentNode node)
     {
         levels[node.id] = GetLevel(node) + 1;
-        if (node.ability == null) return;
-        if (network == null)
+        ApplyPowers();
+    }
+
+    /// <summary>노드의 효과를 모두 지우고 지금 레벨만큼 처음부터 다시 더한다.</summary>
+    private void ApplyPowers()
+    {
+        if (network == null) return;
+        network.Stats.ClearNodeEffects();
+        foreach (KTH_AugmentNode node in tree.nodes)
         {
-            Debug.LogWarning($"KTH_MyceliumNetwork가 없어 '{node.displayName}' 능력을 적용하지 못했습니다.", this);
-            return;
+            int level = Mathf.Min(GetLevel(node), node.MaxLevel);
+            if (level > 0) node.ability?.Apply(network, level);
         }
-        node.ability.Apply(network);
     }
 
     /// <summary>노드 id별 현재 레벨. 저장할 때 쓴다.</summary>
@@ -417,17 +440,13 @@ public class KTH_AugmentPanel : MonoBehaviour
     {
         gameObject.SetActive(false); // 진행 중인 해금 연출도 여기서 끝난다
         levels.Clear();
-        if (network != null)
-        {
-            foreach (KTH_AugmentNode node in tree.nodes) node.ability?.Clear(network);
-            network.Stats.ClearNodeEffects();
-        }
         foreach (KTH_AugmentNode node in tree.nodes)
         {
             int start = node.unlockedAtStart ? 1 : 0;
             int level = Mathf.Min(Mathf.Max(start, newLevels.GetValueOrDefault(node.id)), node.MaxLevel);
-            for (int i = 0; i < level; i++) LevelUp(node);
+            if (level > 0) levels[node.id] = level;
         }
+        ApplyPowers();
     }
 
     /// <summary>찍은 노드를 모두 되돌리고, 돌려받을 영양을 알려 준다.</summary>
@@ -437,7 +456,6 @@ public class KTH_AugmentPanel : MonoBehaviour
         int refund = 0;
         foreach (KTH_AugmentNode node in tree.nodes)
         {
-            if (node.ability != null && !node.ability.IsRefundable) continue;
             for (int level = node.unlockedAtStart ? 1 : 0; level < GetLevel(node); level++) refund += node.GetPrice(level);
         }
         SetLevels(new Dictionary<string, int>());
@@ -475,7 +493,7 @@ public class KTH_AugmentPanel : MonoBehaviour
         foreach (KTH_AugmentNode node in tree.nodes)
         {
             names.Append(node.displayName);
-            descriptions.Append(node.description);
+            descriptions.Append(node.description).Append("합계 →()%.0123456789");
         }
         tooltip.PrepareGlyphs(names.ToString(), descriptions.ToString());
         if (views.Count > 0) KTH_AugmentTooltip.Prepare(views[0].NameText, names.ToString());
@@ -637,7 +655,7 @@ public class KTH_AugmentPanel : MonoBehaviour
         if (node == selected) return selectedColor;
         if (node.IsEmpty) return StateColor(node);
         if (IsMaxLevel(node)) return completeRingColor;
-        return Nutrition >= node.GetPrice(GetLevel(node)) ? canBuyRingColor : cannotBuyRingColor;
+        return Nutrition >= GetPrice(node) ? canBuyRingColor : cannotBuyRingColor;
     }
 
     private void RefreshDetail()
@@ -650,7 +668,7 @@ public class KTH_AugmentPanel : MonoBehaviour
         var info = new KTH_AugmentTooltip.Info { icon = node.icon, name = node.displayName };
         if (node.IsEmpty) return info;
 
-        info.description = node.description;
+        info.description = node.Describe(GetLevel(node));
         if (node.IsUpgrade) info.level = $"Lv. {GetLevel(node)} / {node.MaxLevel}";
         if (IsMaxLevel(node))
         {
@@ -660,7 +678,7 @@ public class KTH_AugmentPanel : MonoBehaviour
         else if (!IsAvailable(node)) info.price = "잠김";
         else
         {
-            int price = node.GetPrice(GetLevel(node));
+            int price = GetPrice(node);
             info.price = $"{Nutrition} / {price}"; // 가진 영양 / 드는 영양
             info.showCurrencyIcon = true;
             info.canBuy = Nutrition >= price;

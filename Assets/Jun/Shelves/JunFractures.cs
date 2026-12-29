@@ -13,7 +13,8 @@ internal sealed class JunFractures
     Texture2D image;
     Sprite sprite, chip;
     Color32[] pixels;
-    int w, h;
+    int w, h, start, end;
+    const int TilePixels = 96;
     static readonly Color32 Dark = new Color32(25, 31, 36, 255);
     static readonly Color32 Light = new Color32(227, 233, 194, 255);
 
@@ -39,10 +40,10 @@ internal sealed class JunFractures
 
     void Create(int cells)
     {
-        w = cells * 2;
-        h = Mathf.Max(6, Mathf.RoundToInt(size.y * 25f));
+        w = cells * TilePixels;
+        h = Mathf.Max(14, Mathf.RoundToInt(size.y * 60f));
         image = new Texture2D(w, h, TextureFormat.RGBA32, false) {
-            filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp
+            filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
         };
         pixels = new Color32[w * h];
         sprite = Sprite.Create(image, new Rect(0, 0, w, h), Vector2.one * .5f, 1f, 0, SpriteMeshType.FullRect);
@@ -54,53 +55,64 @@ internal sealed class JunFractures
 
     void Pixel(int x, int y, Color32 ink)
     {
-        if (x >= 0 && y >= 0 && x < w && y < h) pixels[y * w + x] = ink;
+        if (x >= start && y >= 0 && x < end && y < h) pixels[y * w + x] = ink;
     }
 
-    void Crack(int x, int y, int dx, int dy, int length, int seed)
+    void Line(Vector2 a, Vector2 b, bool thick)
     {
-        for (int i = 0; i < length; i++)
+        int n = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(a, b)));
+        for (int i = 0; i <= n; i++)
         {
-            Pixel(x + 1, y, Light);
+            Vector2 p = Vector2.Lerp(a, b, (float)i / n);
+            int x = Mathf.RoundToInt(p.x), y = Mathf.RoundToInt(p.y);
+            Pixel(x + 1, y, new Color32(245, 250, 232, 165));
             Pixel(x, y, Dark);
-            if (((seed >> (i % 13)) & 1) != 0) x += dx;
-            if (i % 4 == 2) x -= dx;
-            y += dy;
+            if (thick) Pixel(x - 1, y, Dark);
         }
     }
 
-    public void Draw(byte[] damage)
+    // 같은 금이 점차 갈라진다. 모든 픽셀은 해당 타일 안에서만 그린다.
+    public void Draw(byte[] damage, byte[] origins)
     {
         if (image == null) Create(damage.Length);
         System.Array.Clear(pixels, 0, pixels.Length);
+        bool visible = false;
         for (int i = 0; i < damage.Length; i++)
         {
-            int d = damage[i];
-            if (d == 0 || d == 255) continue;
-            int seed = (i + 31) * 17539;
-            for (int y = 0; y < h; y++)
+            if (damage[i] == 0 || damage[i] == byte.MaxValue) continue;
+            visible = true;
+            start = i * TilePixels + 3;
+            end = (i + 1) * TilePixels - 3;
+            float t = damage[i] / 255f;
+            float x = (i + origins[i] / 255f) * TilePixels;
+            int side = origins[i] < 128 ? 1 : -1;
+            var rng = new System.Random(617 * i + origins[i]);
+            Vector2 p = new Vector2(x, h - 1);
+            for (int j = 0; j < 7; j++)
             {
-                int grain = ((seed ^ (y * 4729)) >> 3) & 255;
-                if (grain < d) Pixel(i * 2 + (y & 1), y, new Color32(27, 34, 39, (byte)(d / 2)));
-            }
-            if (i % 4 == 0 && d >= 36)
-                Crack(i * 2, h - 1, (seed & 8) == 0 ? 1 : -1, -1, Mathf.Min(h, 2 + h * d / 200), seed);
-            if (i % 5 == 1 && d > 80) Crack(i * 2, 0, -1, 1, h * d / 245 + 1, seed);
-            if (i > 0 && damage[i - 1] == 255 || i + 1 < damage.Length && damage[i + 1] == 255)
-            {
-                int side = i > 0 && damage[i - 1] == 255 ? 1 : -1;
-                for (int y = 0; y < h; y++)
+                float progress = Mathf.Clamp01(t * 7.5f + .85f - j);
+                if (progress <= 0f) break;
+                float shift = side * (j % 2 == 0 ? rng.Next(5, 10) : -rng.Next(2, 6));
+                Vector2 q = p + new Vector2(shift, -h / 7f);
+                Line(p, Vector2.Lerp(p, q, progress), true);
+                if (j == 1 || j == 3 || j == 5)
                 {
-                    int k = (seed >> (y % 16)) & 3;
-                    int x = 2 * i + (side < 0 ? 1 : 0);
-                    for (int j = 0; j <= k; j++) Pixel(x + side * j, y, Dark);
-                    Pixel(x + side * (k + 1), y, Light);
+                    int sign = j == 3 ? -side : side;
+                    float branch = Mathf.Clamp01(t * 2.8f - j * .32f);
+                    Vector2 fork = p + new Vector2(sign * 8, -2);
+                    if (branch > 0) Line(p, Vector2.Lerp(p, fork, branch), false);
+                    if (branch >= 1f)
+                    {
+                        Vector2 bend = fork + new Vector2(sign * 4, -5);
+                        Line(fork, bend, false);
+                        Line(bend, bend + new Vector2(sign * 9f, -2), false);
+                    }
                 }
+                p = q;
             }
         }
-        for (int x = 0; x < w; x++)
-            if (damage[x / 2] == 255)
-                for (int y = 0; y < h; y++) Pixel(x, y, default);
+        face.enabled = visible;
+        if (!visible) return;
         image.SetPixels32(pixels);
         image.Apply(false);
     }

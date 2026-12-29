@@ -159,7 +159,7 @@ const powers = {
     if (Math.hypot(ax, ay) > .4) root.angle += clamp(turnTo(root.angle, Math.atan2(ay, ax)), -R.turn * dt, R.turn * dt); // 방향만 쓴다
     const most = Math.round(this.stats.get('RootCount', R.count)); root.wait -= dt;
     if (root.tips.length < most && root.wait <= 0) { root.wait = R.every * this.range(.7, 1.3) * R.count / most; root.tips.push(this.rootTip(root)); }
-    const pace = R.speed * Math.min(1, .3 + root.time / R.ease * .7) * dt;
+    const pace = R.speed * this.stats.get('RootRange', R.range) / R.range * Math.min(1, .3 + root.time / R.ease * .7) * dt;
     for (const t of root.tips) {
       if (t.press) { if (this.rootHolds(t.press)) { this.sink(t, dt, size); continue; } t.press = null; t.food = this.foodAt(t.x, t.y); } // 막고 있던 것이 사라지면 다시 나아간다
       for (t.budget += pace * t.speed * (t.food && !t.food.full ? R.inFood : 1); t.budget > 0 && !t.press && !t.dead;) this.rootStep(root, t, size);
@@ -175,7 +175,7 @@ const powers = {
       const list = [...cell.values()], p = list[Math.floor(this.random() * list.length)]; if (Math.hypot(p[0] - ox, p[1] - oy) < R.gather && !this.blocked(ox, oy, ...p)) { spot = p; break; }
     }
     const range = this.stats.get('RootRange', R.range);
-    return { x: spot[0], y: spot[1], sx: spot[0], sy: spot[1], heading: root.angle + this.range(-.9, .9), drift: 0, lane: this.range(-1, 1) * R.lane * Math.sqrt(this.stats.get('RootCount', R.count) / R.count), left: range * this.range(.55, 1), speed: this.range(.75, 1.25), budget: 0, depth: 0, generation: 9, life: this.range(1.2, 2.6), food: this.foodAt(...spot), lastFood: null, press: null, dead: false };
+    return { x: spot[0], y: spot[1], sx: spot[0], sy: spot[1], heading: root.angle + this.range(-.9, .9), drift: 0, lane: this.range(-1, 1) * R.lane * Math.min(2.2, Math.sqrt(this.stats.get('RootCount', R.count) / R.count)), left: range * this.range(.55, 1), speed: this.range(.75, 1.25), budget: 0, depth: 0, generation: 9, life: this.range(1.2, 2.6), food: this.foodAt(...spot), lastFood: null, press: null, dead: false };
   },
   /** 앞을 막은 것. solid는 뚫을 수 없는 벽 */
   rootWall(t, dx, dy, length, size) {
@@ -216,8 +216,8 @@ const powers = {
     const groups = new Map(), inside = root.tips.filter(t => t.food && !t.food.full && !(t.food.shell > 0)); // 같은 곳을 미는 가닥이 많을수록 세다
     for (const t of root.tips) if (t.press && !t.press.solid && this.rootHolds(t.press)) { const key = t.press.shell || t.press.block || t.press.wall; if (!groups.has(key)) groups.set(key, []); groups.get(key).push(t); }
     root.busy = groups.size > 0; if (!root.busy) root.give = 0; if (root.busy || inside.length) root.bites++;
-    for (const list of groups.values()) this.bore(root, list, time * list.length / R.count, size);
-    if (inside.length) { const t = inside[Math.floor(this.random() * inside.length)]; this.gnaw(root, t.food, t.x, t.y, size); }
+    for (const list of groups.values()) this.bore(root, list, time * list.length * (1 + R.surge * (this.stats.get('RootCount', R.count) - R.count)), size);
+    for (let i = 0; i < inside.length; i += 5) { const t = inside[Math.floor(this.random() * inside.length)]; this.gnaw(root, t.food, t.x, t.y, size); } // 가닥이 많으면 음식도 여러 군데를 판다
   },
   /** 막힌 곳을 판다. 처음엔 꾸준히, 어느 만큼 약해지면 버티지 못하고 빠르게 무너진다. */
   bore(root, list, time, size) {

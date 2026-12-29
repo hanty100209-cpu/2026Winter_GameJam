@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 namespace JCY
 {
     /// <summary>
-    /// 하루가 시작될 때마다 노드, 영양과 수분, 생존 인간 수를 저장하고, 게임을 다시 켜면 그 일차의 처음부터 시작한다.
+    /// 하루가 시작될 때마다 노드, 영양, 생존 인간 수를 저장하고, 게임을 다시 켜면 그 일차의 처음부터 시작한다.
     /// 하루 중간에 바뀐 것은 저장하지 않으므로, 도중에 끄면 그날 한 일은 모두 없던 일이 된다.
     /// 재화와 노드 창이 있는 씬이면 저절로 생기므로 씬에 놓을 필요가 없다.
     /// 음식 레시피 북의 기록은 저장하지 않는다. 소리 설정은 따로 저장된다.
@@ -20,7 +20,6 @@ namespace JCY
         private DishOrder_HTY order;
         private string sceneName;
         private JunShelfSystem shelves;
-        private int startMoisture;
         private SaveData_JCY loaded;
         /// <summary>저장한 노드와 재화를 다 되돌렸는지. 저장한 것이 없어도 확인이 끝나면 true가 된다.</summary>
         public bool IsRestored { get; private set; }
@@ -56,12 +55,11 @@ namespace JCY
         // 첫 주문은 Start에서 시작하므로 일차는 그 전에 되돌려야 한다.
         private void LoadBeforeStart()
         {
-            startMoisture = currency.Get(KTH_Currency.Moisture);
             loaded = SaveData_JCY.Load(sceneName);
             if (loaded == null) return;
             hud.SetSurvivorsNow(loaded.survivors);
             if (order == null) return;
-            order.Restore(loaded.day, 0);
+            order.Restore(loaded.day);
             savedDay = order.Day;
         }
 
@@ -89,10 +87,10 @@ namespace JCY
             foreach (SaveData_JCY.Node node in loaded.nodes) levels[node.id] = node.level;
             panel.SetLevels(levels);
 
-            // 수분을 주는 노드가 다시 적용되며 늘어난 양까지 덮어쓰도록 노드 다음에 넣는다.
-            // 하루 중간에 저장하던 예전 기록이어도 균사를 쏠 수 있도록 수분은 적어도 시작하는 양만큼 준다.
             currency.Set(KTH_Currency.Nutrition, loaded.nutrition);
-            currency.Set(KTH_Currency.Moisture, Mathf.Max(loaded.moisture, startMoisture));
+            // 시작 수분은 노드에 따라 달라지므로 노드 다음에 넣는다.
+            var day = FindFirstObjectByType<JunDay>();
+            if (day != null) currency.Set(KTH_Currency.Moisture, day.StartMoisture);
         }
 
         // 하루가 시작된 상태를 저장한다.
@@ -104,30 +102,25 @@ namespace JCY
                 day = order.Day,
                 shelfDamage = shelves != null ? shelves.Capture() : loaded?.shelfDamage,
                 survivors = hud.Survivors,
-                nutrition = currency.Get(KTH_Currency.Nutrition),
-                moisture = currency.Get(KTH_Currency.Moisture)
+                nutrition = currency.Get(KTH_Currency.Nutrition)
             };
             foreach (KeyValuePair<string, int> entry in panel.Levels)
                 data.nodes.Add(new SaveData_JCY.Node { id = entry.Key, level = entry.Value });
             SaveData_JCY.Write(sceneName, JsonUtility.ToJson(data));
         }
 
-        /// <summary>찍은 노드만 되돌리고 쓴 영양을 돌려준다. 수분 비축에 쓴 영양은 이미 수분을 받았으므로 돌려주지 않는다.</summary>
+        /// <summary>찍은 노드만 되돌리고 쓴 영양을 돌려준다.</summary>
         public void ResetNodes()
         {
-            int moisture = currency.Get(KTH_Currency.Moisture);
-            int refund = panel.ResetNodes();
-            currency.Set(KTH_Currency.Moisture, moisture);
-            currency.Add(KTH_Currency.Nutrition, refund);
+            currency.Add(KTH_Currency.Nutrition, panel.ResetNodes());
         }
 
-        /// <summary>진행 상태, 레시피 북, 튜토리얼 기록을 모두 지우고 씬을 처음부터 다시 연다. 소리 설정은 남는다.</summary>
+        /// <summary>진행 상태, 레시피 북 기록을 모두 지우고 씬을 처음부터 다시 연다. 소리 설정은 남는다.</summary>
         public void ResetAll()
         {
             StopAllCoroutines(); // 씬이 바뀌는 사이에 다시 저장되지 않게 한다
             SaveData_JCY.Delete(sceneName);
             if (hud.TryGetComponent(out FoodBook_HTY book)) book.ResetRecord();
-            Tutorial_JCY.ClearRecord();
             Time.timeScale = 1f;
 
             Scene scene = gameObject.scene;

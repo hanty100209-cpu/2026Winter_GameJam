@@ -33,13 +33,12 @@ namespace HTY.Title
         void OnEnable() => button.onClick.AddListener(ResetGame);
         void OnDisable() => button.onClick.RemoveListener(ResetGame);
 
-        /// <summary>일차, 생존 인간 수, 영양과 수분, 찍은 증강, 튜토리얼 기록을 지운다. 소리 설정은 남긴다.</summary>
+        /// <summary>일차, 생존 인간 수, 영양과 수분, 찍은 증강 기록을 지운다. 소리 설정은 남긴다.</summary>
         public static void ResetGame()
         {
             // 진행 상태는 씬 이름마다 따로 저장된다.
             for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
                 SaveData_JCY.Delete(Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(i)));
-            Tutorial_JCY.ClearRecord();
         }
     }
 }
