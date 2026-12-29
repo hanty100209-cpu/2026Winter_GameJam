@@ -34,6 +34,16 @@ namespace JCY
             }
         }
 
+        /// <summary>가루를 direction 쪽으로 부채꼴로 뿜는다. spread는 한쪽으로 벌어지는 각도이다.</summary>
+        public void Spray(Vector2 origin, Vector2 direction, float spread, int count, float speed, Color color)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 heading = Quaternion.Euler(0f, 0f, Random.Range(-spread, spread)) * direction;
+                Emit(origin, heading * (speed * Random.Range(0.25f, 1f)), Random.Range(0.04f, 0.1f), Random.Range(0.35f, 0.9f), color);
+            }
+        }
+
         /// <summary>떠다니는 포자에서 가루 한 톨이 흩날린다.</summary>
         public void Shed(Vector2 position, Color color)
         {

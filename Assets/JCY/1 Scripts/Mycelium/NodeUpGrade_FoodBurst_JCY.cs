@@ -13,6 +13,11 @@ namespace JCY
         [Tooltip("음식이 터질 때 나오는 가지 수에 더하는 값.")]
         [SerializeField, Min(1)] private int branchCount = 9;
 
+        public override void Clear(KTH_MyceliumNetwork network)
+        {
+            if (network.TryGetComponent(out FoodBurst_JCY foodBurst)) foodBurst.ClearNodeEffects();
+        }
+
         public override void Apply(KTH_MyceliumNetwork network)
         {
             // 씬에 미리 붙여 둔 것이 있으면 그 수치를 그대로 쓴다.

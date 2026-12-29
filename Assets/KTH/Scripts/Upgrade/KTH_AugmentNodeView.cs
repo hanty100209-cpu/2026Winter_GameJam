@@ -1,9 +1,9 @@
 using System;
-using DG.Tweening;
+using JCY;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>증강 창에 보이는 노드 버튼 하나. 업그레이드 노드는 레벨만큼 액체가 차오른다.</summary>
+/// <summary>증강 창에 보이는 노드 버튼 하나.</summary>
 public class KTH_AugmentNodeView : MonoBehaviour
 {
     [SerializeField] private Button button;
@@ -12,28 +12,10 @@ public class KTH_AugmentNodeView : MonoBehaviour
     [SerializeField] private Image icon;
     [SerializeField] private Text nameText;
 
-    [Header("레벨만큼 차오르는 액체")]
-    [Tooltip("물결의 높이, 개수, 빠르기와 수면 색은 이 머티리얼에서 바꾼다")]
-    [SerializeField] private Material liquidMaterial;
-    [Tooltip("레벨이 올랐을 때 차오르는 시간(초)"), Range(0.05f, 3f)]
-    [SerializeField] private float fillDuration = 0.9f;
-    [Tooltip("차오르는 동안 물결이 얼마나 더 출렁이는지. 0이면 평소와 같다"), Range(0f, 4f)]
-    [SerializeField] private float splash = 1f;
-
-    private static readonly int FillId = Shader.PropertyToID("_Fill");
-    private static readonly int WaveHeightId = Shader.PropertyToID("_WaveHeight");
-    private static readonly int PixelCountId = Shader.PropertyToID("_PixelCount");
-    private static readonly int UnscaledTimeId = Shader.PropertyToID("_UnscaledTime");
-    private static readonly int LiquidColorId = Shader.PropertyToID("_LiquidColor");
-    private static readonly int EmptyColorId = Shader.PropertyToID("_EmptyColor");
-
-    private Material liquid; // 노드마다 높이가 달라서 따로 복제한다. 업그레이드 노드가 아니면 null
-    private Tween filling;
-    private float waveHeight;
-    private int shownLevel = -1;
-
     public KTH_AugmentNode Node { get; private set; }
     public Text NameText => nameText;
+    /// <summary>꾹 누르기. 되풀이할 일은 증강 창이 정한다.</summary>
+    public HoldButton_JCY Hold { get; private set; }
     /// <summary>도트 칸에 맞춘 제자리.</summary>
     public Vector2 Home { get; private set; }
 
@@ -53,75 +35,21 @@ public class KTH_AugmentNodeView : MonoBehaviour
         ring.sprite = KTH_PixelDisc.GetRing(diameter, node.IsUpgrade);
         fill.sprite = KTH_PixelDisc.GetFill(diameter, node.IsUpgrade);
         fill.rectTransform.offsetMin = fill.rectTransform.offsetMax = Vector2.zero;
-        if (node.IsUpgrade && liquidMaterial != null) CreateLiquid(diameter);
 
         icon.sprite = node.icon;
         icon.enabled = node.icon != null && !node.IsEmpty;
-        button.onClick.AddListener(() => onClick(node));
+        Hold = button.gameObject.AddComponent<HoldButton_JCY>();
+        button.onClick.AddListener(() =>
+        {
+            if (!Hold.WasHeld) onClick(node); // 꾹 눌러 강화한 뒤 손을 떼는 것은 클릭이 아니다
+        });
     }
 
-    public void Show(int level, bool isUnlocked, Color ringColor, Color unlockedFillColor, Color emptyFillColor, Color textColor)
+    public void Show(int level, Color ringColor, Color fillColor, Color textColor)
     {
         nameText.text = Node.IsUpgrade ? $"{Node.displayName}\nLv.{level}/{Node.MaxLevel}" : Node.displayName;
         ring.color = ringColor;
+        fill.color = fillColor;
         nameText.color = textColor;
-        if (liquid == null)
-        {
-            fill.color = isUnlocked ? unlockedFillColor : emptyFillColor;
-            return;
-        }
-        liquid.SetColor(LiquidColorId, unlockedFillColor);
-        liquid.SetColor(EmptyColorId, emptyFillColor);
-        FillTo(level);
-    }
-
-    private void Update()
-    {
-        // 창이 떠 있으면 게임이 멈춰서 셰이더의 시간도 멈추므로, 멈추지 않는 시간을 넣어 준다.
-        // 노드마다 물결이 똑같이 움직이지 않도록 위치에 따라 어긋나게 한다.
-        if (liquid != null) liquid.SetFloat(UnscaledTimeId, Time.unscaledTime + Home.x * 0.013f + Home.y * 0.007f);
-    }
-
-    private void OnDisable() => filling?.Complete();
-
-    private void OnDestroy()
-    {
-        filling?.Kill();
-        if (liquid != null) Destroy(liquid);
-    }
-
-    private void CreateLiquid(int diameter)
-    {
-        liquid = new Material(liquidMaterial);
-        waveHeight = liquid.GetFloat(WaveHeightId);
-        liquid.SetFloat(PixelCountId, diameter);
-        fill.material = liquid;
-        fill.color = Color.white; // 색은 머티리얼이 정한다
-    }
-
-    /// <summary>레벨에 맞는 높이로 채운다. 보이는 동안 레벨이 바뀌면 출렁이며 차오른다.</summary>
-    private void FillTo(int level)
-    {
-        if (level == shownLevel) return;
-        bool isFirst = shownLevel < 0;
-        shownLevel = level;
-        filling?.Kill();
-        float target = (float)level / Node.MaxLevel;
-        if (isFirst || !isActiveAndEnabled)
-        {
-            SetLiquid(target, 0f);
-            return;
-        }
-        float start = liquid.GetFloat(FillId);
-        filling = DOVirtual.Float(0f, 1f, fillDuration, t =>
-        {
-            SetLiquid(Mathf.Lerp(start, target, DOVirtual.EasedValue(0f, 1f, t, Ease.OutCubic)), Mathf.Sin(t * Mathf.PI));
-        }).SetEase(Ease.Linear).SetUpdate(true);
-    }
-
-    private void SetLiquid(float amount, float splashAmount)
-    {
-        liquid.SetFloat(FillId, amount);
-        liquid.SetFloat(WaveHeightId, waveHeight * (1f + splash * splashAmount));
     }
 }

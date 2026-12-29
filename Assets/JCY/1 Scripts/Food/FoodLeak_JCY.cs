@@ -31,7 +31,7 @@ namespace JCY
             public bool isSplash;   // 떨어지며 튄 잔방울. 또 튀지 않는다
         }
 
-        /// <summary>시간을 두고 이어서 나오는 것. spout가 있으면 그 자리에서 흘러내리고, 없으면 음식 양옆으로 튄다.</summary>
+        /// <summary>시간을 두고 이어서 나오는 것. spout가 있으면 그 자리에서 흘러내리고, 없으면 음식 몸통에서 사방으로 튄다.</summary>
         private struct Spurt
         {
             public KTH_Food food;
@@ -55,8 +55,8 @@ namespace JCY
             FoodLiquid_JCY.CreateCrumbs("Cheese", new Color32(0xf8, 0xcc, 0x4c, 0xff), new Color32(0xcc, 0x90, 0x28, 0xff), new Color32(0xff, 0xec, 0x9c, 0xff)),
             FoodLiquid_JCY.CreateCrumbs("Bread", new Color32(0xd8, 0xa0, 0x5c, 0xff), new Color32(0x9c, 0x64, 0x30, 0xff), new Color32(0xf6, 0xd8, 0xa0, 0xff))
         };
-        [Tooltip("액체가 음식 옆으로 흘러내리는 자리의 개수.")]
-        [SerializeField, Min(1)] private int spoutCount = 3;
+        [Tooltip("액체가 음식 겉면을 타고 흘러내리는 자리의 개수.")]
+        [SerializeField, Min(1)] private int spoutCount = 4;
         [Tooltip("떨어지는 빠르기.")]
         [SerializeField, Min(0.1f)] private float gravity = 9f;
 
@@ -64,6 +64,7 @@ namespace JCY
         private const int SortingOrder = 14;      // 균사(10)보다 위.
         private const int MaxDrops = 2500;
         private const float MaxFallTime = 6f;     // 받아 줄 선반이 없으면 이만큼 떨어지다 사라진다
+        private const float UpwardPower = 0.8f;   // 위로 튀는 힘의 비율. 작을수록 낮게 튄다
         private const float MaxStretch = 0.6f;    // 빠르게 떨어지는 방울이 길쭉해지는 정도
         private const float VolumePerPixel = 0.35f; // 방울 넓이 중 웅덩이에 보태지는 비율
         private const int MaxBounces = 3;
@@ -73,7 +74,6 @@ namespace JCY
         private readonly List<Spurt> spurts = new List<Spurt>();
         private readonly ParticleSystem.Particle[] drawn = new ParticleSystem.Particle[MaxDrops];
         private KTH_MyceliumNetwork network;
-        private KTH_FoodManager foods;
         private ParticleSystem particles;
         private Material particleMaterial;
 
@@ -100,13 +100,12 @@ namespace JCY
 
         private void Start()
         {
-            foods = KTH_FoodManager.Instance;
-            if (foods != null) foods.FullyInfected += Erupt;
+            FoodPop_JCY.Popped += Erupt;
         }
 
         private void OnDestroy()
         {
-            if (foods != null) foods.FullyInfected -= Erupt;
+            FoodPop_JCY.Popped -= Erupt;
             foreach (LiquidPool_JCY pool in pools)
             {
                 if (pool != null) Destroy(pool.gameObject);
@@ -146,7 +145,7 @@ namespace JCY
         // ---------- 터지기 ----------
 
         /// <summary>속까지 다 감염된 음식에서 내용물이 터져 나온다.</summary>
-        private void Erupt(KTH_Food food)
+        private void Erupt(KTH_Food food, float power)
         {
             FoodLiquid_JCY liquid = System.Array.Find(liquids, item => item.FoodId == food.FoodId);
             if (liquid == null) return;
@@ -169,13 +168,13 @@ namespace JCY
             return spurt;
         }
 
-        /// <summary>음식 양옆 몇 군데에서 방울이 이어서 흘러내린다. 처음에는 콸콸, 갈수록 뜸해진다.</summary>
+        /// <summary>음식 겉면 몇 군데에서 방울이 이어서 흘러내린다. 처음에는 콸콸, 갈수록 뜸해진다.</summary>
         private void AddDribbles(Spurt burst)
         {
             var spouts = new Vector2[spoutCount];
             for (int i = 0; i < spoutCount; i++)
             {
-                spouts[i] = GetSidePoint(burst.food, i % 2 == 0 ? 1f : -1f);
+                spouts[i] = GetBodyPoint(burst.food);
             }
 
             for (int i = 0; i < burst.liquid.DribbleCount; i++)
@@ -187,34 +186,32 @@ namespace JCY
             }
         }
 
-        /// <summary>음식 옆면에서 가운데보다 조금 아래의 한 점. side가 -1이면 왼쪽, 1이면 오른쪽이다.</summary>
-        private static Vector2 GetSidePoint(KTH_Food food, float side)
+        /// <summary>음식 몸통 위의 아무 데나 한 점.</summary>
+        private static Vector2 GetBodyPoint(KTH_Food food)
         {
             Vector2 center = food.GetComponent<SpriteRenderer>().bounds.center;
-            Vector2 outward = Quaternion.Euler(0f, 0f, side * Random.Range(55f, 95f)) * Vector2.down;
-            // 음식 겉면에서 보이도록 가장자리보다 살짝 안쪽에서 나온다.
-            return food.ClosestPoint(center + outward * (food.Radius * 2f)) - outward * 0.1f;
+            // 음식 밖으로 나간 점은 가장 가까운 겉면으로 당겨진다.
+            return food.ClosestPoint(center + Random.insideUnitCircle * (food.Radius * 0.85f));
         }
 
         private void Spray(Spurt spurt)
         {
             for (int i = 0; i < spurt.count; i++)
             {
-                float side = Random.value < 0.5f ? -1f : 1f;
-                // 위로 솟지 않고 옆으로 비스듬히 튀어서 바로 떨어지기 시작한다.
-                Vector2 heading = Quaternion.Euler(0f, 0f, side * Random.Range(60f, 130f)) * Vector2.down;
+                // 사방으로 고르게 튀되, 공중으로 솟지 않게 위로 가는 힘만 줄인다.
+                Vector2 heading = Quaternion.Euler(0f, 0f, Random.Range(0f, 360f)) * Vector2.up;
+                if (heading.y > 0f) heading.y *= UpwardPower;
                 // 대부분은 살짝, 몇 개만 세게 튄다.
                 float speed = Mathf.Lerp(spurt.liquid.BurstSpeed.x, spurt.liquid.BurstSpeed.y, Random.value * Random.value) * spurt.power;
                 float size = spurt.liquid.IsCrumbs ? Random.Range(2.5f, 6f) : Random.Range(2f, 5f);
-                AddDrop(spurt.liquid, GetSidePoint(spurt.food, side), heading * speed, size, false);
+                AddDrop(spurt.liquid, GetBodyPoint(spurt.food), heading * speed, size, false);
             }
         }
 
         private void Dribble(Spurt spurt)
         {
             Vector2 spout = spurt.spout.Value;
-            float side = Mathf.Sign(spout.x - spurt.food.transform.position.x);
-            var velocity = new Vector2(side * Random.Range(0f, 0.35f), Random.Range(-0.3f, 0.1f));
+            var velocity = new Vector2(Random.Range(-0.12f, 0.12f), Random.Range(-0.3f, 0.1f));
             AddDrop(spurt.liquid, spout + Random.insideUnitCircle * PixelSize, velocity, Random.Range(2f, 3.8f), false);
         }
 
