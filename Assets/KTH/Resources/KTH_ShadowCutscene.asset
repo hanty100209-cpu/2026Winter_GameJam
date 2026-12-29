@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b276cb9b657663d45957fd560c0fce71, type: 3}
+  m_Name: KTH_ShadowCutscene
+  m_EditorClassIdentifier: Assembly-CSharp::KTH_ShadowCutsceneSettings
+  playInGame: 1
+  canSkip: 1
+  shapesShader: {fileID: 4800000, guid: f86669288e57a5142b73ab47ee2f77dc, type: 3}
+  overlayShader: {fileID: 4800000, guid: 5220ef450c459464eb80cd9dcc5b6f62, type: 3}
+  wallShader: {fileID: 4800000, guid: 27c85bff1cd4e704db6926d9f3afa4b7, type: 3}
+  doorShader: {fileID: 4800000, guid: 9d2b62acaefb7a54880e52ce606b5afd, type: 3}
+  lightColor: {r: 0.93, g: 0.64, b: 0.3, a: 1}
+  inkColor: {r: 0.03, g: 0.045, b: 0.06, a: 1}
+  edgeLight: 0.05
+  wallColor: {r: 0.27, g: 0.3, b: 0.33, a: 1}
+  groutColor: {r: 0.245, g: 0.27, b: 0.3, a: 1}
+  doorColor: {r: 0.62, g: 0.63, b: 0.6, a: 1}
+  volume: 1
+  doorSound: {fileID: 8300000, guid: eb87692a7d72d5f47ba4035e189d54b7, type: 3}
+  shadowSound: {fileID: 8300000, guid: a4bd4ae85ea113c4f86432e0e261d189, type: 3}
+  stepSounds:
+  - {fileID: 8300000, guid: e12bf221e972f6147a6a531181d2d401, type: 3}
+  - {fileID: 8300000, guid: eea8be99705671d41ba734f5ebdbed13, type: 3}
+  pullSounds:
+  - {fileID: 8300000, guid: 03fbdab2fe0bf754e96d418880a64716, type: 3}
+  - {fileID: 8300000, guid: 23f3459ff4b2d6146965b7e440ad943c, type: 3}
+  - {fileID: 8300000, guid: 943d07d1da7d12844902084e6e06eb7a, type: 3}
+  fallSound: {fileID: 8300000, guid: d382fb2cc5524e04db674306e2f37707, type: 3}
+  groupFallSound: {fileID: 8300000, guid: eb88bbb0d042aa64e911bc89d7bf86bb, type: 3}
+  lightSound: {fileID: 8300000, guid: 9f3fb480a367d474e908db32fbeaa042, type: 3}
