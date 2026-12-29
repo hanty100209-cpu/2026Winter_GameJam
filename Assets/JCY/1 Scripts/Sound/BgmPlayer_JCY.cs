@@ -15,7 +15,7 @@ namespace JCY
         // 곡을 늘리려면 Resources/Bgm에 파일을 넣고 이름을 여기에 적는다.
         private static readonly string[] Songs = { "Bgm_SneakyGroove_JCY", "Bgm_QuirkyJazz_JCY", "Bgm_Indie_JCY" };
         private const string Folder = "Bgm/";
-        private const float Volume = 0.15f; // 원본이 커서 효과음이 묻히지 않게 줄인다
+        private const float Volume = 0.3f; // 원본이 커서 효과음이 묻히지 않게 줄인다
         private const float FadeTime = 1.5f;
 
         private readonly List<AudioClip> clips = new List<AudioClip>();
