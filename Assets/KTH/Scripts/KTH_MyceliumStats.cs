@@ -19,7 +19,20 @@ public enum KTH_MyceliumStat
     [InspectorName("감염 범위")] InfectionRange = 8,
     [InspectorName("수분 소모")] MoistureCost = 9,
     [InspectorName("싹틔움 확률")] SproutChance = 10,
-    [InspectorName("자동 성장 속도 (유닛/초)")] AutoGrowSpeed = 11
+    [InspectorName("자동 성장 속도 (유닛/초)")] AutoGrowSpeed = 11,
+    [InspectorName("폭발적 성장 확률")] BurstChance = 12,
+    [InspectorName("음식 추적 범위 (유닛)")] FoodSenseRange = 13,
+    [InspectorName("자동 성장 주기 (초)")] AutoGrowInterval = 14,
+    [InspectorName("추가 잔가지 확률")] SubBranchChance = 15,
+    [InspectorName("포자 확률")] SporeChance = 16,
+    [InspectorName("포자 폭발 위력 (유닛)")] SporePower = 17,
+    [InspectorName("영양 획득량 (배율)")] NutritionGain = 18,
+    [InspectorName("수분 획득량 (배율)")] MoistureGain = 19,
+    [InspectorName("감염 속도 (배율)")] InfectionSpeed = 20,
+    [InspectorName("개화 확률")] BloomChance = 21,
+    [InspectorName("개화 범위 (유닛)")] BloomRange = 22,
+    [InspectorName("즉시 완료 구간 (0.3이면 70%부터)")] InstantInfect = 23,
+    [InspectorName("NPC 감염 (0보다 크면 가능)")] NpcInfection = 24
 }
 
 /// <summary>

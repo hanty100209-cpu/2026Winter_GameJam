@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 /// <summary>모든 음식이 함께 쓰는 감염 설정과 곰팡이 색을 한곳에서 관리한다. 씬에 하나만 둔다. 감염 속도는 KTH_MyceliumSettings에 있다.</summary>
 [DisallowMultipleComponent]
@@ -34,7 +37,9 @@ public class KTH_FoodManager : MonoBehaviour
     private static KTH_FoodManager instance;
     private Material foodMaterial;
     private KTH_FoodRewardTable rewards;
+    private KTH_MyceliumNetwork network;
     private KTH_MyceliumSettings myceliumSettings;
+    private readonly List<KTH_Food> foods = new List<KTH_Food>();
 
     /// <summary>씬에 있는 매니저. 음식의 Awake가 먼저 불려도 찾을 수 있다. 없으면 null.</summary>
     public static KTH_FoodManager Instance
@@ -46,7 +51,35 @@ public class KTH_FoodManager : MonoBehaviour
         }
     }
 
-    public float FullInfectionRatio => fullInfectionRatio;
+    /// <summary>씬에 켜져 있는 모든 음식.</summary>
+    public IReadOnlyList<KTH_Food> Foods => foods;
+
+    /// <summary>음식이 완전히 감염됐을 때.</summary>
+    public event Action<KTH_Food> FullyInfected;
+
+    /// <summary>감염 면적이 이 비율을 넘으면 완전 감염이 된다. 즉시 완료 능력이 있으면 그만큼 낮아진다.</summary>
+    public float FullInfectionRatio => Mathf.Clamp(1f - GetStat(KTH_MyceliumStat.InstantInfect, 0f), 0.05f, fullInfectionRatio);
+
+    public void Register(KTH_Food food) => foods.Add(food);
+    public void Unregister(KTH_Food food) => foods.Remove(food);
+    public void NotifyFullyInfected(KTH_Food food) => FullyInfected?.Invoke(food);
+
+    /// <summary>능력이 반영된 재화 획득 배율.</summary>
+    public float GetGain(KTH_Currency currency)
+    {
+        return GetStat(currency == KTH_Currency.Nutrition ? KTH_MyceliumStat.NutritionGain : KTH_MyceliumStat.MoistureGain, 1f);
+    }
+
+    private KTH_MyceliumNetwork Network
+    {
+        get
+        {
+            if (network == null) network = FindFirstObjectByType<KTH_MyceliumNetwork>();
+            return network;
+        }
+    }
+
+    private float GetStat(KTH_MyceliumStat stat, float baseValue) => Network != null ? Network.Stats.Get(stat, baseValue) : baseValue;
 
     // 균사가 쓰는 SO를 그대로 읽으므로 플레이 중에 바꾼 속도도 바로 반영된다.
     private KTH_MyceliumSettings MyceliumSettings
@@ -54,8 +87,7 @@ public class KTH_FoodManager : MonoBehaviour
         get
         {
             if (myceliumSettings != null) return myceliumSettings;
-            var network = FindFirstObjectByType<KTH_MyceliumNetwork>();
-            if (network != null) myceliumSettings = network.Settings;
+            if (Network != null) myceliumSettings = Network.Settings;
             if (myceliumSettings == null)
             {
                 Debug.LogError("감염 속도를 읽을 KTH_MyceliumSettings를 씬의 KTH_MyceliumNetwork에서 찾지 못해 기본값을 씁니다.", this);
@@ -88,7 +120,10 @@ public class KTH_FoodManager : MonoBehaviour
         return default;
     }
 
-    private float SpeedScale(int contacts) => 1f + MyceliumSettings.InfectionSpeedPerContact * ExtraContacts(contacts);
+    private float SpeedScale(int contacts)
+    {
+        return (1f + MyceliumSettings.InfectionSpeedPerContact * ExtraContacts(contacts)) * GetStat(KTH_MyceliumStat.InfectionSpeed, 1f);
+    }
 
     // 첫 접촉은 기본값 그대로이고, 두 번째 접촉부터 강해진다.
     private int ExtraContacts(int contacts) => Mathf.Clamp(contacts, 1, maxContacts) - 1;

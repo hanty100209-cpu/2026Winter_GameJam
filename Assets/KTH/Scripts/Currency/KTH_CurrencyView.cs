@@ -2,15 +2,10 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>가진 영양과 수분을 항상 화면에 보여 준다.</summary>
-[RequireComponent(typeof(Text))]
 public class KTH_CurrencyView : MonoBehaviour
 {
-    private Text label;
-
-    private void Awake()
-    {
-        label = GetComponent<Text>();
-    }
+    [SerializeField] private Text nutritionLabel;
+    [SerializeField] private Text moistureLabel;
 
     private void OnEnable()
     {
@@ -33,6 +28,7 @@ public class KTH_CurrencyView : MonoBehaviour
 
     private void Refresh(KTH_CurrencyManager currency)
     {
-        label.text = $"영양 {currency.Get(KTH_Currency.Nutrition)}    수분 {currency.Get(KTH_Currency.Moisture)}";
+        nutritionLabel.text = $"영양 {currency.Get(KTH_Currency.Nutrition)}";
+        moistureLabel.text = $"수분 {currency.Get(KTH_Currency.Moisture)}";
     }
 }

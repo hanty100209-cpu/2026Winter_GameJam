@@ -45,7 +45,7 @@ public class KTH_AugmentTreeWindow : EditorWindow
     public static KTH_AugmentTreeWindow Open(KTH_AugmentTree target)
     {
         var window = GetWindow<KTH_AugmentTreeWindow>("증강 노드 에디터");
-        window.minSize = new Vector2(760f, 420f);
+        window.minSize = new Vector2(860f, 420f);
         if (target != null) window.tree = target;
         if (window.tree == null)
         {
@@ -93,6 +93,7 @@ public class KTH_AugmentTreeWindow : EditorWindow
             {
                 if (GUILayout.Button("노드 추가", EditorStyles.toolbarButton)) AddNode(ToTree(CanvasCenter), null, KTH_AugmentNodeType.Evolve);
                 if (GUILayout.Button("업그레이드 노드 추가", EditorStyles.toolbarButton)) AddNode(ToTree(CanvasCenter), null, KTH_AugmentNodeType.Upgrade);
+                if (GUILayout.Button("빈 노드 추가", EditorStyles.toolbarButton)) AddNode(ToTree(CanvasCenter), null, KTH_AugmentNodeType.Empty);
                 using (new EditorGUI.DisabledScope(Selected == null))
                 {
                     if (GUILayout.Button("자식 노드 추가", EditorStyles.toolbarButton)) AddNode(Selected.position + ChildOffset, Selected, KTH_AugmentNodeType.Evolve);
@@ -173,7 +174,7 @@ public class KTH_AugmentTreeWindow : EditorWindow
         float radius = node.size * 0.5f * zoom;
         Handles.color = highlighted ? SelectedColor : OutlineColor;
         DrawShape(center, radius + (highlighted ? 4f : 2f), node.IsUpgrade);
-        Handles.color = node.unlockedAtStart ? StartNodeColor : NodeColor;
+        Handles.color = node.unlockedAtStart && !node.IsEmpty ? StartNodeColor : NodeColor;
         DrawShape(center, radius, node.IsUpgrade);
 
         Handles.color = BackgroundColor;
@@ -181,7 +182,7 @@ public class KTH_AugmentTreeWindow : EditorWindow
         Handles.color = SelectedColor;
         Handles.DrawSolidDisc(HandlePosition(node), Vector3.forward, HandleRadius);
 
-        if (node.icon != null)
+        if (node.icon != null && !node.IsEmpty)
         {
             float iconSize = radius * 1.1f;
             Rect uv = node.icon.textureRect;
@@ -193,6 +194,7 @@ public class KTH_AugmentTreeWindow : EditorWindow
         nameStyle ??= new GUIStyle(EditorStyles.boldLabel) { alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } };
         priceStyle ??= new GUIStyle(EditorStyles.miniLabel) { alignment = TextAnchor.MiddleCenter, normal = { textColor = SelectedColor } };
         GUI.Label(new Rect(center.x - 90f, center.y + radius + 4f, 180f, 18f), node.displayName, nameStyle);
+        if (node.IsEmpty) return;
         string info = node.unlockedAtStart ? "시작 노드" : $"영양 {node.price}";
         if (node.IsUpgrade) info += $" · 최대 Lv.{node.MaxLevel}";
         if (node.ability == null) info += " · 능력 없음";
@@ -285,11 +287,13 @@ public class KTH_AugmentTreeWindow : EditorWindow
         {
             menu.AddItem(new GUIContent("여기에 노드 추가"), false, () => AddNode(treePosition, null, KTH_AugmentNodeType.Evolve));
             menu.AddItem(new GUIContent("여기에 업그레이드 노드 추가"), false, () => AddNode(treePosition, null, KTH_AugmentNodeType.Upgrade));
+            menu.AddItem(new GUIContent("여기에 빈 노드 추가"), false, () => AddNode(treePosition, null, KTH_AugmentNodeType.Empty));
         }
         else
         {
             menu.AddItem(new GUIContent("자식 노드 추가"), false, () => AddNode(node.position + ChildOffset, node, KTH_AugmentNodeType.Evolve));
             menu.AddItem(new GUIContent("자식 업그레이드 노드 추가"), false, () => AddNode(node.position + ChildOffset, node, KTH_AugmentNodeType.Upgrade));
+            menu.AddItem(new GUIContent("자식 빈 노드 추가"), false, () => AddNode(node.position + ChildOffset, node, KTH_AugmentNodeType.Empty));
             menu.AddItem(new GUIContent("부모와 연결 모두 끊기"), false, () => Edit("연결 끊기", node.parentIds.Clear));
             menu.AddSeparator(string.Empty);
             menu.AddItem(new GUIContent("삭제"), false, () => DeleteNode(node));
@@ -320,6 +324,7 @@ public class KTH_AugmentTreeWindow : EditorWindow
     {
         var node = new KTH_AugmentNode { id = Guid.NewGuid().ToString("N"), position = treePosition, type = type };
         if (node.IsUpgrade) node.displayName = "새 업그레이드";
+        if (node.IsEmpty) node.displayName = "빈 노드";
         if (parent != null) node.parentIds.Add(parent.id);
         Edit("노드 추가", () => tree.nodes.Add(node));
         selectedId = node.id;
@@ -375,6 +380,15 @@ public class KTH_AugmentTreeWindow : EditorWindow
         SerializedProperty node = serialized.FindProperty("nodes").GetArrayElementAtIndex(index);
         EditorGUILayout.LabelField("노드", EditorStyles.boldLabel);
         DrawField(node, nameof(KTH_AugmentNode.displayName), "이름");
+        if (tree.nodes[index].IsEmpty)
+        {
+            DrawField(node, nameof(KTH_AugmentNode.type), "종류");
+            DrawField(node, nameof(KTH_AugmentNode.size), "크기");
+            EditorGUILayout.HelpBox("이름만 보이는 노드입니다. 살 수 없고, 부모가 열리면 저절로 열려 자식 노드로 이어집니다.", MessageType.Info);
+            EditorGUILayout.EndScrollView();
+            if (serialized.ApplyModifiedProperties()) Repaint();
+            return;
+        }
         DrawField(node, nameof(KTH_AugmentNode.description), "설명");
         DrawField(node, nameof(KTH_AugmentNode.icon), "아이콘");
         DrawField(node, nameof(KTH_AugmentNode.type), "종류");
@@ -409,7 +423,7 @@ public class KTH_AugmentTreeWindow : EditorWindow
                 if (GUILayout.Button("끊기", GUILayout.Width(50f))) ToggleLink(parent, node);
             }
         }
-        if (node.parentIds.Count == 0 && !node.unlockedAtStart)
+        if (node.parentIds.Count == 0 && !node.unlockedAtStart && !node.IsEmpty)
             EditorGUILayout.HelpBox("부모가 없어서 처음부터 살 수 있습니다.", MessageType.Info);
 
         List<KTH_AugmentNode> candidates = tree.nodes

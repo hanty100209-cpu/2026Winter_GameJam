@@ -1,425 +1,263 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace JCY
 {
     /// <summary>
-    /// 균사 가지와 포자를 만들고 그린다. 빈 오브젝트에 붙이면 그 오브젝트의 XY 평면 위에서 자란다.
-    /// Shoot으로 뻗은 가지는 마디와 끝에서 포자를 날리고, 나중에 뻗은 가지가 그 포자에 닿으면 그 자리에서 새 가지들이 퍼진다.
-    /// 포자에서 퍼진 가지는 다른 포자에 닿아도 반응하지 않는다.
-    /// 길이의 단위는 모두 px이며, Pixel Size로 실제 크기를 정한다.
+    /// 균사 마디에서 포자를 날린다. 포자는 둥실둥실 떠다니다가 다른 가지에 닿으면 터지며 새 가지들을 퍼뜨린다.
+    /// 음식에 닿아도 터지며 그 음식을 감염시킨다. 이미 다 썩은 음식에는 반응하지 않는다.
+    /// 터져 나온 가지도 떠 있던 다른 포자를 터뜨려 연쇄가 일어난다. 갓 나온 포자는 자리를 잡을 때까지 터지지 않는다.
+    /// 포자 노드(NodeUpGrade_Spore_JCY)를 진화시키기 전에는 확률이 0이라 포자가 나오지 않는다.
+    /// 노드가 자동으로 붙여 주므로 씬에 없어도 된다. 수치를 바꾸고 싶을 때만 균사 오브젝트에 미리 붙인다.
     /// </summary>
+    [RequireComponent(typeof(BranchBurst_JCY), typeof(BurstEffect_JCY))]
     public class MyceliumGrowth_JCY : MonoBehaviour
     {
-        private const int MaxTwigDepth = 3;
-        private const int MaxMainDeflections = 5;
-        private const int MaxQuadsPerMesh = 2000;
-        private const int LandingTries = 8;
-
-        [Header("크기")]
-        [Tooltip("1px의 실제 크기. 원본 HTML은 1px이 0.5mm(0.0005)이다.")]
-        [SerializeField, Min(0.00001f)] private float pixelSize = 0.02f;
-        [SerializeField, Min(0.1f)] private float mainWidth = 2f;
-        [SerializeField, Min(0.1f)] private float twigWidth = 1.2f;
-
-        [Header("가지")]
-        [Tooltip("1초에 자라는 길이(px).")]
-        [SerializeField, Min(1f)] private float growSpeed = 170f;
-        [Tooltip("한 토막마다 곁가지가 갈라질 확률. 갈라진 곳이 마디가 된다.")]
-        [SerializeField, Range(0f, 0.4f)] private float twigChance = 0.17f;
-
-        [Header("포자가 나오는 곳")]
-        [SerializeField, Range(0f, 1f)] private float nodeSporeChance = 0.25f;
-        [SerializeField, Range(0f, 1f)] private float tipSporeChance = 0.5f;
-        [Tooltip("한 번 뻗은 가지에서 나오는 포자의 최대 개수.")]
-        [SerializeField, Min(0)] private int maxSporesPerShot = 4;
-        [Tooltip("동시에 떠 있을 수 있는 포자의 최대 개수.")]
-        [SerializeField, Min(0)] private int maxSpores = 40;
-        [Tooltip("켜면 포자에서 퍼진 가지도 포자를 날린다. 켜도 포자에 반응하지는 않는다.")]
-        [SerializeField] private bool burstEmitsSpores = false;
+        private const int LandingTries = 16;
+        private const float TouchCheckInterval = 0.08f;
 
         [Header("포자")]
-        [Tooltip("나온 곳에서 날아가는 거리(px). 최소, 최대.")]
-        [SerializeField] private Vector2 sporeDistance = new Vector2(25f, 60f);
-        [Tooltip("자리를 잡을 때까지 걸리는 시간(초). 그 전에는 닿아도 반응하지 않는다.")]
-        [SerializeField, Min(0.01f)] private float sporeFlightTime = 1.2f;
-        [Tooltip("가지가 이 거리(px) 안에 들어오면 닿은 것으로 본다.")]
-        [SerializeField, Min(0.1f)] private float sporeTouchRadius = 7f;
+        [Tooltip("동시에 떠 있을 수 있는 포자의 최대 개수.")]
+        [SerializeField, Min(0)] private int maxSpores = 24;
+        [Tooltip("마디에서 날아가는 거리. 최소, 최대.")]
+        [SerializeField] private Vector2 sporeDistance = new Vector2(0.9f, 2f);
+        [Tooltip("마디에서 나와 자리를 잡을 때까지 걸리는 시간(초). 그 전에는 닿아도 반응하지 않는다.")]
+        [SerializeField, Min(0.01f)] private float flightTime = 1.8f;
+        [Tooltip("자리를 잡은 뒤 둥실둥실 떠다니는 폭.")]
+        [SerializeField, Min(0f)] private float floatRange = 0.22f;
+        [Tooltip("가지나 음식이 이 거리 안에 들어오면 닿은 것으로 본다.")]
+        [SerializeField, Min(0.01f)] private float touchRadius = 0.24f;
 
-        [Header("포자에서 퍼지는 가지")]
-        [SerializeField, Min(1)] private int burstCount = 5;
-        [Tooltip("퍼지는 가지의 길이(px). 최소, 최대.")]
-        [SerializeField] private Vector2 burstLength = new Vector2(25f, 50f);
+        [Header("터질 때")]
+        [Tooltip("닿은 뒤 부풀어 오르는 시간(초). 이 시간이 지나면 터진다.")]
+        [SerializeField, Min(0.01f)] private float swellTime = 0.16f;
+        [SerializeField, Min(1)] private int burstCount = 6;
+        [Tooltip("퍼지는 가지의 길이. 최소, 최대.")]
+        [SerializeField] private Vector2 burstLength = new Vector2(0.8f, 1.6f);
+        [SerializeField] private Color dustColor = new Color32(0xf0, 0xd5, 0x8a, 0xff);
 
-        [Header("색")]
-        [SerializeField] private Color mainColor = new Color32(0xf6, 0xf0, 0xde, 0xff);
-        [SerializeField] private Color twigColor = new Color32(0xdc, 0xd8, 0xc4, 0xff);
-        [SerializeField] private Color thinTwigColor = new Color32(0xae, 0xbf, 0xb6, 0xff);
-        [SerializeField] private Color sporeColor = new Color32(0xf0, 0xd5, 0x8a, 0xff);
-
-        /// <summary>미리 계산해 둔 가지 한 토막. 거리가 되면 화면에 나타난다.</summary>
-        private class Segment
-        {
-            public Vector2 From;
-            public Vector2 To;
-            public int Depth;
-            public float StartDistance;
-            public bool IsNode;
-            public bool IsTip;
-        }
-
-        /// <summary>한 번에 뻗은 가지 하나. 곁가지도 포함한다.</summary>
-        private class Growth
-        {
-            public readonly List<Segment> Segments = new List<Segment>();
-            public bool FromSpore;
-            public int NextIndex;
-            public float Distance;
-            public int SporeCount;
-        }
+        [Header("그리는 순서")]
+        [Tooltip("균사(10)보다 커야 균사 위에 보인다.")]
+        [SerializeField] private int sortingOrder = 14;
 
         private class Spore
         {
-            public Growth Source;
+            public SpriteRenderer Body;
+            public SpriteRenderer Glow;
             public Vector2 Start;
-            public Vector2 Landing;
+            public Vector2 Home;     // 떠다니는 중심
+            public Vector2 Position;
+            public Vector2 TouchPoint;
+            public KTH_Food Food;    // 닿아서 터지게 한 음식. 가지에 닿았으면 null
             public float Age;
             public float Phase;
+            public float Size;
+            public float NextCheck;
+            public float SwellAge = -1f; // 0 이상이면 터지는 중
         }
 
-        /// <summary>색칠한 사각형을 모아 한 번에 그리는 메시.</summary>
-        private class QuadMesh
-        {
-            private readonly List<Vector3> vertices = new List<Vector3>();
-            private readonly List<Color> colors = new List<Color>();
-            private readonly List<int> triangles = new List<int>();
-            private readonly Mesh mesh;
-            private bool isDirty;
-
-            public QuadMesh(Mesh mesh) => this.mesh = mesh;
-
-            public int QuadCount => vertices.Count / 4;
-
-            public void Clear()
-            {
-                if (vertices.Count == 0) return;
-                vertices.Clear();
-                colors.Clear();
-                triangles.Clear();
-                isDirty = true;
-            }
-
-            public void AddLine(Vector2 from, Vector2 to, float width, Color color)
-            {
-                Vector2 direction = (to - from).normalized;
-                if (direction == Vector2.zero) direction = Vector2.right;
-
-                // 끝을 조금 늘려 꺾인 곳에 틈이 생기지 않게 한다.
-                Vector2 along = direction * (width * 0.5f);
-                Vector2 side = new Vector2(-along.y, along.x);
-                int first = vertices.Count;
-                vertices.Add(from - along - side);
-                vertices.Add(from - along + side);
-                vertices.Add(to + along + side);
-                vertices.Add(to + along - side);
-                for (int i = 0; i < 4; i++) colors.Add(color);
-
-                triangles.Add(first);
-                triangles.Add(first + 1);
-                triangles.Add(first + 2);
-                triangles.Add(first);
-                triangles.Add(first + 2);
-                triangles.Add(first + 3);
-                isDirty = true;
-            }
-
-            public void AddSquare(Vector2 center, float size, Color color) => AddLine(center, center, size, color);
-
-            public void Upload()
-            {
-                if (!isDirty) return;
-                isDirty = false;
-                mesh.Clear();
-                mesh.SetVertices(vertices);
-                mesh.SetColors(colors);
-                mesh.SetTriangles(triangles, 0);
-            }
-        }
-
-        private readonly List<Growth> growths = new List<Growth>();
-        private readonly List<Segment> grownSegments = new List<Segment>();
         private readonly List<Spore> spores = new List<Spore>();
-        private readonly List<Mesh> meshes = new List<Mesh>();
-        private Material material;
-        private QuadMesh branchMesh;
-        private QuadMesh sporeMesh;
+        private KTH_MyceliumNetwork network;
+        private BranchBurst_JCY burst;
+        private BurstEffect_JCY effect;
+        private float sporeChance;
 
         /// <summary>지금 떠 있는 포자의 개수. 날아가는 중인 것도 센다.</summary>
         public int SporeCount => spores.Count;
 
-        /// <summary>
-        /// 가지를 뻗는다. 위치와 방향은 월드 기준이고 length는 px이다(원본의 기본 사거리는 112).
-        /// 이 가지는 이미 떠 있는 포자에 닿으면 새 가지를 퍼뜨린다.
-        /// </summary>
-        public void Shoot(Vector3 worldStart, Vector3 worldDirection, float length)
-        {
-            Vector2 start = transform.InverseTransformPoint(worldStart) / pixelSize;
-            Vector2 direction = transform.InverseTransformDirection(worldDirection);
-            if (length <= 0f || direction == Vector2.zero) return;
-
-            AddGrowth(start, Mathf.Atan2(direction.y, direction.x), length, false);
-        }
+        /// <summary>마디에서 포자가 나올 확률을 올린다. 포자 노드가 부른다.</summary>
+        public void AddSporeChance(float amount) => sporeChance = Mathf.Clamp01(sporeChance + amount);
 
         private void Awake()
         {
-            // 색을 정점에서 읽고 앞뒤가 모두 보이는 기본 셰이더.
-            material = new Material(Shader.Find("Sprites/Default"));
-            branchMesh = CreateQuadMesh("Branches", 0);
-            sporeMesh = CreateQuadMesh("Spores", 1);
-        }
-
-        private void Update()
-        {
-            // 포자에 닿으면 목록 뒤에 새 가지가 붙으므로 뒤에서부터 돈다.
-            for (int i = growths.Count - 1; i >= 0; i--)
-            {
-                if (Grow(growths[i], Time.deltaTime)) growths.RemoveAt(i);
-            }
-
-            foreach (Spore spore in spores) spore.Age += Time.deltaTime;
-
-            DrawSpores();
-            branchMesh.Upload();
-            sporeMesh.Upload();
+            network = GetComponent<KTH_MyceliumNetwork>();
+            burst = GetComponent<BranchBurst_JCY>();
+            effect = GetComponent<BurstEffect_JCY>();
+            network.NodeCreated += OnNodeCreated;
+            burst.Grew += OnBurstBranchGrew;
         }
 
         private void OnDestroy()
         {
-            foreach (Mesh mesh in meshes) Destroy(mesh);
-            if (material != null) Destroy(material);
+            network.NodeCreated -= OnNodeCreated;
+            burst.Grew -= OnBurstBranchGrew;
         }
 
-        [ContextMenu("테스트: 아무 방향으로 가지 뻗기 (플레이 중)")]
-        private void ShootRandom()
-        {
-            if (!Application.isPlaying) return;
-
-            float angle = Random.Range(0f, Mathf.PI * 2f);
-            Vector3 direction = transform.TransformDirection(new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f));
-            Shoot(transform.position, direction, 112f);
-        }
-
-        // ---------- 가지 ----------
-
-        private void AddGrowth(Vector2 start, float angle, float length, bool fromSpore)
-        {
-            var growth = new Growth { FromSpore = fromSpore };
-            Walk(growth.Segments, start, angle, length, 0f, 0);
-            growth.Segments.Sort((a, b) => a.StartDistance.CompareTo(b.StartDistance));
-            growths.Add(growth);
-        }
-
-        // 조금씩 휘며 나아가다가 가끔 곁가지를 낸다. 곁가지도 같은 방식으로 자란다.
-        private void Walk(List<Segment> segments, Vector2 position, float angle, float length, float startDistance, int depth)
-        {
-            float walked = 0f;
-            float drift = 0f;
-            float wobble = depth == 0 ? 0.24f : 0.39f;
-            float depthScale = depth == 0 ? 1f : 0.8f;
-            Segment segment = null;
-
-            while (walked < length)
-            {
-                float step = Random.Range(3.5f, 6f);
-                drift = drift * 0.75f + Random.Range(-wobble, wobble);
-                float heading = angle + drift;
-                Vector2 next = position + AngleToVector(heading) * step;
-
-                segment = new Segment
-                {
-                    From = position,
-                    To = next,
-                    Depth = depth,
-                    StartDistance = startDistance + walked
-                };
-                segments.Add(segment);
-                position = next;
-                walked += step;
-
-                float left = length - walked;
-                if (depth < MaxTwigDepth && left > 7f && Random.value < twigChance * depthScale)
-                {
-                    segment.IsNode = true;
-                    float turn = Random.Range(0.4f, 0.95f) * (Random.value < 0.5f ? -1f : 1f);
-                    float twigLength = left * Random.Range(0.3f, 0.75f) * depthScale;
-                    Walk(segments, position, heading + turn, twigLength, startDistance + walked, depth + 1);
-                }
-            }
-
-            if (segment != null) segment.IsTip = true;
-        }
-
-        /// <summary>자란 만큼 토막을 보여 준다. 다 자랐으면 true.</summary>
-        private bool Grow(Growth growth, float deltaTime)
-        {
-            growth.Distance += deltaTime * growSpeed;
-            while (growth.NextIndex < growth.Segments.Count
-                   && growth.Segments[growth.NextIndex].StartDistance <= growth.Distance)
-            {
-                Segment segment = growth.Segments[growth.NextIndex++];
-                AddSegment(segment);
-                if (!growth.FromSpore) TouchSpores(growth, segment);
-                TryEmitSpore(growth, segment);
-            }
-
-            return growth.NextIndex >= growth.Segments.Count;
-        }
-
-        private void AddSegment(Segment segment)
-        {
-            grownSegments.Add(segment);
-
-            // 메시 하나가 너무 커지지 않게 나눈다. 다 찬 메시는 다시 올릴 일이 없다.
-            if (branchMesh.QuadCount >= MaxQuadsPerMesh)
-            {
-                branchMesh.Upload();
-                branchMesh = CreateQuadMesh("Branches", 0);
-            }
-
-            Color color = segment.Depth == 0 ? mainColor : segment.Depth == 1 ? twigColor : thinTwigColor;
-            branchMesh.AddLine(segment.From, segment.To, segment.Depth == 0 ? mainWidth : twigWidth, color);
-        }
-
-        // ---------- 포자 ----------
-
-        private void TryEmitSpore(Growth growth, Segment segment)
-        {
-            if (growth.FromSpore && !burstEmitsSpores) return;
-            if (growth.SporeCount >= maxSporesPerShot || spores.Count >= maxSpores) return;
-
-            float chance = segment.IsTip ? tipSporeChance : segment.IsNode ? nodeSporeChance : 0f;
-            if (Random.value >= chance) return;
-
-            growth.SporeCount++;
-            spores.Add(new Spore
-            {
-                Source = growth,
-                Start = segment.To,
-                Landing = FindLanding(segment.To),
-                Phase = Random.Range(0f, Mathf.PI * 2f)
-            });
-        }
-
-        // 이미 자란 가지와 겹치지 않는 곳을 고른다. 마땅한 곳이 없으면 그중 가장 먼 곳을 쓴다.
-        private Vector2 FindLanding(Vector2 start)
-        {
-            float wanted = sporeTouchRadius * 1.5f;
-            float bestDistance = -1f;
-            Vector2 best = start;
-            for (int i = 0; i < LandingTries; i++)
-            {
-                float angle = Random.Range(0f, Mathf.PI * 2f);
-                Vector2 point = start + AngleToVector(angle) * Random.Range(sporeDistance.x, sporeDistance.y);
-
-                float nearest = float.MaxValue;
-                foreach (Segment segment in grownSegments)
-                {
-                    nearest = Mathf.Min(nearest, DistanceToSegment(point, segment));
-                }
-
-                if (nearest <= bestDistance) continue;
-                bestDistance = nearest;
-                best = point;
-                if (nearest >= wanted) break;
-            }
-
-            return best;
-        }
-
-        private void TouchSpores(Growth growth, Segment segment)
+        private void Update()
         {
             for (int i = spores.Count - 1; i >= 0; i--)
             {
                 Spore spore = spores[i];
-                if (spore.Source == growth || spore.Age < sporeFlightTime) continue;
-                if (DistanceToSegment(spore.Landing, segment) > sporeTouchRadius) continue;
+                spore.Age += Time.deltaTime;
 
-                spores.RemoveAt(i);
-                Burst(spore.Landing, segment);
+                if (spore.SwellAge >= 0f)
+                {
+                    spore.SwellAge += Time.deltaTime;
+                    if (spore.SwellAge >= swellTime)
+                    {
+                        spores.RemoveAt(i);
+                        Explode(spore);
+                        continue;
+                    }
+                }
+                else
+                {
+                    Float(spore);
+                    CheckTouch(spore);
+                    if (Random.value < Time.deltaTime * 1.5f) effect.Shed(spore.Position, dustColor);
+                }
+                Draw(spore);
             }
         }
 
-        private void Burst(Vector2 center, Segment touchedBy)
+        // 터지며 생긴 마디는 이 이벤트를 부르지 않으므로 거기서는 포자가 나오지 않는다.
+        private void OnNodeCreated(KTH_MyceliumNode node)
         {
-            // 닿은 가지와 포자 자리를 이어 끊겨 보이지 않게 한다.
-            AddSegment(new Segment { From = ClosestPoint(center, touchedBy), To = center, Depth = 1 });
+            if (spores.Count >= maxSpores || Random.value >= sporeChance) return;
+            if (!TryFindHome(node.Position, out Vector2 home)) return;
 
-            float turn = Mathf.PI * 2f / burstCount;
-            float firstAngle = Random.Range(0f, Mathf.PI * 2f);
-            for (int i = 0; i < burstCount; i++)
+            SpriteRenderer body = effect.CreateSprite("Spore_JCY", effect.SporeSprite, sortingOrder);
+            SpriteRenderer glow = effect.CreateSprite("Glow", effect.GlowSprite, sortingOrder - 1);
+            glow.transform.SetParent(body.transform, false);
+
+            spores.Add(new Spore
             {
-                float angle = firstAngle + turn * i + Random.Range(-0.3f, 0.3f);
-                AddGrowth(center, angle, Random.Range(burstLength.x, burstLength.y), true);
-            }
+                Body = body,
+                Glow = glow,
+                Start = node.Position,
+                Position = node.Position,
+                Home = home,
+                Phase = Random.Range(0f, 100f),
+                Size = Random.Range(0.75f, 1.1f)
+            });
+            effect.Puff(node.Position, 8, 1.6f, 0.05f, dustColor);
+            MyceliumSound_JCY.Play(MyceliumSfx_JCY.SporeRelease);
         }
 
-        private void DrawSpores()
+        // 떠다니다가 저절로 닿지 않도록, 벽과 이미 자란 가지에서 떨어진 곳을 고른다. 없으면 포자를 내지 않는다.
+        private bool TryFindHome(Vector2 start, out Vector2 home)
         {
-            sporeMesh.Clear();
+            float clearance = touchRadius + floatRange * 1.5f;
+            for (int i = 0; i < LandingTries; i++)
+            {
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                float distance = Random.Range(sporeDistance.x, sporeDistance.y);
+                home = start + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * distance;
+
+                if (burst.IsBlocked(start, home)) continue;
+                if (network.TryFindGrabPoint(home, clearance, out _)) continue;
+                return true;
+            }
+            home = start;
+            return false;
+        }
+
+        // 서로 다른 속도의 느린 흔들림을 겹쳐 바람에 실린 것처럼 불규칙하게 떠다닌다.
+        private void Float(Spore spore)
+        {
+            float flight = Mathf.Clamp01(spore.Age / flightTime);
+            float time = spore.Age + spore.Phase;
+            var sway = new Vector2(
+                Mathf.Sin(time * 0.7f) * 0.7f + Mathf.Sin(time * 1.63f) * 0.3f,
+                Mathf.Sin(time * 0.93f + 1.7f) * 0.7f + Mathf.Sin(time * 2.1f) * 0.3f);
+
+            float eased = 1f - (1f - flight) * (1f - flight) * (1f - flight);
+            spore.Position = Vector2.Lerp(spore.Start, spore.Home, eased) + sway * (floatRange * flight);
+        }
+
+        private void CheckTouch(Spore spore)
+        {
+            if (spore.Age < flightTime || spore.Age < spore.NextCheck) return;
+            spore.NextCheck = spore.Age + TouchCheckInterval;
+            if (TryTouchFood(spore)) return;
+            if (!network.TryFindGrabPoint(spore.Position, touchRadius, out Vector2 point)) return;
+
+            if (burst.IsBurstNode(point))
+            {
+                // 터진 가지는 자라는 순간에만 포자를 터뜨린다. 이미 있던 마디에서는 슬며시 밀려난다.
+                Vector2 away = spore.Position - point;
+                away = away.sqrMagnitude > 1e-6f ? away.normalized : Vector2.up;
+                Vector2 pushed = spore.Home + away * 0.05f;
+                if (!burst.IsBlocked(spore.Home, pushed)) spore.Home = pushed;
+                return;
+            }
+            StartSwelling(spore, point);
+        }
+
+        private bool TryTouchFood(Spore spore)
+        {
+            if (KTH_FoodManager.Instance == null) return false;
+            foreach (KTH_Food food in KTH_FoodManager.Instance.Foods)
+            {
+                if (food.IsFullyInfected) continue;
+                Vector2 point = food.ClosestPoint(spore.Position);
+                if (Vector2.Distance(point, spore.Position) > touchRadius || burst.IsBlocked(spore.Position, point)) continue;
+                spore.Food = food;
+                StartSwelling(spore, point);
+                return true;
+            }
+            return false;
+        }
+
+        // 포자나 음식이 터지며 나온 가지는 네트워크의 가지가 아니라서 따로 확인한다.
+        private void OnBurstBranchGrew(Vector2 from, Vector2 to)
+        {
+            Vector2 line = to - from;
             foreach (Spore spore in spores)
             {
-                float progress = Mathf.Clamp01(spore.Age / sporeFlightTime);
-                Vector2 position = Vector2.Lerp(spore.Start, spore.Landing, Mathf.SmoothStep(0f, 1f, progress));
-                position.y += Mathf.Sin(progress * Mathf.PI) * 12f;
-
-                float pulse = Mathf.Sin(Time.time * 2.5f + spore.Phase);
-                position.y += pulse * progress;
-
-                // 자리를 잡으면 은은하게 빛나 닿을 수 있음을 알린다.
-                Color glow = sporeColor;
-                glow.a = (0.22f + pulse * 0.08f) * progress;
-                sporeMesh.AddSquare(position, 8f + pulse, glow);
-                sporeMesh.AddSquare(position, 3.5f, sporeColor);
-                sporeMesh.AddSquare(position + new Vector2(-0.6f, 0.6f), 1.2f, Color.white);
+                if (spore.SwellAge >= 0f || spore.Age < flightTime) continue;
+                float t = Mathf.Clamp01(Vector2.Dot(spore.Position - from, line) / Mathf.Max(line.sqrMagnitude, 1e-6f));
+                Vector2 point = from + line * t;
+                if (Vector2.Distance(spore.Position, point) <= touchRadius) StartSwelling(spore, point);
             }
         }
 
-        // ---------- 도구 ----------
-
-        private QuadMesh CreateQuadMesh(string meshName, int sortingOrder)
+        private static void StartSwelling(Spore spore, Vector2 touchPoint)
         {
-            var mesh = new Mesh { name = meshName };
-            mesh.MarkDynamic();
-            meshes.Add(mesh);
-
-            var child = new GameObject(meshName, typeof(MeshFilter), typeof(MeshRenderer));
-            child.layer = gameObject.layer;
-            child.transform.SetParent(transform, false);
-            child.transform.localScale = Vector3.one * pixelSize;
-            child.GetComponent<MeshFilter>().sharedMesh = mesh;
-
-            var meshRenderer = child.GetComponent<MeshRenderer>();
-            meshRenderer.sharedMaterial = material;
-            meshRenderer.sortingOrder = sortingOrder;
-            meshRenderer.shadowCastingMode = ShadowCastingMode.Off;
-            meshRenderer.receiveShadows = false;
-            return new QuadMesh(mesh);
+            spore.SwellAge = 0f;
+            spore.TouchPoint = touchPoint;
         }
 
-        private static Vector2 AngleToVector(float angle) => new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-
-        private static float DistanceToSegment(Vector2 point, Segment segment)
+        private void Explode(Spore spore)
         {
-            return Vector2.Distance(point, ClosestPoint(point, segment));
+            Vector2 center = spore.Position;
+            Destroy(spore.Body.gameObject);
+
+            // 부풀어 오르는 사이에 쥐가 먹어 치웠으면 null이다.
+            if (spore.Food != null) network.InfectFood(spore.Food, spore.TouchPoint);
+            burst.Connect(spore.TouchPoint, center);
+            burst.AddNode(center);
+            burst.Burst(center, burstCount, burstLength, 0f);
+
+            effect.Puff(center, 45, 6f, 0.1f, dustColor);
+            effect.Ring(center, 1.1f, 0.35f, dustColor);
+            effect.Ring(center, 0.55f, 0.2f, Color.white);
+            MyceliumSound_JCY.Play(MyceliumSfx_JCY.SporePop);
         }
 
-        private static Vector2 ClosestPoint(Vector2 point, Segment segment)
+        private void Draw(Spore spore)
         {
-            Vector2 line = segment.To - segment.From;
-            float lengthSquared = line.sqrMagnitude;
-            if (lengthSquared <= 0f) return segment.From;
-            return segment.From + line * Mathf.Clamp01(Vector2.Dot(point - segment.From, line) / lengthSquared);
+            float appear = Mathf.Clamp01(spore.Age / 0.4f);
+            float breath = 1f + Mathf.Sin((spore.Age + spore.Phase) * 2.2f) * 0.07f;
+            float scale = spore.Size * breath * appear;
+            Vector2 position = spore.Position;
+            Color glowColor = dustColor;
+            glowColor.a = 0.75f + 0.25f * breath;
+
+            if (spore.SwellAge >= 0f)
+            {
+                // 부르르 떨며 빠르게 부풀어 오른다.
+                float swell = Mathf.Clamp01(spore.SwellAge / swellTime);
+                scale *= 1f + swell * swell * 1.2f;
+                position += Random.insideUnitCircle * (0.05f * swell);
+                glowColor = Color.Lerp(glowColor, Color.white, swell);
+            }
+
+            Transform body = spore.Body.transform;
+            body.position = effect.ToWorld(position);
+            body.localScale = Vector3.one * scale;
+            body.rotation = Quaternion.Euler(0f, 0f, Mathf.Sin((spore.Age + spore.Phase) * 0.6f) * 25f);
+            spore.Glow.color = glowColor;
         }
     }
 }
