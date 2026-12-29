@@ -13,18 +13,15 @@ MonoBehaviour:
   m_Name: MyceliumSound_JCY
   m_EditorClassIdentifier: Assembly-CSharp::JCY.MyceliumSoundSO_JCY
   shoot:
-    clips:
-    - {fileID: 8300000, guid: 516dcb3666b47629be503f6d8255afa8, type: 3}
-    - {fileID: 8300000, guid: fc180e3be69e54c361a4cf87c9d2ca82, type: 3}
-    - {fileID: 8300000, guid: a442ed708df8a35ad40efd353fe18a3e, type: 3}
+    clips: []
     volume: 0.6
     minInterval: 0.05
   infect:
     clips:
-    - {fileID: 8300000, guid: 15a265db5f8c32b70d63b1b506cf5bc5, type: 3}
-    - {fileID: 8300000, guid: b8aee733ad8576a453b3201b5802f9c2, type: 3}
-    - {fileID: 8300000, guid: ebc0e90990adb91e11d3de1580c6b6f8, type: 3}
-    volume: 0.6
+    - {fileID: 8300000, guid: 5e1a1fe163c64d0f91886f1c4c3d4611, type: 3}
+    - {fileID: 8300000, guid: 9bcc9f657414c25f5e1f2d4b01b02eec, type: 3}
+    - {fileID: 8300000, guid: c9fb1d30f315593bb2c670a248e5103f, type: 3}
+    volume: 0.45
     minInterval: 0.12
   rotDone:
     clips:
@@ -41,11 +38,10 @@ MonoBehaviour:
     minInterval: 0.08
   sporePop:
     clips:
-    - {fileID: 8300000, guid: 001898f4d20a69424457f426564b900a, type: 3}
-    - {fileID: 8300000, guid: ee5209f327676cfeb182f529d1610ee8, type: 3}
-    - {fileID: 8300000, guid: f5274bdd4dbbde7509e966d9ba2ac144, type: 3}
-    - {fileID: 8300000, guid: 519f0ae450b2aca58ea56e201c707b65, type: 3}
-    volume: 0.8
+    - {fileID: 8300000, guid: 15a265db5f8c32b70d63b1b506cf5bc5, type: 3}
+    - {fileID: 8300000, guid: b8aee733ad8576a453b3201b5802f9c2, type: 3}
+    - {fileID: 8300000, guid: ebc0e90990adb91e11d3de1580c6b6f8, type: 3}
+    volume: 0.6
     minInterval: 0.06
   foodBurst:
     clips:
@@ -60,9 +56,25 @@ MonoBehaviour:
     - {fileID: 8300000, guid: a758efca8355d10fda9657b710f9e7b0, type: 3}
     volume: 0.5
     minInterval: 0.1
+  nodeAppear:
+    clips:
+    - {fileID: 8300000, guid: 53d25131d2d8e144f4b194fe9c974af1, type: 3}
+    - {fileID: 8300000, guid: efb9865be3fcabeb3b4e9efaba09d234, type: 3}
+    volume: 0.5
+    minInterval: 0.05
+  nodeSelect:
+    clips:
+    - {fileID: 8300000, guid: f5663331fe8ae4965bd54e942ed14a99, type: 3}
+    volume: 0.5
+    minInterval: 0.05
+  nodeUnlock:
+    clips:
+    - {fileID: 8300000, guid: 96bbf7eabc727e09da8b1a7b13781c61, type: 3}
+    volume: 0.7
+    minInterval: 0.1
   grow:
-    clip: {fileID: 8300000, guid: 304e390558e136f45ec62ba7f49efb5d, type: 3}
-    volume: 0.45
+    clip: {fileID: 8300000, guid: 2d4331bb29d34e4e920bd63529653e50, type: 3}
+    volume: 0.57
   rot:
     clip: {fileID: 8300000, guid: d3e8db7c54b34a7bfe4beef4f840339e, type: 3}
     volume: 0.4
