@@ -68,23 +68,66 @@
 }
 .day--shown { opacity: 1; }
 
-/* 설정 */
-.settings { position: absolute; right: 14px; top: 100px; width: 340px; padding: 12px; }
+/* 설정: 도감(FoodBook_HTY.uss)과 같은 색, 글꼴, 칸 막대를 쓴다. 가로줄은 JunPanelCrt가 덮는다 */
+.settings {
+    position: absolute;
+    right: 14px; top: 100px;
+    width: 440px;
+    padding: 16px 24px;
+    background-color: rgb(5, 9, 12);
+    border-width: 4px;
+    border-color: rgb(38, 66, 70);
+    color: rgb(240, 248, 248);
+    font-size: 20px;
+    -unity-font-definition: url("project://database/Assets/JCY/7%20Font/galmuri11/Galmuri11/Galmuri11.ttf");
+    text-shadow: 0 0 6px rgba(200, 240, 255, 0.35);
+}
+
+.settings .panel-header { padding-bottom: 0; border-bottom-width: 0; }
+.settings .panel-title { font-size: 30px; -unity-font-style: normal; color: rgb(240, 248, 248); }
+
+/* 버튼은 상자 없이 글자만. 올리면 색이 뒤집힌다 */
+.settings .small-button {
+    min-width: 0; height: 34px;
+    margin-right: -8px; padding: 0 8px; /* 글자 끝을 숫자 끝에 맞춘다 */
+    font-size: 20px;
+    color: rgb(240, 248, 248);
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+}
+
+.settings .small-button:hover { color: rgb(5, 9, 12); background-color: rgb(240, 248, 248); text-shadow: 0 0 0 rgba(0, 0, 0, 0); }
+.settings .small-button:active { background-color: rgb(122, 154, 158); }
+
 .settings__row { flex-direction: row; align-items: center; height: 42px; }
-.settings__label { width: 90px; flex-grow: 1; color: var(--hud-text); }
-.settings__slider { width: 160px; height: 24px; margin: 0; }
+.settings__label { width: 90px; flex-grow: 1; color: rgb(168, 194, 198); }
+.settings__value {
+    width: 64px;
+    font-size: 16px;
+    -unity-text-align: middle-right;
+    -unity-font-definition: url("project://database/Assets/Jun/Hud/Sixtyfour.ttf");
+}
+
+/* 음량: 위쪽 수분 막대처럼 칸으로 켜진다. 칸 하나가 20px이라 10칸이다 */
+.settings__slider { width: 200px; height: 24px; margin: 0; }
 .settings__slider .unity-base-field__input { height: 24px; margin: 0; }
 .settings__slider .unity-base-slider__drag-container { height: 24px; }
-.settings__value { width: 40px; -unity-text-align: middle-right; color: var(--hud-text-dim); }
 
-.settings__slider .unity-base-slider__tracker {
-    height: 6px; margin-top: 0; top: 9px;
-    background-color: var(--hud-line);
+.settings__slider .unity-base-slider__tracker, .settings__slider .unity-base-slider__fill {
+    height: 20px; margin-top: 0; top: 2px;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("../FoodBook_HTY/Images_HTY/BookCell_HTY.png");
+    background-repeat: repeat no-repeat;
+    background-position: left top;
+    background-size: 20px 20px;
     border-width: 0; border-radius: 0;
 }
 
+.settings__slider .unity-base-slider__tracker { -unity-background-image-tint-color: rgb(24, 38, 42); }
+.settings__slider .unity-base-slider__fill { -unity-background-image-tint-color: rgb(31, 168, 255); }
+
 .settings__slider .unity-base-slider__dragger {
-    width: 12px; height: 20px; margin-top: 0; top: 2px;
-    background-color: var(--hud-text);
+    width: 6px; height: 24px; margin-top: 0; top: 0;
+    background-color: rgb(240, 248, 248);
     border-width: 0; border-radius: 0;
 }

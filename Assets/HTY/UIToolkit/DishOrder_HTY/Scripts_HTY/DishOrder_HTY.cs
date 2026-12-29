@@ -17,7 +17,6 @@ namespace HTY.Hud
     /// <summary>
     /// 사람들이 주문하는 요리. 하루가 시작되면 무작위 요리를 정하고 재료를 빛나게 한다. 수분이 다 마르면 사람이 냉장고에서 그 재료를 꺼내 간다.
     /// 꺼내 간 재료가 변이(완전 감염)되어 있으면 생존 인간 수가 줄고 영양을 더 얻는다. 0명이 되면 해피 엔딩이고, 마지막 날을 정해 두었다면 그날까지 남아 있을 때 배드 엔딩이다.
-    /// 단, 완전히 감염된 치즈에는 확률로 푸른 곰팡이가 피고, 그것이 하나라도 들어간 요리는 맛있어져서 아무도 죽지 않는다.
     /// 재료의 자리는 하루가 시작할 때 난이도에 맞춰 무작위로 정해진다(FoodPlacement_HTY).
     /// 하루에 요리 하나를 받는다. 하루가 끝나면 노드를 찍고, 다음 날에는 균사와 음식이 처음으로 돌아간다. 영양, 노드, 선반의 손상은 남는다.
     /// 사람 수, 요리의 재료 수, 보너스 같은 수치는 JunBalance에 있다.
@@ -63,12 +62,6 @@ namespace HTY.Hud
         [SerializeField] float startHeight = 48.6f;
         [Tooltip("시작할 때 카메라가 보는 높이")]
         [SerializeField] float startViewHeight = 46.05f;
-
-        [Header("푸른 곰팡이")]
-        [Tooltip("푸른 곰팡이가 피는 재료의 ID. 다른 재료에는 피지 않는다")]
-        [SerializeField] string blueMoldFoodId = "Cheese";
-        [Tooltip("위 재료가 완전히 감염될 때 푸른 곰팡이가 될 확률. 푸른 곰팡이가 든 요리로는 아무도 죽지 않는다")]
-        [SerializeField, Range(0f, 1f)] float blueMoldChance = 0.1f;
 
         [Header("일차")]
         [Tooltip("일차별 요리 등급. 위에서부터 1일차, 2일차이고 마지막 줄은 그 뒤로 계속 쓴다")]
@@ -175,7 +168,6 @@ namespace HTY.Hud
             ending = new EndingView_HTY(root);
             CreateSlots();
             foodManager = KTH_FoodManager.Instance;
-            foodManager.FullyInfected += TryBlueMold;
 
             yield return null; // 저장한 노드와 수분이 되돌아온 뒤에 시작한다
             DishSO_HTY last = null;
@@ -218,7 +210,6 @@ namespace HTY.Hud
         void OnDestroy()
         {
             if (IsEnded) Time.timeScale = 1f; // 엔딩에서 씬을 떠나도 다음 씬이 멈춰 있지 않게 한다.
-            if (foodManager != null) foodManager.FullyInfected -= TryBlueMold;
         }
 
         // 지금 닿을 수 있는 재료로 된 요리를 먼저, 그중 오늘 등급과 재료 수에 가까운 요리를 고른다.
@@ -256,22 +247,10 @@ namespace HTY.Hud
             return Mathf.Max(0, today.min - dish.Grade, dish.Grade - today.max);
         }
 
-        // 다 썩은 치즈에 확률로 푸른 곰팡이가 핀다.
-        void TryBlueMold(KTH_Food food)
-        {
-            if (!string.Equals(food.FoodId, blueMoldFoodId, StringComparison.OrdinalIgnoreCase)) return;
-            if (Random.value >= blueMoldChance) return;
-            food.gameObject.AddComponent<BlueMold_HTY>();
-        }
-
-        /// <summary>
-        /// 냉장고에서 재료를 가져가고, 다 썩은 재료마다 생존 인간 수를 줄이고 영양을 더 준다.
-        /// 푸른 곰팡이가 핀 재료가 하나라도 있으면 아무도 죽지 않는다.
-        /// </summary>
+        /// <summary>냉장고에서 재료를 가져가고, 다 썩은 재료마다 생존 인간 수를 줄이고 영양을 더 준다.</summary>
         void Serve(DishSO_HTY dish)
         {
             List<KTH_Food> foods = FindFoods();
-            bool isBlue = false;
             int infection = 0, count = 0, mutated = 0;
             float bonus = 0f;
             taken = new List<KTH_Food>();
@@ -279,13 +258,12 @@ namespace HTY.Hud
             {
                 if (ingredient == null) continue;
                 count++;
-                // 같은 재료가 여러 개면 푸른 곰팡이가 핀 것, 깊은 층에서 다 썩은 것, 많이 감염된 것 순서로 가져간다.
-                KTH_Food food = foods.Where(f => IsSame(f, ingredient)).OrderByDescending(BlueMold_HTY.IsOn)
-                    .ThenByDescending(f => f.IsFullyInfected ? f.Floor + 1 : 0).ThenByDescending(f => f.InfectionRatio).FirstOrDefault();
+                // 같은 재료가 여러 개면 깊은 층에서 다 썩은 것, 많이 감염된 것 순서로 가져간다.
+                KTH_Food food = foods.Where(f => IsSame(f, ingredient))
+                    .OrderByDescending(f => f.IsFullyInfected ? f.Floor + 1 : 0).ThenByDescending(f => f.InfectionRatio).FirstOrDefault();
                 if (food == null) continue;
                 foods.Remove(food);
-                if (BlueMold_HTY.IsOn(food)) isBlue = true;
-                else if (food.IsFullyInfected)
+                if (food.IsFullyInfected)
                 {
                     mutated++;
                     infection += Mathf.RoundToInt(Rules.lostPerFood * food.Zone.lost);
@@ -295,7 +273,6 @@ namespace HTY.Hud
             }
             foreach (KTH_Food food in taken) KeepFromRats(food); // 컷신은 이렇게 꺼진 음식을 보고 시작한다
 
-            if (isBlue) return;
             hud.Survivors -= Mathf.Min(infection, hud.Survivors);
             if (mutated == count) bonus *= Rules.perfectScale;
             if (bonus > 0f) network.Day.GiveNutrition(bonus);
