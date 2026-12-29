@@ -150,6 +150,7 @@ namespace JCY
         private IEnumerator Run()
         {
             while (network.Nodes.Count == 0) yield return null; // 시작 마디가 생길 때까지 기다린다.
+            yield return ClearNodes();
             refillMoisture = true;
 
             Vector2 start = network.Nodes[0].Position;
@@ -208,6 +209,19 @@ namespace JCY
             Say(6, "한 놈도 살려두지 마라!", "시간이 끝나기 전에 주문 재료를 썩혀라. 썩은 재료를 먹은 인간은 죽는다");
             yield return new WaitForSecondsRealtime(lastStepTime);
             Finish();
+        }
+
+        // 저장한 게임 위에서 다시 볼 때도 처음 하는 것처럼 배우도록, 찍어 둔 노드를 지운다. 쓴 영양은 돌려주지 않는다.
+        private IEnumerator ClearNodes()
+        {
+            // 저장한 노드가 되돌아오기 전에 지우면 다시 생긴다.
+            var save = FindFirstObjectByType<GameSave_JCY>();
+            while (save != null && !save.IsRestored) yield return null;
+            augmentPanel.ResetNodes();
+
+            // 재화를 되돌리며 영양이 줄어든 것을 노드를 찍은 것으로 세지 않는다.
+            lastNutrition = currency.Get(KTH_Currency.Nutrition);
+            hasBoughtNode = false;
         }
 
         /// <summary>끝냈거나 건너뛰었을 때. 평소처럼 주문이 이어지고 다시 나오지 않는다.</summary>

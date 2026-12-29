@@ -42,7 +42,7 @@ Shader "KTH/Food Infection 3D"
 
             // 음식마다 다른 값은 MaterialPropertyBlock으로 받는다.
             float4 _Spots[MAX_SPOTS];
-            float _SpotCount, _Full, _PixelsPerUnit, _FrontZ;
+            float _SpotCount, _Full, _PixelsPerUnit, _FrontZ, _PlaneZ;
             float4x4 _WorldToFood;
             half4 _Tint;
             half4 _MoldDark, _MoldLight, _MoldEdge;
@@ -69,7 +69,7 @@ Shader "KTH/Food Infection 3D"
                 // 화면 위치는 입체 그대로 두고, 깊이만 음식 평면 바로 뒤로 납작하게 만든다.
                 // 음식 위로 자라는 균사 스프라이트가 모델 앞면에 가려지지 않는다.
                 output.positionCS = TransformWorldToHClip(output.positionWS);
-                float planeZ = GetObjectToWorldMatrix()._m23;
+                float planeZ = _PlaneZ;
                 float3 flatWS = float3(output.positionWS.xy, planeZ + 0.03 + clamp(output.positionWS.z - planeZ, -2.5, 2.5) * DEPTH_SQUASH);
                 float4 flatCS = TransformWorldToHClip(flatWS);
                 output.positionCS.z = flatCS.z / flatCS.w * output.positionCS.w;

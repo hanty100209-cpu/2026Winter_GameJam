@@ -21,6 +21,9 @@ namespace JCY
         private string sceneName;
         private int startMoisture;
         private SaveData_JCY loaded;
+        /// <summary>저장한 노드와 재화를 다 되돌렸는지. 저장한 것이 없어도 확인이 끝나면 true가 된다.</summary>
+        public bool IsRestored { get; private set; }
+
         private int savedDay; // 마지막으로 저장했거나 불러온 일차. 아직 없으면 0
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -65,6 +68,7 @@ namespace JCY
             // KthLink_HTY가 Start에서 하루를 시작하는 양을 기억하고, 노드 창도 Start에서 준비되므로 그 뒤에 되돌린다.
             yield return null;
             if (loaded != null) RestoreNodesAndCurrency();
+            IsRestored = true;
             new ResetRows_JCY(hud, ResetNodes, ResetAll);
             if (order == null) yield break; // 일차가 없는 씬은 저장할 때가 없다
 

@@ -477,21 +477,6 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 160, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &568510042
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 568510037}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ddaad4bd726b50b1aa865a500709cbc4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::KTH_ExitButton
-  hoverScale: 1.08
-  pressScale: 0.94
-  scaleDuration: 0.12
 --- !u!114 &568510039
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -574,6 +559,21 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 568510037}
   m_CullTransparentMesh: 1
+--- !u!114 &568510042
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 568510037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddaad4bd726b50b1aa865a500709cbc4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KTH_ExitButton
+  hoverScale: 1.08
+  pressScale: 0.94
+  scaleDuration: 0.12
 --- !u!1001 &649261432
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -682,6 +682,7 @@ MonoBehaviour:
   duration: 1.2
   ease: 9
   targetCamera: {fileID: 0}
+  soundVolume: 1
 --- !u!65 &649261435
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1040,22 +1041,6 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 160, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &1309563446
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1309563441}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4128cd64a9c1ef7be5f33dcbcd58b400, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::KTH_SettingButton
-  hoverScale: 1.08
-  pressScale: 0.94
-  scaleDuration: 0.12
-  settingPanel: {fileID: 0}
 --- !u!114 &1309563443
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1138,6 +1123,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1309563441}
   m_CullTransparentMesh: 1
+--- !u!114 &1309563446
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1309563441}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4128cd64a9c1ef7be5f33dcbcd58b400, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KTH_SettingButton
+  hoverScale: 1.08
+  pressScale: 0.94
+  scaleDuration: 0.12
+  settingPanel: {fileID: 0}
 --- !u!1 &1340153298
 GameObject:
   m_ObjectHideFlags: 0
@@ -1723,6 +1724,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3452d2a42b740694dafd73f6c781dfcb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JCY.StartButton
+  hoverScale: 1.08
+  pressScale: 0.94
+  scaleDuration: 0.12
   tinyWorldCamera: {fileID: 0}
   titleUI: {fileID: 1429515675}
   mainGameSceneName: MainGame
