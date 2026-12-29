@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8da6c97cc9f73b43b2fe5a4a2d18a97, type: 3}
+  m_Name: Dish_CheesePlate_JCY
+  m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.DishSO_HTY
+  id: CheesePlate
+  displayName: "\uC120\uC0C1 \uCE58\uC988 \uD50C\uB808\uC774\uD2B8"
+  image: {fileID: 21300000, guid: cac652dba08c44499e8cda417c043421, type: 3}
+  ingredients:
+  - {fileID: 11400000, guid: 9d473ef7bf44bc4418585208b588ecd5, type: 2}
+  - {fileID: 11400000, guid: c9c7473ae9b14454a87e90c446a49a95, type: 2}
+  - {fileID: 11400000, guid: e33abec286e84fa4ba5ea049f1911d30, type: 2}
+  - {fileID: 11400000, guid: 5e26d5b39d114bd98563ce3514f5d195, type: 2}
+  description: "\uCE58\uC988\uC640 \uACFC\uC77C\uC5D0 \uAFC0\uC744 \uACC1\uB4E4\uC778 \uC800\uB141 \uAC11\uD310\uC758 \uC548\uC8FC."

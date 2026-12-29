@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8da6c97cc9f73b43b2fe5a4a2d18a97, type: 3}
+  m_Name: Dish_StreetToast_JCY
+  m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.DishSO_HTY
+  id: StreetToast
+  displayName: "\uAE38\uAC70\uB9AC \uD1A0\uC2A4\uD2B8"
+  image: {fileID: 21300000, guid: 945b4c0a02b247e4bd888b87f512fa09, type: 3}
+  ingredients:
+  - {fileID: 11400000, guid: 7302fa5ee19be9f48a5b65bfef3bea9e, type: 2}
+  - {fileID: 11400000, guid: b5efe93225241e94e9e35eb47afd309b, type: 2}
+  - {fileID: 11400000, guid: 16f5fb748ac0c3d41a491d7336b67ac9, type: 2}
+  - {fileID: 11400000, guid: 4da20d31d9c9490baacf88b79e51062f, type: 2}
+  description: "\uC591\uBC30\uCD94\uC640 \uC625\uC218\uC218\uB97C \uB123\uC740 \uB2EC\uAC40\uBD80\uCE68\uC744 \uAD6C\uC6B4 \uBE75\uC5D0 \uB07C\uC6E0\uB2E4."

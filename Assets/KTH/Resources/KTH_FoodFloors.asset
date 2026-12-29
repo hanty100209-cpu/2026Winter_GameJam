@@ -34,6 +34,8 @@ MonoBehaviour:
       count: 3
     - prefab: {fileID: 1000000000000000005, guid: 2b49bb4776d0069468b05f77bb4d02d3, type: 3}
       count: 3
+    - prefab: {fileID: 1000000000000000005, guid: c8be436209a944fd8af15cf2b36a2941, type: 3}
+      count: 3
   - name: "2\uCE35 \uCC44\uC18C\xB7\uACFC\uC77C"
     bottom: 0
     foodIds:
@@ -58,6 +60,16 @@ MonoBehaviour:
     - prefab: {fileID: 1000000000000000005, guid: b333339168de4274cb42401194824fe8, type: 3}
       count: 3
     - prefab: {fileID: 1000000000000000005, guid: a434755259bfea448b2090b718b3beab, type: 3}
+      count: 3
+    - prefab: {fileID: 1000000000000000005, guid: 9f8cb00c3c1a4750b8e078c801476f7f, type: 3}
+      count: 3
+    - prefab: {fileID: 1000000000000000005, guid: 60c71f25a7614b8d800e683e287fa056, type: 3}
+      count: 3
+    - prefab: {fileID: 1000000000000000005, guid: 87978e0173544f589bc18170bf073d0c, type: 3}
+      count: 3
+    - prefab: {fileID: 1000000000000000005, guid: 5ade67ea205f431185f187ebaca34f9b, type: 3}
+      count: 3
+    - prefab: {fileID: 1000000000000000005, guid: 3a6fb846510f4ad89291a2c6285edcb2, type: 3}
       count: 3
   - name: "3\uCE35 \uACE0\uAE30\xB7\uC0DD\uC120"
     bottom: -27
