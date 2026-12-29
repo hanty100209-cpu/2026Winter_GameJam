@@ -1,7 +1,9 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="Settings_HTY" src="project://database/Assets/HTY/UIToolkit/Settings_HTY/Settings_HTY.uxml?fileID=9197481963319205126&amp;guid=3f0c5a7e1b9d4c62a8e4d1760b52c9f3&amp;type=3#Settings_HTY" />
     <ui:Template name="FoodBook" src="../FoodBook_HTY/FoodBook_HTY.uxml" />
     <ui:Template name="MenuBoard" src="../MenuBoard_HTY/MenuBoard_HTY.uxml" />
     <ui:Template name="DayScreen" src="../DishOrder_HTY/DayScreen_HTY.uxml" />
+    <ui:Template name="Ending" src="../Ending_HTY/Ending_HTY.uxml" />
     <ui:Template name="DishOrder" src="../DishOrder_HTY/DishOrder_HTY.uxml" />
     <Style src="GameHud_HTY.uss" />
     <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
@@ -28,9 +30,11 @@
         <!-- 가운데 위: 재화(영양, 수분, 변이된 음식), 그 아래 따로 떨어진 생존 인간 수 -->
         <ui:VisualElement class="status-area" picking-mode="Ignore">
             <ui:VisualElement class="status" picking-mode="Ignore">
+                <ui:VisualElement class="currency-icon currency-icon--nutrition" picking-mode="Ignore" />
                 <ui:Label text="영양" class="status__label" />
                 <ui:Label name="nutrition-value" text="0" class="status__value status__value--nutrition" />
-                <ui:Label text="수분" class="status__label status__label--next" />
+                <ui:VisualElement class="currency-icon currency-icon--moisture currency-icon--next" picking-mode="Ignore" />
+                <ui:Label text="수분" class="status__label" />
                 <ui:Label name="moisture-value" text="0" class="status__value status__value--moisture" />
                 <ui:Label text="변이된 음식" class="status__label status__label--next" />
                 <ui:Label name="mutated-food-value" text="0" class="status__value status__value--mutated" />
@@ -50,42 +54,23 @@
 
         <!-- 오른쪽 아래: 설정 -->
         <ui:VisualElement name="settings-panel" class="panel settings hidden">
-            <ui:VisualElement class="panel-header">
-                <ui:Label text="설정" class="panel-title" />
-                <ui:Button name="settings-close" text="닫기" class="small-button" focusable="false" />
-            </ui:VisualElement>
-            <ui:VisualElement class="settings__row">
-                <ui:Label text="소리" class="settings__label" />
-                <ui:Button name="sound-button" text="켬" class="small-button" focusable="false" />
-            </ui:VisualElement>
-            <ui:VisualElement class="settings__row">
-                <ui:Label text="전체 음량" class="settings__label" />
-                <ui:Slider name="master-slider" low-value="0" high-value="100" value="100" class="settings__slider" focusable="false" />
-                <ui:Label name="master-value" text="100" class="settings__value" />
-            </ui:VisualElement>
-            <ui:VisualElement class="settings__row">
-                <ui:Label text="배경음악" class="settings__label" />
-                <ui:Slider name="bgm-slider" low-value="0" high-value="100" value="100" class="settings__slider" focusable="false" />
-                <ui:Label name="bgm-value" text="100" class="settings__value" />
-            </ui:VisualElement>
-            <ui:VisualElement class="settings__row">
-                <ui:Label text="효과음" class="settings__label" />
-                <ui:Slider name="sfx-slider" low-value="0" high-value="100" value="100" class="settings__slider" focusable="false" />
-                <ui:Label name="sfx-value" text="100" class="settings__value" />
-            </ui:VisualElement>
-            <ui:VisualElement class="settings__row">
-                <ui:Label text="전체 화면" class="settings__label" />
-                <ui:Button name="fullscreen-button" text="끔" class="small-button" focusable="false" />
-            </ui:VisualElement>
+            <ui:Instance template="Settings_HTY" />
         </ui:VisualElement>
         <ui:Button name="settings-button" class="round-button round-button--bottom-right" focusable="false">
             <ui:VisualElement class="round-button__ring" picking-mode="Ignore" />
             <ui:VisualElement class="icon icon--gear" picking-mode="Ignore" />
         </ui:Button>
 
+        <!-- 오른쪽 아래, 레시피 북 왼쪽: 균사체가 시작하는 곳으로 화면을 옮긴다 -->
+        <ui:Button name="home-button" class="round-button round-button--home" focusable="false">
+            <ui:VisualElement class="round-button__ring" picking-mode="Ignore" />
+            <ui:VisualElement class="icon icon--home" picking-mode="Ignore" />
+        </ui:Button>
+
         <!-- 화면을 덮는 창 (맨 위에 그려지도록 마지막에 둔다) -->
         <ui:Instance template="FoodBook" name="food-book" class="hud" picking-mode="Ignore" />
         <ui:Instance template="MenuBoard" name="menu-board" class="hud" picking-mode="Ignore" />
         <ui:Instance template="DayScreen" name="day" class="hud" picking-mode="Ignore" />
+        <ui:Instance template="Ending" name="ending-area" class="hud" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

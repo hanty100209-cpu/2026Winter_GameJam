@@ -16,6 +16,8 @@ namespace JCY
         private const string SoundSetName = "MyceliumSound_JCY";
         private const float FadeInTime = 0.08f;
         private const float FadeOutTime = 0.4f;
+        private const float GrowFadeInTime = 0.15f;
+        private const float GrowFadeOutTime = 0.7f; // 다 자란 뒤의 여운. 이 안에 또 쏘면 끊기지 않고 이어진다
         private const float FreshRotTime = 1.5f;  // 닿은 직후 이만큼은 썩는 소리가 크게 난다
         private const float QuietRotLevel = 0.35f; // 그 뒤 천천히 번지는 동안의 크기
 
@@ -32,7 +34,6 @@ namespace JCY
         private KTH_MyceliumNetwork network;
         private KTH_MoldBurst moldBurst;
         private KTH_FoodManager foods;
-        private BranchBurst_JCY branchBurst;
         private AudioSource growSource, rotSource;
         private float growLevel, rotLevel;
         private float lastInfectTime = float.NegativeInfinity;
@@ -133,13 +134,9 @@ namespace JCY
             SoundManager_HTY manager = SoundManager_HTY.Instance;
             if (manager == null) return;
 
-            // 능력을 얻으면 그때 붙으므로 계속 찾는다.
-            if (branchBurst == null) TryGetComponent(out branchBurst);
-
             bool paused = Time.timeScale == 0f;
-            bool growing = network.IsGrowing || (branchBurst != null && branchBurst.IsGrowing);
-            UpdateLoop(growSource, ref growLevel, !paused && growing ? 1f : 0f, sounds.Grow.volume * manager.SfxVolume);
-            UpdateLoop(rotSource, ref rotLevel, paused ? 0f : GetRotLevel(), sounds.Rot.volume * manager.SfxVolume);
+            UpdateLoop(growSource, ref growLevel, !paused && network.IsGrowing ? 1f : 0f, sounds.Grow.volume * manager.SfxVolume, GrowFadeInTime, GrowFadeOutTime);
+            UpdateLoop(rotSource, ref rotLevel, paused ? 0f : GetRotLevel(), sounds.Rot.volume * manager.SfxVolume, FadeInTime, FadeOutTime);
         }
 
         private float GetRotLevel()
@@ -153,9 +150,9 @@ namespace JCY
             return 0f;
         }
 
-        private static void UpdateLoop(AudioSource source, ref float level, float target, float volume)
+        private static void UpdateLoop(AudioSource source, ref float level, float target, float volume, float fadeInTime, float fadeOutTime)
         {
-            float fadeTime = target > level ? FadeInTime : FadeOutTime;
+            float fadeTime = target > level ? fadeInTime : fadeOutTime;
             level = Mathf.MoveTowards(level, target, Time.unscaledDeltaTime / fadeTime);
             source.volume = level * volume;
 

@@ -8,14 +8,13 @@ namespace HTY.Hud
     /// <summary>
     /// 음식 레시피 북. 음식을 감염시킬 때마다 Infect("bread")처럼 부른다.
     /// 처음에는 그 쪽의 내용이 열리고, 부를 때마다 해석도가 1씩 최대치까지 오른다.
-    /// 감염 기록은 저장되어 게임을 껐다 켜도 남는다.
+    /// 감염 기록은 저장하지 않으므로 게임을 시작할 때마다 빈 책이 된다.
     /// </summary>
     [RequireComponent(typeof(GameHud_HTY))]
     public class FoodBook_HTY : MonoBehaviour
     {
         const string HiddenClass = "hidden";
         const string UnknownImageClass = "photo__image--unknown";
-        const string SaveKey = "HTY.FoodBook.Infected";
         const string FilledShapeClass = "shape--filled";
         /// <summary>아직 모르는 음식의 이름 대신 보여 주는 글자.</summary>
         public const string Unknown = "???";
@@ -73,7 +72,6 @@ namespace HTY.Hud
             int next = Mathf.Min(GetAnalysis(id) + 1, food.MaxAnalysis);
             if (!isNew && next == GetAnalysis(id)) return false;
             analysis[food.Id] = next;
-            Save();
 
             if (IsOpen)
             {
@@ -134,7 +132,6 @@ namespace HTY.Hud
         public void ResetRecord()
         {
             analysis.Clear();
-            PlayerPrefs.DeleteKey(SaveKey);
             page = 0;
             if (root == null) return;
             alertDot.AddToClassList(HiddenClass);
@@ -188,31 +185,7 @@ namespace HTY.Hud
             nextButton.clicked += () => Turn(1);
             backdrop.RegisterCallback<ClickEvent>(e => { if (e.target == backdrop) Close(); });
 
-            Load();
             Refresh();
-        }
-
-        // 한 줄에 "id=해석도" 하나씩 저장한다.
-        void Save()
-        {
-            var lines = new List<string>();
-            foreach (KeyValuePair<string, int> entry in analysis) lines.Add($"{entry.Key}={entry.Value}");
-            PlayerPrefs.SetString(SaveKey, string.Join("\n", lines));
-            PlayerPrefs.Save();
-        }
-
-        void Load()
-        {
-            analysis.Clear();
-            foreach (string line in PlayerPrefs.GetString(SaveKey, "").Split('\n'))
-            {
-                string[] parts = line.Split('=');
-                IngredientSO_HTY food = foodList.Find(parts[0]);
-                if (food == null) continue;
-                // 해석도 없이 id만 저장하던 예전 기록은 1로 본다.
-                int value = parts.Length > 1 && int.TryParse(parts[1], out int saved) ? saved : 1;
-                analysis[food.Id] = Mathf.Clamp(value, 1, food.MaxAnalysis);
-            }
         }
 
         void OnDisable() => root = null;

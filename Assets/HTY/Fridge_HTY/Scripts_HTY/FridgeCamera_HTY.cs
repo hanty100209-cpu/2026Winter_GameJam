@@ -8,15 +8,23 @@ namespace HTY.Fridge
     [RequireComponent(typeof(Camera))]
     public class FridgeCamera_HTY : MonoBehaviour
     {
+        const float ShakeTime = 0.25f;
+
         [Tooltip("시점이 보여 줄 수 있는 범위 (월드 단위, 음식과 균사가 있는 z = 0 평면 기준)")]
         [SerializeField] Rect area = new Rect(-21.9f, -35.4f, 43.8f, 70.8f);
         [Tooltip("1이면 잡은 곳이 마우스를 그대로 따라온다. 키우면 조금만 끌어도 많이 움직인다")]
         [SerializeField, Min(0.1f)] float dragSpeed = 1f;
+        [Tooltip("버튼으로 처음 시점에 돌아가는 데 걸리는 시간 (초)")]
+        [SerializeField, Min(0.01f)] float returnTime = 0.7f;
 
         Camera view;
         Vector3 startPosition;
         Vector2 lastPointer;
         bool dragging;
+        Vector3 returnFrom;
+        float returnProgress = 1f; // 1이면 돌아가는 중이 아니다
+        float shakeDistance, shakeLeft;
+        Vector3 shakeOffset; // 지금 시점에 더해져 있는 흔들림
 
         void Awake()
         {
@@ -24,14 +32,63 @@ namespace HTY.Fridge
             startPosition = transform.position;
         }
 
-        /// <summary>처음 시점으로 돌아간다.</summary>
+        /// <summary>처음 시점의 높이를 바꾸고 바로 그곳을 본다.</summary>
+        public void SetStartHeight(float height)
+        {
+            startPosition = transform.position;
+            startPosition.y = height;
+            transform.position = startPosition;
+        }
+
+        /// <summary>처음 시점으로 바로 돌아간다.</summary>
         public void ResetView()
         {
             transform.position = startPosition;
+            shakeOffset = Vector3.zero;
+            shakeLeft = 0f;
             dragging = false;
+            returnProgress = 1f;
+        }
+
+        /// <summary>처음 시점으로 부드럽게 돌아간다. 도중에 오른쪽 버튼으로 끌면 멈춘다.</summary>
+        public void ReturnToStart()
+        {
+            dragging = false;
+            returnFrom = transform.position - shakeOffset;
+            returnProgress = 0f;
+        }
+
+        /// <summary>화면을 짧게 흔든다. distance는 월드 단위이다.</summary>
+        public void Shake(float distance)
+        {
+            shakeDistance = distance;
+            shakeLeft = ShakeTime;
         }
 
         void LateUpdate()
+        {
+            transform.position -= shakeOffset;
+            shakeOffset = Vector3.zero;
+            MoveView();
+            if (shakeLeft <= 0f) return;
+
+            shakeLeft -= Time.deltaTime;
+            float strength = Mathf.Clamp01(shakeLeft / ShakeTime);
+            shakeOffset = Random.insideUnitCircle * (shakeDistance * strength * strength);
+            transform.position += shakeOffset;
+        }
+
+        void MoveView()
+        {
+            Drag();
+            if (dragging) returnProgress = 1f;
+            if (returnProgress >= 1f) return;
+
+            returnProgress = Mathf.Min(1f, returnProgress + Time.unscaledDeltaTime / returnTime);
+            transform.position = Vector3.Lerp(returnFrom, startPosition, Mathf.SmoothStep(0f, 1f, returnProgress));
+        }
+
+        void Drag()
         {
             Mouse mouse = Mouse.current;
             if (mouse == null) return;

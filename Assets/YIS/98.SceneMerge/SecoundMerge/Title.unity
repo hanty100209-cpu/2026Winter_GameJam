@@ -278,7 +278,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Button
+  m_text: "\uC124\uC815"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 39af40cee2932944c8f0b1af5b928322, type: 2}
   m_sharedMaterial: {fileID: -4092398892570211064, guid: 39af40cee2932944c8f0b1af5b928322, type: 2}
@@ -449,6 +449,7 @@ GameObject:
   - component: {fileID: 568510041}
   - component: {fileID: 568510040}
   - component: {fileID: 568510039}
+  - component: {fileID: 568510042}
   m_Layer: 5
   m_Name: Button (2)
   m_TagString: Untagged
@@ -550,6 +551,21 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &568510042
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 568510037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddaad4bd726b50b1aa865a500709cbc4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KTH_ExitButton
+  hoverScale: 1.08
+  pressScale: 0.94
+  scaleDuration: 0.12
 --- !u!222 &568510041
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -996,6 +1012,7 @@ GameObject:
   - component: {fileID: 1309563445}
   - component: {fileID: 1309563444}
   - component: {fileID: 1309563443}
+  - component: {fileID: 1309563446}
   m_Layer: 5
   m_Name: Button (1)
   m_TagString: Untagged
@@ -1105,6 +1122,22 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1309563441}
   m_CullTransparentMesh: 1
+--- !u!114 &1309563446
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1309563441}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4128cd64a9c1ef7be5f33dcbcd58b400, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::KTH_SettingButton
+  hoverScale: 1.08
+  pressScale: 0.94
+  scaleDuration: 0.12
+  settingPanel: {fileID: 1551865917}
 --- !u!1 &1340153298
 GameObject:
   m_ObjectHideFlags: 0
@@ -1419,6 +1452,68 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!1001 &1551865916
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3655911087759991337, guid: 4f8d6ddc3eab4b245a359f73cf735b00, type: 3}
+      propertyPath: m_Name
+      value: TitleSettings_HTY
+      objectReference: {fileID: 0}
+    - target: {fileID: 5458529235921079799, guid: 4f8d6ddc3eab4b245a359f73cf735b00, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5458529235921079799, guid: 4f8d6ddc3eab4b245a359f73cf735b00, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5458529235921079799, guid: 4f8d6ddc3eab4b245a359f73cf735b00, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5458529235921079799, guid: 4f8d6ddc3eab4b245a359f73cf735b00, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5458529235921079799, guid: 4f8d6ddc3eab4b245a359f73cf735b00, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5458529235921079799, guid: 4f8d6ddc3eab4b245a359f73cf735b00, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5458529235921079799, guid: 4f8d6ddc3eab4b245a359f73cf735b00, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5458529235921079799, guid: 4f8d6ddc3eab4b245a359f73cf735b00, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5458529235921079799, guid: 4f8d6ddc3eab4b245a359f73cf735b00, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5458529235921079799, guid: 4f8d6ddc3eab4b245a359f73cf735b00, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 4f8d6ddc3eab4b245a359f73cf735b00, type: 3}
+--- !u!1 &1551865917 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3655911087759991337, guid: 4f8d6ddc3eab4b245a359f73cf735b00, type: 3}
+  m_PrefabInstance: {fileID: 1551865916}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1894658050
 GameObject:
   m_ObjectHideFlags: 0
@@ -1476,7 +1571,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Button
+  m_text: "\uC885\uB8CC"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 39af40cee2932944c8f0b1af5b928322, type: 2}
   m_sharedMaterial: {fileID: -4092398892570211064, guid: 39af40cee2932944c8f0b1af5b928322, type: 2}
@@ -1690,6 +1785,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3452d2a42b740694dafd73f6c781dfcb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JCY.StartButton
+  hoverScale: 1.08
+  pressScale: 0.94
+  scaleDuration: 0.12
   tinyWorldCamera: {fileID: 0}
   titleUI: {fileID: 1429515675}
   mainGameSceneName: MainGame
@@ -1705,3 +1803,4 @@ SceneRoots:
   - {fileID: 72073063}
   - {fileID: 482696929}
   - {fileID: 1355349225}
+  - {fileID: 1551865916}

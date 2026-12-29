@@ -35,25 +35,26 @@ namespace HTY.Hud
             UnityEngine.Object.Destroy(hand.gameObject);
         }
 
-        /// <summary>꺼 둔 재료를 들고 들어와 원래 자리에 놓고 빈손으로 나간다.</summary>
+        /// <summary>제자리에 갓 만든 재료를 들고 들어와 원래 자리에 놓고 빈손으로 나간다.</summary>
         public IEnumerator Place(KTH_Food food)
         {
             Vector3 home = food.transform.position;
             Vector3 front = GetFront(home);
             Vector3 outside = GetOutside(front);
 
-            // KTH_Food가 제자리에서 감염 면적을 재도록 한 프레임 켜 둔 다음 옮긴다.
+            // KTH_Food가 제자리에서 감염 면적을 재도록 한 프레임 둔 다음 옮긴다.
             var renderer = food.GetComponent<SpriteRenderer>();
             renderer.enabled = false;
-            food.gameObject.SetActive(true);
             yield return null;
             SetColliders(food, false);
+            food.enabled = false; // 들고 오는 동안 쥐가 노리지 않게 한다.
             renderer.enabled = true;
 
             Transform hand = CreateHand(outside);
             yield return Move(outside, front, moveTime, hand, food.transform);
             yield return Move(front, home, gripTime, food.transform);
             SetColliders(food, true);
+            food.enabled = true;
             yield return Move(front, GetOutside(front), moveTime, hand);
             UnityEngine.Object.Destroy(hand.gameObject);
         }

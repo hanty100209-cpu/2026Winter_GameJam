@@ -1,0 +1,30 @@
+/* 색은 GameHud_HTY.uss의 변수를 쓴다 */
+.ending {
+    position: absolute;
+    left: 0; top: 0; right: 0; bottom: 0;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 1s;
+}
+
+.ending--happy { background-color: rgb(18, 38, 22); }
+.ending--bad { background-color: rgb(30, 14, 16); }
+.ending--shown { opacity: 1; }
+
+/* 위에서부터 차례로 떠오른다 */
+.ending__kind, .ending__title, .ending__text, .ending__buttons {
+    opacity: 0;
+    translate: 0 16px;
+    transition: opacity 0.6s, translate 0.6s;
+}
+
+.ending--shown .ending__kind, .ending--shown .ending__title, .ending--shown .ending__text, .ending--shown .ending__buttons { opacity: 1; translate: 0 0; }
+.ending__kind { transition-delay: 0.8s; font-size: 24px; -unity-font-style: bold; }
+.ending__title { transition-delay: 1.2s; font-size: 68px; -unity-font-style: bold; color: var(--hud-text); }
+.ending__text { transition-delay: 1.9s; font-size: 22px; -unity-text-align: middle-center; white-space: normal; color: var(--hud-text); }
+.ending__buttons { transition-delay: 2.7s; flex-direction: row; margin-top: 40px; }
+.hud .ending__text { margin-top: 20px; }
+.ending--happy .ending__kind { color: var(--hud-mutated); }
+.ending--bad .ending__kind { color: rgb(255, 130, 112); }
+.ending__button { width: 160px; height: 48px; margin: 0 10px; font-size: 18px; }
