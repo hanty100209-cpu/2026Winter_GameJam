@@ -22,6 +22,8 @@ namespace HTY.Settings
             GameHud_HTY.ApplyFont(root, font);
             view = new SettingsView_HTY(root, Close);
 
+            JunPanelCrt.Cover(root.Q(className: "settings--center"), transform);
+
             VisualElement backdrop = root.Q("settings-backdrop");
             backdrop.RegisterCallback<ClickEvent>(click =>
             {
@@ -29,7 +31,11 @@ namespace HTY.Settings
             });
         }
 
-        void OnDisable() => PlayerPrefs.Save();
+        void OnDisable()
+        {
+            PlayerPrefs.Save();
+            foreach (JunPanelCrt cover in GetComponentsInChildren<JunPanelCrt>(true)) Destroy(cover.gameObject); // 다시 열 때 새로 덮는다
+        }
 
         void Update() => view.Refresh();
 

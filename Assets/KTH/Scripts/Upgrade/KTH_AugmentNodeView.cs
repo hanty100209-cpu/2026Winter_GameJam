@@ -29,6 +29,7 @@ public class KTH_AugmentNodeView : MonoBehaviour
     private static readonly int LiquidColorId = Shader.PropertyToID("_LiquidColor");
     private static readonly int EmptyColorId = Shader.PropertyToID("_EmptyColor");
 
+    private const float CharacterDot = 7f; // 가운데 캐릭터의 도트 하나 크기
     private const float SpecialSize = 150f; // 이보다 큰 노드는 화려하게 꾸민다
     /// <summary>가장 비싼 스킬처럼 크게 놓은 노드인지.</summary>
     public static bool IsSpecial(KTH_AugmentNode node) => node.size >= SpecialSize && !node.unlockedAtStart;
@@ -39,6 +40,8 @@ public class KTH_AugmentNodeView : MonoBehaviour
     private int shownLevel = -1;
 
     public KTH_AugmentNode Node { get; private set; }
+    /// <summary>노드의 그림. 가운데 노드에서는 우리 캐릭터다.</summary>
+    public RectTransform Icon => icon.rectTransform;
     /// <summary>꾹 누르기. 되풀이할 일은 증강 창이 정한다.</summary>
     public HoldButton_JCY Hold { get; private set; }
     /// <summary>도트 칸에 맞춘 제자리.</summary>
@@ -68,11 +71,20 @@ public class KTH_AugmentNodeView : MonoBehaviour
         // 아이콘의 도트 하나가 노드의 도트와 같은 크기가 되게 한다. 진화 노드와 큰 노드는 조금 키운다.
         if (icon.enabled) icon.rectTransform.sizeDelta = node.icon.rect.size * (pixelSize * (node.size >= SpecialSize ? 1.5f : node.IsUpgrade ? 1f : 1.25f));
         skin.Setup(node.id.GetHashCode(), pixelSize, diameter, node.IsUpgrade, isSpecial);
+        if (node.unlockedAtStart) ShowCharacter();
         Hold = button.gameObject.AddComponent<HoldButton_JCY>();
         button.onClick.AddListener(() =>
         {
             if (!Hold.WasHeld) onClick(node); // 꾹 눌러 강화한 뒤 손을 떼는 것은 클릭이 아니다
         });
+    }
+
+    /// <summary>시작 노드는 둥근 포자 대신 캐릭터만 보여 준다.</summary>
+    private void ShowCharacter()
+    {
+        ring.enabled = fill.enabled = skin.enabled = false;
+        icon.rectTransform.sizeDelta = Node.icon.rect.size * CharacterDot;
+        icon.raycastTarget = true; // 테두리 대신 그림을 눌러 고른다
     }
 
     public void Show(int level, bool isUnlocked, JunNodeState state, bool isSelected, Color ringColor, Color unlockedFillColor, Color emptyFillColor)
