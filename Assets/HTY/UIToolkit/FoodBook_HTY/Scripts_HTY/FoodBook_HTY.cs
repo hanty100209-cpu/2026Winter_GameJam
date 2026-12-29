@@ -41,6 +41,19 @@ namespace HTY.Hud
 
         public bool IsOpen => root != null && !backdrop.ClassListContains(HiddenClass);
 
+        /// <summary>음식 ID별 해석도. 저장할 때 쓴다.</summary>
+        public IReadOnlyDictionary<string, int> Record => analysis;
+
+        /// <summary>저장해 둔 해석도를 되돌린다.</summary>
+        public void Restore(string id, int level)
+        {
+            IngredientSO_HTY food = foodList.Find(id);
+            if (food == null || level <= 0) return;
+            analysis[food.Id] = Mathf.Min(level, food.MaxAnalysis);
+            if (root != null) Refresh();
+            KnownFoodsChanged?.Invoke();
+        }
+
         public bool IsInfected(string id) => analysis.ContainsKey(id);
 
         /// <summary>해석도. 아직 감염시키지 않은 음식은 0.</summary>
@@ -233,8 +246,8 @@ namespace HTY.Hud
             infectionFill.style.width = Length.Percent(known ? 100f * food.Infection / highest : 0f);
 
             int level = GetAnalysis(food.Id);
-            bool maxed = level >= food.MaxAnalysis;
             analysisLabel.text = known ? $"{level}/{food.MaxAnalysis}" : Unknown;
+            bool maxed = level >= food.MaxAnalysis;
             speedLabel.text = known ? $"감염 속도 +{SpeedBonus(food)}%{(maxed ? " (최대)" : "")}" : "";
             analysisFill.style.width = Length.Percent(100f * level / food.MaxAnalysis);
 

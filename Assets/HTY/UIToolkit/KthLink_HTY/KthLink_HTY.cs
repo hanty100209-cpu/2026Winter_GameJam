@@ -31,6 +31,7 @@ namespace HTY.Hud
         readonly HashSet<KTH_Food> linkedFoods = new HashSet<KTH_Food>();
         bool augmentOpen, choosingNodes, nextDayPressed;
         float fullMoisture; // 수분 막대가 가득 찬 것으로 보이는 양
+        float shownMoistureGain; // 도감에 적어 둔 수분 배율
 
         /// <summary>노드 창.</summary>
         public KTH_AugmentPanel Panel => augmentPanel;
@@ -53,14 +54,22 @@ namespace HTY.Hud
         {
             hud.Nutrition = currency.Get(KTH_Currency.Nutrition);
 
-            JunBalance balance = JunBalance.Current;
-            foreach (JunBalance.Food food in balance.foods)
-                book.SetGains(food.id, Mathf.RoundToInt(food.nutrition), Mathf.RoundToInt(food.moisture), Mathf.RoundToInt(food.lost));
+            if (KTH_FoodManager.Instance != null) KTH_FoodManager.Instance.FoodSpeed = book.GetInfectSpeed; // 많이 썩혀 본 음식일수록 빨리 썩는다
+            ShowGains();
+        }
+
+        // 도감의 수분은 수분 노드에 따라 달라지므로, 바뀔 때마다 다시 적는다.
+        void ShowGains()
+        {
+            shownMoistureGain = network.Stats.Get(KTH_MyceliumStat.MoistureGain, 0f);
+            foreach (JunBalance.Food food in JunBalance.Current.foods)
+                book.SetGains(food.id, Mathf.RoundToInt(food.nutrition), Mathf.RoundToInt(food.moisture * shownMoistureGain), Mathf.RoundToInt(food.lost));
         }
 
         void Update()
         {
             ShowMoisture();
+            if (shownMoistureGain != network.Stats.Get(KTH_MyceliumStat.MoistureGain, 0f)) ShowGains();
             if (freeNodeKey != Key.None && Keyboard.current != null && Keyboard.current[freeNodeKey].wasPressedThisFrame) ToggleFreeNodes();
 
             bool open = augmentPanel.gameObject.activeInHierarchy;

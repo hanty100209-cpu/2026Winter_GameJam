@@ -75,8 +75,8 @@ public class JunBalance : ScriptableObject
     [Serializable]
     public class RootRules
     {
-        [JunLabel("누르고 있어야 하는 시간 (초)")] public float holdTime = 0.28f;
-        [JunLabel("  이만큼 움직이면 가지 (픽셀)")] public float holdSlip = 8f;
+        [JunLabel("당긴 채 멈춰 있어야 하는 시간 (초)")] public float holdTime = 0.45f;
+        [JunLabel("  이만큼 움직이면 다시 재기 (픽셀)")] public float holdSlip = 8f;
         [JunLabel("1초에 더 드는 수분")] public float cost = 3f;
         [JunLabel("뿌리 가닥 수")] public int count = 2;
         [JunLabel("가닥이 나오는 간격 (초)")] public float every = 0.4f;

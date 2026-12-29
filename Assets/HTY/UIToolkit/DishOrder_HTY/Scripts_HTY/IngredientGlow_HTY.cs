@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using HTY.Food;
@@ -8,10 +7,9 @@ using UnityEngine.Rendering;
 namespace HTY.Hud
 {
     /// <summary>
-    /// 주문된 요리의 재료를 냉장고 안에서 테두리로 빛나게 한다.
-    /// 요리에 들어가는 재료는 모두 빛나고, 변이(완전 감염)된 것은 다른 색으로 바뀐다.
+    /// 오늘 가져갈 재료를 냉장고 안에서 테두리로 빛나게 한다.
+    /// 가져갈 재료는 모두 빛나고, 변이(완전 감염)된 것은 다른 색으로 바뀐다.
     /// 음식이 놓인 각도와 원근에 맞도록, 카메라가 보는 그대로 모델의 모양을 떠서 그 둘레를 빛낸다.
-    /// 레시피 북에 아직 없어서 물음표로 보이는 재료는 빛나지 않는다.
     /// </summary>
     [DefaultExecutionOrder(10500)] // KTH_FoodModel(10000)이 모델의 보임을 정한 뒤에 따라간다
     public class IngredientGlow_HTY : MonoBehaviour
@@ -45,7 +43,6 @@ namespace HTY.Hud
         }
 
         readonly List<Glow> glows = new List<Glow>();
-        FoodBook_HTY book;
         MaterialPropertyBlock block;
         Mesh quad;
         Camera view;
@@ -75,14 +72,13 @@ namespace HTY.Hud
             command.Release();
         }
 
-        /// <summary>냉장고에서 이 요리의 재료를 모두 찾아 빛나게 한다.</summary>
-        public void Show(DishSO_HTY dish, FoodBook_HTY foodBook)
+        /// <summary>냉장고에서 이 ID의 음식을 모두 찾아 빛나게 한다.</summary>
+        public void Show(IReadOnlyCollection<string> foodIds)
         {
             Hide();
-            book = foodBook;
             foreach (KTH_Food food in FindObjectsByType<KTH_Food>(FindObjectsSortMode.None))
             {
-                if (dish.Ingredients.Any(i => i != null && string.Equals(i.Id, food.FoodId, StringComparison.OrdinalIgnoreCase)))
+                if (foodIds.Contains(food.FoodId))
                     glows.Add(Create(food));
             }
         }
@@ -115,8 +111,8 @@ namespace HTY.Hud
             int count = 0;
             foreach (Glow glow in glows)
             {
-                // 쥐가 다 먹으면 없어지고, 주문 중에 레시피 북에 오르면 그때부터 빛난다. 화면 밖에서는 모델이 꺼져 있다.
-                bool isShown = glow.food != null && glow.model != null && glow.model.enabled && count < MaxNumber && book.IsInfected(glow.food.FoodId);
+                // 쥐가 다 먹으면 없어진다. 화면 밖에서는 모델이 꺼져 있다.
+                bool isShown = glow.food != null && glow.model != null && glow.model.enabled && count < MaxNumber;
                 glow.renderer.enabled = isShown;
                 glow.number = isShown ? ++count : 0;
                 if (!isShown) continue;

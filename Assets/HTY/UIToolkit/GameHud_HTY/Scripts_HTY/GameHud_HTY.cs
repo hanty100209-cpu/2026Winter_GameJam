@@ -31,6 +31,7 @@ namespace HTY.Hud
         SettingsView_HTY settings;
         FoodBook_HTY book;
         int nutrition, survivors;
+        bool isNodeWindow, isPaused;
         // 화면에 보이는 남은 승객. 실제 값(survivors)은 바로 바뀌고 이 숫자만 천천히 따라간다.
         int shownSurvivors, rollFrom, rollTo;
         float rollElapsed;
@@ -73,6 +74,8 @@ namespace HTY.Hud
         public void SetNodeWindow(bool open)
         {
             bar.SetNodeWindow(open);
+            isNodeWindow = open;
+            if (open) isPaused = false; // 이제부터는 노드 창이 멈추고 푼다
             if (!open) return;
             settingsPanel.AddToClassList(HiddenClass);
             book.Close();
@@ -102,7 +105,12 @@ namespace HTY.Hud
             JunPanelCrt.Cover(root.Q("ending"), transform);
         }
 
-        void OnDisable() => PlayerPrefs.Save();
+        void OnDisable()
+        {
+            if (isPaused) Time.timeScale = 1f;
+            isPaused = false;
+            PlayerPrefs.Save();
+        }
 
         void ToggleBook()
         {
@@ -120,7 +128,17 @@ namespace HTY.Hud
         void Update()
         {
             settings.Refresh();
+            PauseWhileReading();
             RollSurvivors();
+        }
+
+        // 설정이나 도감을 보는 동안에는 수분이 마르지 않게 게임을 멈춘다.
+        void PauseWhileReading()
+        {
+            bool isReading = !isNodeWindow && (book.IsOpen || !settingsPanel.ClassListContains(HiddenClass));
+            if (isReading == isPaused || (isReading && Time.timeScale == 0f)) return; // 다른 곳에서 멈춘 것은 건드리지 않는다
+            isPaused = isReading;
+            Time.timeScale = isReading ? 0f : 1f;
         }
 
         // 줄어들 때만 숫자를 하나씩 훑으며 내려간다. 처음엔 빠르고 끝으로 갈수록 느려진다.

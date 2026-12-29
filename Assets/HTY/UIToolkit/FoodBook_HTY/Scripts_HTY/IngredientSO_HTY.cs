@@ -38,7 +38,7 @@ namespace HTY.Hud
         [Tooltip("해석도 최대치. 해석도는 한 번 감염시킬 때마다 1씩 오른다")]
         [SerializeField, Min(1)] int maxAnalysis = 10;
         [Tooltip("해석도 1마다 이 재료의 감염이 몇 % 빨라지는지")]
-        [SerializeField, Min(0)] int speedPerAnalysis = 10;
+        [SerializeField, Min(0)] int speedPerAnalysis = 5;
 
         public string Id => id;
         public string DisplayName => displayName;

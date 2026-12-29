@@ -31,7 +31,11 @@ public class KTH_AugmentPanZoom : MonoBehaviour, IBeginDragHandler, IDragHandler
     /// <summary>노드가 없는 빈 곳을 눌렀을 때.</summary>
     public event Action BackgroundClicked;
 
-    private void OnDisable() => content.DOKill();
+    private void OnDisable()
+    {
+        content.DOKill();
+        isFocused = false; // 다음 날로 넘어가는 연출은 화면을 잡은 채로 창을 닫으므로, 다시 열 때 조작이 막혀 있지 않게 푼다
+    }
 
     public void OnPointerClick(PointerEventData eventData)
     {

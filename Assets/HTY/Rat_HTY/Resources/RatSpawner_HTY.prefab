@@ -46,9 +46,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HTY.Rat.RatSpawner_HTY
   ratPrefab: {fileID: 534551723419141615, guid: 9485236f97808624cb5de3f53213982f, type: 3}
   network: {fileID: 0}
-  count: 14
+  count: 8
   heightRange: {x: -50, y: 40}
-  bottomBias: 3
+  bottomBias: 1.5
   shelfPerRat: 10
   edgeMargin: 1.2
   depthRange: {x: 0.4, y: 1.6}

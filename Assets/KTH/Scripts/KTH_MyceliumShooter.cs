@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 /// <summary>
 /// 마디나 줄기를 잡아당겨 균사를 쏘는 입력 처리.
 /// 마우스는 어디로든 자유롭게 움직이고, 화살표 길이만 사거리 안으로 제한된다.
-/// 뿌리를 얻은 뒤에는, 잡은 채로 가만히 누르고 있으면 뿌리가 마우스 쪽으로 자란다. 떼면 멈춘다.
+/// 뿌리를 얻은 뒤에는, 화살표를 당긴 채 멈춰서 꾹 누르고 있으면 뿌리가 마우스 쪽으로 자란다. 떼면 멈춘다.
 /// </summary>
 public class KTH_MyceliumShooter : MonoBehaviour
 {
@@ -33,9 +33,8 @@ public class KTH_MyceliumShooter : MonoBehaviour
     private Vector2 direction;
     private float length;
     private float pressTime = float.NegativeInfinity; // 아직 아무것도 잡지 못한 누르기를 시작한 시각
-    private float holdTime;      // 잡은 채로 가만히 누르고 있은 시간
-    private bool canRoot;        // 잡은 뒤 아직 끌지 않았는지
-    private Vector2 pressScreen; // 잡은 순간의 마우스 위치 (픽셀)
+    private float holdTime;      // 화살표를 당긴 채 멈춰 있은 시간
+    private Vector2 holdScreen;  // 멈춘 것으로 보고 재기 시작한 마우스 위치 (픽셀)
 
     /// <summary>발사할 수 있을 만큼 당겨서 화살표가 보이는지.</summary>
     public bool HasArrow => aiming && length >= settings.MinLength;
@@ -86,7 +85,7 @@ public class KTH_MyceliumShooter : MonoBehaviour
         Pointer pointer = Pointer.current;
         if (pointer == null || !TryGetWorldPoint(pointer.position.ReadValue(), out Vector2 mouse)) return;
 
-        if (!network.Day.CanShoot)
+        if (!network.Day.CanShoot || Time.timeScale == 0f)
         {
             aiming = false;
             network.EndRoot();
@@ -111,9 +110,8 @@ public class KTH_MyceliumShooter : MonoBehaviour
             pressTime = float.NegativeInfinity;
             origin = grabPoint;
             pressPoint = mouse;
-            pressScreen = pointer.position.ReadValue();
+            holdScreen = pointer.position.ReadValue();
             holdTime = 0f;
-            canRoot = network.HasRoot;
         }
 
         UpdateAim(mouse);
@@ -134,14 +132,15 @@ public class KTH_MyceliumShooter : MonoBehaviour
         DrawAim();
     }
 
-    /// <summary>잡은 자리에서 움직이지 않고 정해진 시간만큼 누르고 있었는지. 한 번이라도 끌었으면 가지로 본다.</summary>
+    /// <summary>화살표를 당긴 채 정해진 시간만큼 멈춰 있었는지. 마우스를 움직이면 처음부터 다시 잰다.</summary>
     private bool IsHeldStill(Vector2 screenPoint)
     {
-        if (!canRoot) return false;
+        if (!network.HasRoot) return false;
         JunBalance.RootRules rules = JunBalance.Current.root;
-        if (Vector2.Distance(screenPoint, pressScreen) > rules.holdSlip)
+        if (!HasArrow || Vector2.Distance(screenPoint, holdScreen) > rules.holdSlip)
         {
-            canRoot = false;
+            holdScreen = screenPoint;
+            holdTime = 0f;
             return false;
         }
         holdTime += Time.deltaTime;

@@ -15,11 +15,11 @@ using Random = UnityEngine.Random;
 namespace HTY.Hud
 {
     /// <summary>
-    /// 사람들이 주문하는 요리. 하루가 시작되면 무작위 요리를 정하고 재료를 빛나게 한다. 수분이 다 마르면 사람이 냉장고에서 그 재료를 꺼내 간다.
+    /// 사람들이 가져갈 재료. 하루가 시작되면 뚫린 층에서 재료 종류를 무작위로 정하고 빛나게 한다. 수분이 다 마르면 사람이 냉장고에서 그 재료를 꺼내 간다.
     /// 꺼내 간 재료가 변이(완전 감염)되어 있으면 생존 인간 수가 줄고 영양을 더 얻는다. 0명이 되면 해피 엔딩이고, 마지막 날을 정해 두었다면 그날까지 남아 있을 때 배드 엔딩이다.
     /// 재료의 자리는 하루가 시작할 때 난이도에 맞춰 무작위로 정해진다(FoodPlacement_HTY).
-    /// 하루에 요리 하나를 받는다. 하루가 끝나면 노드를 찍고, 다음 날에는 균사와 음식이 처음으로 돌아간다. 영양, 노드, 선반의 손상은 남는다.
-    /// 사람 수, 요리의 재료 수, 보너스 같은 수치는 JunBalance에 있다.
+    /// 하루에 한 번 가져간다. 하루가 끝나면 노드를 찍고, 다음 날에는 균사와 음식이 처음으로 돌아간다. 영양, 노드, 선반의 손상은 남는다.
+    /// 사람 수, 가져갈 재료 수, 보너스 같은 수치는 JunBalance에 있다.
     /// </summary>
     public class DishOrder_HTY : MonoBehaviour
     {
@@ -41,37 +41,17 @@ namespace HTY.Hud
         }
 
         [SerializeField] GameHud_HTY hud;
-        [Tooltip("이 목록에서 무작위로 고른다. 냉장고에 재료가 하나도 없는 요리는 나오지 않는다")]
-        [SerializeField] MenuList_HTY menuList;
         [SerializeField] KthLink_HTY link;
         [Tooltip("재료를 테두리로 빛나게 한다. 비워 두면 Resources의 IngredientGlow_HTY 프리팹을 쓴다")]
         [SerializeField] IngredientGlow_HTY glow;
         [Tooltip("쥐를 풀어 놓고, 다음 날에 처음 자리로 돌린다. 비워 두면 Resources의 RatSpawner_HTY 프리팹을 쓴다")]
         [SerializeField] RatSpawner_HTY rats;
 
-        /// <summary>하루 동안 주문되는 요리의 등급 범위. 등급은 그 요리에서 가장 어려운 재료의 별 개수다.</summary>
-        [Serializable]
-        class DayGrade
-        {
-            [Range(1, IngredientSO_HTY.MaxStars)] public int min = 1;
-            [Range(1, IngredientSO_HTY.MaxStars)] public int max = IngredientSO_HTY.MaxStars;
-        }
-
         [Header("시작 지점")]
         [Tooltip("균사가 시작하는 높이. 냉장고 맨 위 칸이다")]
         [SerializeField] float startHeight = 48.6f;
         [Tooltip("시작할 때 카메라가 보는 높이")]
         [SerializeField] float startViewHeight = 46.05f;
-
-        [Header("일차")]
-        [Tooltip("일차별 요리 등급. 위에서부터 1일차, 2일차이고 마지막 줄은 그 뒤로 계속 쓴다")]
-        [SerializeField] List<DayGrade> dayGrades = new List<DayGrade>
-        {
-            new DayGrade { min = 1, max = 2 },
-            new DayGrade { min = 2, max = 3 },
-            new DayGrade { min = 3, max = 4 },
-            new DayGrade { min = 4, max = 5 }
-        };
 
         [Header("시간")]
         [Tooltip("하루가 끝나고 노드 창이 열릴 때까지의 시간 (초). 그림자 컷신이 나온 날에는 기다리지 않고 바로 열린다")]
@@ -81,7 +61,6 @@ namespace HTY.Hud
         [SerializeField] FridgeHand_HTY hand = new FridgeHand_HTY();
 
         readonly List<Slot> slots = new List<Slot>();
-        FoodBook_HTY book;
         List<KTH_Food> taken; // 오늘 사람이 가져가는 재료
         FoodPlacement_HTY placement;
         JunFoodLayout shelfLayout;
@@ -94,8 +73,8 @@ namespace HTY.Hud
 
         /// <summary>며칠째인지. 1부터 시작한다.</summary>
         public int Day { get; private set; } = 1;
-        /// <summary>지금 주문된 요리. 주문이 없으면 null.</summary>
-        public DishSO_HTY Current { get; private set; }
+        /// <summary>오늘 가져갈 재료의 음식 ID. 정해지지 않았으면 null.</summary>
+        public IReadOnlyCollection<string> Current { get; private set; }
         public bool IsEnded { get; private set; }
         /// <summary>RestartDay를 부른 뒤 냉장고가 처음으로 돌아갈 때까지 true.</summary>
         public bool IsRestarting { get; private set; }
@@ -160,23 +139,21 @@ namespace HTY.Hud
 
         IEnumerator Start()
         {
-            book = hud.GetComponent<FoodBook_HTY>();
             VisualElement root = hud.GetComponent<UIDocument>().rootVisualElement;
             ending = new EndingView_HTY(root);
             CreateSlots();
 
             yield return null; // 저장한 노드와 수분이 되돌아온 뒤에 시작한다
-            DishSO_HTY last = null;
+            while (FindFirstObjectByType<JunTitleCover>() != null) yield return null; // 타이틀에서 온 어두운 화면이 걷힌 뒤에 하루를 시작한다
             while (true)
             {
-                Current = PickDish(last);
+                Current = PickMenu();
                 if (Current == null)
                 {
                     yield return new WaitForSeconds(1f); // 냉장고에 재료가 생길 때까지 기다린다.
                     continue;
                 }
-                last = Current;
-                glow.Show(Current, book);
+                glow.Show(Current);
                 network.Day.Play();
                 while (!network.Day.IsOver && !IsRestarting) yield return null;
                 glow.Hide();
@@ -209,58 +186,34 @@ namespace HTY.Hud
             if (IsEnded) Time.timeScale = 1f; // 엔딩에서 씬을 떠나도 다음 씬이 멈춰 있지 않게 한다.
         }
 
-        // 지금 닿을 수 있는 재료로 된 요리를 먼저, 그중 오늘 등급과 재료 수에 가까운 요리를 고른다.
-        // 같은 요리가 연달아 나오지 않게 하되, 만들 수 있는 요리가 하나뿐이면 다시 낸다.
-        DishSO_HTY PickDish(DishSO_HTY last)
-        {
-            List<KTH_Food> foods = FindFoods();
-            List<KTH_Food> open = foods.FindAll(CanReach);
-            List<DishSO_HTY> dishes = menuList.dishes.FindAll(dish => dish != null
-                && dish.Ingredients.Any(i => i != null && foods.Exists(food => IsSame(food, i))));
-            if (dishes.Count > 1) dishes.Remove(last);
-            KeepNearest(dishes, dish => dish.Ingredients.Count(i => i != null && !open.Exists(food => IsSame(food, i))));
-            // 새로 뚫은 깊은 층의 재료가 든 요리를 먼저 주문한다. 깊은 층일수록 승객이 많이 준다.
-            KeepNearest(dishes, dish => -dish.Ingredients.Max(i => i == null ? 0 : open.Where(food => IsSame(food, i)).Select(food => food.Floor).DefaultIfEmpty(0).Max()));
-            KeepNearest(dishes, GetGradeGap);
-            int wanted = Rules.menuStart + (Day - 1) / Mathf.Max(1, Rules.menuEvery);
-            KeepNearest(dishes, dish => Mathf.Abs(dish.Ingredients.Count(i => i != null) - wanted));
-            return dishes.Count > 0 ? dishes[Random.Range(0, dishes.Count)] : null;
-        }
-
-        static void KeepNearest(List<DishSO_HTY> dishes, Func<DishSO_HTY, int> getGap)
-        {
-            if (dishes.Count == 0) return;
-            int nearest = dishes.Min(getGap);
-            dishes.RemoveAll(dish => getGap(dish) > nearest);
-        }
-
         // 뚫지 않은 층이나 뿌리 없이는 못 여는 껍질 속의 음식은 아직 썩힐 수 없다.
         bool CanReach(KTH_Food food) =>
             (shelves == null || food.Floor <= shelves.OpenFloor) && (food.Shell <= 0f || network.HasRoot);
 
-        // 오늘 나와야 할 등급에서 벗어난 정도. 범위 안이면 0이다.
-        int GetGradeGap(DishSO_HTY dish)
+        // 지금 닿을 수 있는 음식에서만 종류를 고르게 뽑는다. 날이 갈수록 종류가 늘어난다.
+        HashSet<string> PickMenu()
         {
-            if (dayGrades.Count == 0) return 0;
-            DayGrade today = dayGrades[Mathf.Min(Day, dayGrades.Count) - 1];
-            return Mathf.Max(0, today.min - dish.Grade, dish.Grade - today.max);
+            int count = Rules.menuStart + (Day - 1) / Mathf.Max(1, Rules.menuEvery);
+            var menu = new HashSet<string>(FindFoods()
+                .Where(CanReach)
+                .Select(food => food.FoodId)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(_ => Random.value)
+                .Take(Mathf.Max(1, count)), StringComparer.OrdinalIgnoreCase);
+            return menu.Count > 0 ? menu : null;
         }
 
         /// <summary>빛나던 재료를 냉장고에서 모두 가져가고, 다 썩은 재료마다 생존 인간 수를 줄이고 영양을 더 준다.</summary>
-        void Serve(DishSO_HTY dish)
+        void Serve(IReadOnlyCollection<string> menu)
         {
             List<KTH_Food> foods = FindFoods();
-            int infection = 0, count = 0, mutated = 0;
+            int infection = 0, mutated = 0;
             float bonus = 0f;
             taken = new List<KTH_Food>();
-            foreach (IngredientSO_HTY ingredient in dish.Ingredients.Where(i => i != null).Distinct())
+            foreach (string id in menu)
             {
-                count++;
-                List<KTH_Food> same = foods.FindAll(f => IsSame(f, ingredient));
-                // 레시피 북에 없어서 빛나지 않은 재료는 하나만 가져간다.
-                if (!book.IsInfected(ingredient.Id) && same.Count > 1) same.RemoveRange(1, same.Count - 1);
                 bool isMutated = false;
-                foreach (KTH_Food food in same)
+                foreach (KTH_Food food in foods.Where(f => IsSame(f, id)))
                 {
                     taken.Add(food);
                     if (food.IsFullyInfected)
@@ -275,7 +228,7 @@ namespace HTY.Hud
             foreach (KTH_Food food in taken) KeepFromRats(food); // 컷신은 이렇게 꺼진 음식을 보고 시작한다
 
             hud.Survivors -= Mathf.Min(infection, hud.Survivors);
-            if (mutated == count) bonus *= Rules.perfectScale;
+            if (mutated == menu.Count) bonus *= Rules.perfectScale;
             if (bonus > 0f) network.Day.GiveNutrition(bonus);
         }
 
@@ -362,6 +315,7 @@ namespace HTY.Hud
         IEnumerator ResetFridge(int day)
         {
             yield return transition.Darken();
+            KTH_CurrencyManager.Instance.Spend(KTH_Currency.Nutrition, network.Day.Earned); // 없던 일이 되는 하루에 번 영양도 되돌린다
             RestoreFridge(day);
             yield return null;
             yield return transition.Brighten(day);
@@ -411,7 +365,7 @@ namespace HTY.Hud
 
         static List<KTH_Food> FindFoods() => FindObjectsByType<KTH_Food>(FindObjectsSortMode.None).ToList();
 
-        static bool IsSame(KTH_Food food, IngredientSO_HTY ingredient) =>
-            string.Equals(food.FoodId, ingredient.Id, StringComparison.OrdinalIgnoreCase);
+        static bool IsSame(KTH_Food food, string id) =>
+            string.Equals(food.FoodId, id, StringComparison.OrdinalIgnoreCase);
     }
 }

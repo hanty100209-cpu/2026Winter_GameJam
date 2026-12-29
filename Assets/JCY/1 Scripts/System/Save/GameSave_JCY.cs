@@ -10,7 +10,7 @@ namespace JCY
     /// 하루가 시작될 때마다 노드, 영양, 생존 인간 수를 저장하고, 게임을 다시 켜면 그 일차의 처음부터 시작한다.
     /// 하루 중간에 바뀐 것은 저장하지 않으므로, 도중에 끄면 그날 한 일은 모두 없던 일이 된다.
     /// 재화와 노드 창이 있는 씬이면 저절로 생기므로 씬에 놓을 필요가 없다.
-    /// 음식 레시피 북의 기록은 저장하지 않는다. 소리 설정은 따로 저장된다.
+    /// 음식 레시피 북의 기록도 함께 저장한다. 소리 설정은 따로 저장된다.
     /// </summary>
     public class GameSave_JCY : MonoBehaviour
     {
@@ -86,6 +86,8 @@ namespace JCY
             var levels = new Dictionary<string, int>();
             foreach (SaveData_JCY.Node node in loaded.nodes) levels[node.id] = node.level;
             panel.SetLevels(levels, loaded.spentNutrition);
+            if (loaded.foods != null && hud.TryGetComponent(out FoodBook_HTY book))
+                foreach (SaveData_JCY.Node food in loaded.foods) book.Restore(food.id, food.level);
 
             currency.Set(KTH_Currency.Nutrition, loaded.nutrition);
             // 시작 수분은 노드에 따라 달라지므로 노드 다음에 넣는다.
@@ -107,6 +109,9 @@ namespace JCY
             };
             foreach (KeyValuePair<string, int> entry in panel.Levels)
                 data.nodes.Add(new SaveData_JCY.Node { id = entry.Key, level = entry.Value });
+            if (hud.TryGetComponent(out FoodBook_HTY book))
+                foreach (KeyValuePair<string, int> entry in book.Record)
+                    data.foods.Add(new SaveData_JCY.Node { id = entry.Key, level = entry.Value });
             SaveData_JCY.Write(sceneName, data);
         }
 
