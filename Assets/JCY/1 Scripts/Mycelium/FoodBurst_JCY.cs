@@ -58,11 +58,9 @@ namespace JCY
 
             Vector2 length = branchLength + Vector2.one * (bounds.size.x * lengthPerFoodWidth);
             length *= 1f + lengthPercent / 100f;
-            burst.Burst(center, branchCount, length, radius * 0.85f, food, rushSpeed);
+            burst.Burst(center, branchCount, length, food, rushSpeed);
 
             effect.Puff(center, 70, 7f, radius, dustColor);
-            effect.Ring(center, radius * 2.6f, 0.45f, dustColor);
-            effect.Ring(center, radius * 1.8f, 0.3f, Color.white);
             MyceliumSound_JCY.Play(MyceliumSfx_JCY.FoodBurst);
         }
     }
