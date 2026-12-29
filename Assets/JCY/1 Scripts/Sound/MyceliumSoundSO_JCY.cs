@@ -43,7 +43,7 @@ namespace JCY
         [SerializeField] private Sfx sporePop;
         [Tooltip("다 썩은 음식이 터질 때.")]
         [SerializeField] private Sfx foodBurst;
-        [Tooltip("음식이 뚫려 액체가 튈 때.")]
+        [Tooltip("다 감염된 음식에서 액체가 터져 나올 때.")]
         [SerializeField] private Sfx leak;
 
         [Header("이어지는 소리")]
