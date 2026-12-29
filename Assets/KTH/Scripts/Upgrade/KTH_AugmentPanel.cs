@@ -148,6 +148,9 @@ public class KTH_AugmentPanel : MonoBehaviour
         if (views.Count > 0) FitContent();
     }
 
+    /// <summary>이 창이 보여 주는 증강 트리.</summary>
+    public KTH_AugmentTree Tree => tree;
+
     /// <summary>노드의 현재 레벨. 아직 안 열었으면 0.</summary>
     public int GetLevel(KTH_AugmentNode node) => levels.GetValueOrDefault(node.id);
     /// <summary>열린 노드인지. 빈 노드는 살 수 없으므로 부모를 따라 저절로 열린다.</summary>

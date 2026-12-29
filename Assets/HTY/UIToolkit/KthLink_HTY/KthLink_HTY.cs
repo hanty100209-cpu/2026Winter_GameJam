@@ -23,8 +23,6 @@ namespace HTY.Hud
         [SerializeField] KTH_MyceliumNetwork network;
         [SerializeField] KTH_OnUpgrade augmentUI;
         [SerializeField] KTH_AugmentPanel augmentPanel;
-        [Tooltip("증강 창과 같은 트리. 다음 날에 시작 수분 특성을 다시 준다")]
-        [SerializeField] KTH_AugmentTree augmentTree;
         [Tooltip("KTH_FoodRewards.csv. 레시피 북의 얻는 영양과 수분을 실제 보상과 맞춘다")]
         [SerializeField] TextAsset rewardCsv;
 
@@ -130,7 +128,7 @@ namespace HTY.Hud
         // 시작 수분 특성은 찍은 순간 한 번만 주므로, 처음 양으로 되돌린 뒤 찍은 만큼 다시 준다.
         void GiveStartMoisture()
         {
-            foreach (KTH_AugmentNode node in augmentTree.nodes)
+            foreach (KTH_AugmentNode node in augmentPanel.Tree.nodes)
             {
                 if (node.ability is not KTH_NodeUpGrade_StartMoisture) continue;
                 for (int i = augmentPanel.GetLevel(node); i > 0; i--) node.ability.Apply(network);
