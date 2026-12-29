@@ -112,15 +112,15 @@
 .shapes { flex-direction: row; }
 
 .shape {
-    width: 22.5px; height: 27px;
+    width: 24px; height: 32px;
     margin-right: 5px;
-    -unity-background-image-tint-color: var(--book-paper-shade);
+    opacity: 0.22;
 }
 
-.shape--nutrition { background-image: url("Images_HTY/Seed_HTY.png"); }
-.shape--moisture { background-image: url("Images_HTY/Drop_HTY.png"); }
-.shape--nutrition.shape--filled { -unity-background-image-tint-color: var(--book-nutrition); }
-.shape--moisture.shape--filled { -unity-background-image-tint-color: var(--book-moisture); }
+/* 증강 창과 같은 KTH의 재화 아이콘 */
+.shape--nutrition { background-image: url("project://database/Assets/KTH/Sprites/NutritionIcon.png"); }
+.shape--moisture { background-image: url("project://database/Assets/KTH/Sprites/WaterIcon.png"); }
+.shape--filled { opacity: 1; }
 .level__text { font-size: 20px; -unity-font-style: bold; }
 .hud .level__text { margin-left: 5px; }
 

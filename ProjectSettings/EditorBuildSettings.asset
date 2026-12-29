@@ -6,11 +6,11 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/YIS/98.SceneMerge/FirstMerge/Title.unity
-    guid: 27f8615bfeb40104f9baa391001e770e
+    path: Assets/YIS/98.SceneMerge/SecoundMerge/Title.unity
+    guid: d5a7a6c86b45807409824669a1d17cbe
   - enabled: 1
-    path: Assets/YIS/98.SceneMerge/FirstMerge/MainGame.unity
-    guid: 80269435ba1b82a4783d27ebdf72f477
+    path: Assets/YIS/98.SceneMerge/SecoundMerge/MainGame.unity
+    guid: 47f2d57f1bce2354c98471648b49f14c
   - enabled: 1
     path: Assets/Scenes/SampleScene.unity
     guid: 99c9720ab356a0642a771bea13969a05

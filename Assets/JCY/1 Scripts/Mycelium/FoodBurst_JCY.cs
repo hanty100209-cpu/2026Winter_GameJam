@@ -25,9 +25,13 @@ namespace JCY
         private BranchBurst_JCY burst;
         private BurstEffect_JCY effect;
         private int branchCount;
+        private float lengthPercent;
 
         /// <summary>터질 때 나오는 가지 수를 늘린다. 음식 폭발 노드가 부른다.</summary>
         public void AddBranches(int amount) => branchCount = Mathf.Max(0, branchCount + amount);
+
+        /// <summary>터질 때 뻗는 가지를 늘린다. 20이면 +20%. 음식 폭발 범위 노드가 부른다.</summary>
+        public void AddLengthPercent(float amount) => lengthPercent = Mathf.Max(0f, lengthPercent + amount);
 
         private void Awake()
         {
@@ -59,6 +63,7 @@ namespace JCY
             float radius = Mathf.Min(bounds.extents.x, bounds.extents.y);
 
             Vector2 length = branchLength + Vector2.one * (bounds.size.x * lengthPerFoodWidth);
+            length *= 1f + lengthPercent / 100f;
             burst.Burst(center, branchCount, length, radius * 0.85f, food);
 
             food.transform.DOPunchScale(food.transform.localScale * punchScale, 0.45f, 7, 0.6f).SetLink(food.gameObject);

@@ -28,9 +28,11 @@
         <!-- 가운데 위: 재화(영양, 수분, 변이된 음식), 그 아래 따로 떨어진 생존 인간 수 -->
         <ui:VisualElement class="status-area" picking-mode="Ignore">
             <ui:VisualElement class="status" picking-mode="Ignore">
+                <ui:VisualElement class="currency-icon currency-icon--nutrition" picking-mode="Ignore" />
                 <ui:Label text="영양" class="status__label" />
                 <ui:Label name="nutrition-value" text="0" class="status__value status__value--nutrition" />
-                <ui:Label text="수분" class="status__label status__label--next" />
+                <ui:VisualElement class="currency-icon currency-icon--moisture currency-icon--next" picking-mode="Ignore" />
+                <ui:Label text="수분" class="status__label" />
                 <ui:Label name="moisture-value" text="0" class="status__value status__value--moisture" />
                 <ui:Label text="변이된 음식" class="status__label status__label--next" />
                 <ui:Label name="mutated-food-value" text="0" class="status__value status__value--mutated" />
@@ -81,6 +83,12 @@
         <ui:Button name="settings-button" class="round-button round-button--bottom-right" focusable="false">
             <ui:VisualElement class="round-button__ring" picking-mode="Ignore" />
             <ui:VisualElement class="icon icon--gear" picking-mode="Ignore" />
+        </ui:Button>
+
+        <!-- 오른쪽 아래, 레시피 북 왼쪽: 균사체가 시작하는 곳으로 화면을 옮긴다 -->
+        <ui:Button name="home-button" class="round-button round-button--home" focusable="false">
+            <ui:VisualElement class="round-button__ring" picking-mode="Ignore" />
+            <ui:VisualElement class="icon icon--home" picking-mode="Ignore" />
         </ui:Button>
 
         <!-- 화면을 덮는 창 (맨 위에 그려지도록 마지막에 둔다) -->
