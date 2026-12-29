@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: FoodFxList_HTY
   m_EditorClassIdentifier: Assembly-CSharp::HTY.Juice.FoodFxList_HTY
   atlas: {fileID: 2800000, guid: 3aa71ba0114444fa90db16d79abf2f83, type: 3}
-  amount: 1
+  amount: 0.6
   scale: 1
   foods:
   - foodId: Bread

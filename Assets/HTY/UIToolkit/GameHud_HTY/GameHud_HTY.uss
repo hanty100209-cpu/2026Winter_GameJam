@@ -23,6 +23,7 @@
 
 /* 증강 창처럼 화면을 덮는 창이 열렸을 때: 재화와 오른쪽 위 버튼만 남긴다 */
 .hud--compact #objective-area,
+.hud--compact #order-card,
 .hud--compact #book-button,
 .hud--compact #home-button,
 .hud--compact #settings-button,

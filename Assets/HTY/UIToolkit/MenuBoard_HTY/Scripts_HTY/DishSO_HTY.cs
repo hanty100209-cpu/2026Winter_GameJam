@@ -19,6 +19,19 @@ namespace HTY.Hud
         public string DisplayName => displayName;
         public Sprite Image => image;
         public IReadOnlyList<IngredientSO_HTY> Ingredients => ingredients;
+        /// <summary>요리의 등급. 가장 어려운 재료의 별 개수와 같다.</summary>
+        public int Grade
+        {
+            get
+            {
+                int grade = 1;
+                foreach (IngredientSO_HTY ingredient in ingredients)
+                {
+                    if (ingredient != null) grade = Mathf.Max(grade, ingredient.Stars);
+                }
+                return grade;
+            }
+        }
         public string Description => description;
     }
 }

@@ -32,6 +32,7 @@ namespace HTY.Hud
 
         [Header("상태")]
         [SerializeField, Min(0)] int nutrition;
+        [Tooltip("DishOrder_HTY가 있는 씬에서는 시작할 때 그쪽의 Start Survivors로 바뀐다")]
         [SerializeField, Min(0)] int survivors;
         [SerializeField, Min(0)] int moisture;
         [SerializeField, Min(0)] int mutatedFood;

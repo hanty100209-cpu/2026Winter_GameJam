@@ -23,7 +23,7 @@ namespace HTY.Juice
             public Color color;
         }
 
-        const int MaxStreaks = 300, MaxSpecks = 500;
+        const int MaxStreaks = 160, MaxSpecks = 200;
         const int SortingOrder = 18; // 균사와 터지는 가루(16)보다 위, 조준 화살표(20)와 사람 손(30)보다 아래
         const float EvenPeak = 2f;    // 셰이더가 두께를 고르게 그리는 값
         const float HeadPeak = 0.72f; // 머리 쪽이 두꺼워야 날아가는 방향이 보인다
@@ -36,6 +36,7 @@ namespace HTY.Juice
         readonly List<Vector2> shapes = new List<Vector2>();
         readonly List<int> triangles = new List<int>();
         Mesh mesh;
+        float depth;
 
         /// <summary>움직이고 있는 것의 수.</summary>
         public int Count => streaks.Count + specks.Count;
@@ -67,6 +68,7 @@ namespace HTY.Juice
             mesh = new Mesh { name = "StreakFx_HTY" };
             mesh.MarkDynamic();
             GetComponent<MeshFilter>().sharedMesh = mesh;
+            depth = transform.position.z;
             GetComponent<MeshRenderer>().sortingOrder = SortingOrder;
         }
 
@@ -77,6 +79,7 @@ namespace HTY.Juice
             float deltaTime = Mathf.Min(Time.deltaTime, 0.05f);
             UpdateStreaks(deltaTime);
             UpdateSpecks(deltaTime);
+            if (vertices.Count == 0 && mesh.vertexCount == 0) return; // 그릴 것도 지울 것도 없다
 
             mesh.Clear();
             mesh.SetVertices(vertices);
@@ -146,14 +149,16 @@ namespace HTY.Juice
 
         void AddQuad(Vector2 tail, Vector2 head, float thickness, float peak, Color color)
         {
-            Vector2 margin = Vector2.one * (thickness + 0.05f);
-            Vector2 min = Vector2.Min(tail, head) - margin, max = Vector2.Max(tail, head) + margin;
-            float z = transform.position.z;
+            // 선을 따라 눕힌 사각형이라 비스듬한 선도 빈 곳을 거의 칠하지 않는다.
+            Vector2 along = (head - tail).normalized;
+            if (along == Vector2.zero) along = Vector2.right;
+            along *= thickness + 0.05f;
+            Vector2 side = Vector2.Perpendicular(along);
             int first = vertices.Count;
-            vertices.Add(new Vector3(min.x, min.y, z));
-            vertices.Add(new Vector3(min.x, max.y, z));
-            vertices.Add(new Vector3(max.x, max.y, z));
-            vertices.Add(new Vector3(max.x, min.y, z));
+            AddVertex(tail - along - side);
+            AddVertex(tail - along + side);
+            AddVertex(head + along + side);
+            AddVertex(head + along - side);
             Color linear = color.linear; // 메시의 색은 SpriteRenderer와 달리 자동으로 변환되지 않는다
             for (int i = 0; i < 4; i++)
             {
@@ -168,5 +173,7 @@ namespace HTY.Juice
             triangles.Add(first + 2);
             triangles.Add(first + 3);
         }
+
+        void AddVertex(Vector2 position) => vertices.Add(new Vector3(position.x, position.y, depth));
     }
 }

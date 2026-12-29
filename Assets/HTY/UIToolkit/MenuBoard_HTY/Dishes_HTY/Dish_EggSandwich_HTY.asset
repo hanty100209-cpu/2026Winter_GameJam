@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8da6c97cc9f73b43b2fe5a4a2d18a97, type: 3}
+  m_Name: Dish_EggSandwich_HTY
+  m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.DishSO_HTY
+  id: EggSandwich
+  displayName: "\uB2EC\uAC40 \uC0CC\uB4DC\uC704\uCE58"
+  image: {fileID: 21300000, guid: be917c5cbad74702a3a3f795eb945e61, type: 3}
+  ingredients:
+  - {fileID: 11400000, guid: 7302fa5ee19be9f48a5b65bfef3bea9e, type: 2}
+  - {fileID: 11400000, guid: b5efe93225241e94e9e35eb47afd309b, type: 2}
+  description: "\uBD80\uB4DC\uB7FD\uAC8C \uC73C\uAE6C \uB2EC\uAC40\uC744 \uC2DD\uBE75 \uC0AC\uC774\uC5D0 \uCC44\uC6E0\uB2E4."
