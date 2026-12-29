@@ -23,12 +23,4 @@
         <ui:Label name="order-result" class="order__result hidden" />
         <ui:Label name="order-next-day" class="order__next-day" />
     </ui:VisualElement>
-
-    <!-- 생존 인간 수가 0이 되었을 때 -->
-    <ui:VisualElement class="end-area" picking-mode="Ignore">
-        <ui:VisualElement name="order-end" class="panel end hidden" picking-mode="Ignore">
-            <ui:Label text="끝" class="end__title" picking-mode="Ignore" />
-            <ui:Label text="살아남은 인간이 없습니다" class="end__text" picking-mode="Ignore" />
-        </ui:VisualElement>
-    </ui:VisualElement>
 </ui:UXML>

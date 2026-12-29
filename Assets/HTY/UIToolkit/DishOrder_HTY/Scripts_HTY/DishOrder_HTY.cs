@@ -16,7 +16,7 @@ namespace HTY.Hud
 {
     /// <summary>
     /// 사람들이 주문하는 요리. 무작위 요리를 책 모양 메뉴판으로 보여 주고, 책을 덮으면 왼쪽 위 패널에 요리와 남은 시간을 띄우고 재료를 빛나게 하고, 시간이 끝나면 사람이 냉장고에서 그 재료를 꺼내 간다.
-    /// 꺼내 간 재료가 변이(완전 감염)되어 있으면 감염도만큼 생존 인간 수가 줄고, 0이 되면 끝난다.
+    /// 꺼내 간 재료가 변이(완전 감염)되어 있으면 감염도만큼 생존 인간 수가 줄고, 기한 안에 0이 되면 해피 엔딩, 기한이 지나도 남아 있으면 배드 엔딩이다.
     /// 재료의 자리는 하루가 시작할 때 난이도에 맞춰 무작위로 정해지고(FoodPlacement_HTY), 가져가거나 쥐가 먹은 재료는 다음 주문 전에 사람이 같은 자리에 다시 채운다.
     /// 주문을 정해진 수만큼 받으면 하루가 끝난다. 다음 날에는 균사와 음식이 처음으로 돌아가고 찍은 특성만 남는다.
     /// </summary>
@@ -73,6 +73,8 @@ namespace HTY.Hud
         [Header("일차")]
         [Tooltip("하루에 받는 주문 수. 다 받으면 다음 날로 넘어간다")]
         [SerializeField, Min(1)] int ordersPerDay = 5;
+        [Tooltip("이 일차의 마지막 주문까지 사람을 모두 없애지 못하면 배드 엔딩이 된다")]
+        [SerializeField, Min(1)] int lastDay = 10;
         [Tooltip("하루가 끝났다는 화면과 다음 날 화면을 각각 보여 주는 시간 (초)")]
         [SerializeField, Min(0.5f)] float dayScreenTime = 2.5f;
 
@@ -86,7 +88,7 @@ namespace HTY.Hud
         };
 
         [Header("화면")]
-        [Tooltip("주문이 들어오면 책 모양 메뉴판을 띄운다. 책을 덮은 뒤에 제한 시간이 흐른다")]
+        [Tooltip("주문이 들어오면 책 모양 메뉴판을 띄운다. 책이 떠 있는 동안 게임이 멈추고, 책을 덮은 뒤에 제한 시간이 흐른다")]
         [SerializeField] bool showMenu = true;
 
         [Header("시간 (초)")]
@@ -105,10 +107,12 @@ namespace HTY.Hud
         readonly List<Slot> slots = new List<Slot>();
         FoodBook_HTY book;
         MenuBoard_HTY menuBoard;
-        VisualElement card, image, ingredients, timer, fill, endPanel, dayScreen;
+        VisualElement card, image, ingredients, timer, fill, dayScreen;
         Label captionLabel, nameLabel, timeLabel, resultLabel, nextDayLabel, dayTitle, dayText;
         Coroutine taking;
         FoodPlacement_HTY placement;
+        EndingView_HTY ending;
+        bool isPaused; // 메뉴판이나 엔딩 때문에 게임을 멈춘 동안 true
 
         /// <summary>며칠째인지. 1부터 시작한다.</summary>
         public int Day { get; private set; } = 1;
@@ -119,8 +123,8 @@ namespace HTY.Hud
         public float TimeLeft { get; private set; }
         public bool IsEnded { get; private set; }
 
-        /// <summary>생존 인간 수가 0이 되었을 때.</summary>
-        public event Action Ended;
+        /// <summary>엔딩이 나올 때. 해피 엔딩이면 true.</summary>
+        public event Action<bool> Ended;
 
         void Awake()
         {
@@ -174,7 +178,12 @@ namespace HTY.Hud
                 ShowOrder();
 
                 if (showMenu) menuBoard.Show(Current);
-                while (menuBoard.IsShowing) yield return null;
+                while (menuBoard.IsShowing)
+                {
+                    SetPaused(true);
+                    yield return null;
+                }
+                SetPaused(false);
                 RevealCard();
                 glow.Show(Current);
 
@@ -188,19 +197,28 @@ namespace HTY.Hud
 
                 Serve(Current);
                 Current = null;
-                if (hud.Survivors == 0)
+                yield return new WaitForSeconds(restTime); // 엔딩 전에도 줄어든 결과를 볼 시간을 준다.
+                yield return taking;
+                if (hud.Survivors == 0 || (Day >= lastDay && OrderCount >= ordersPerDay))
                 {
                     End();
                     break;
                 }
-                yield return new WaitForSeconds(restTime);
-                yield return taking;
                 yield return OrderCount < ordersPerDay ? Refill() : StartNextDay();
             }
         }
 
+        // 메뉴판을 읽는 동안 영양과 수분이 오르거나 균사와 쥐가 움직이지 않게 한다.
+        void SetPaused(bool paused)
+        {
+            if (!paused && !isPaused) return; // 증강 창이 멈춰 둔 시간을 풀지 않는다
+            isPaused = paused;
+            Time.timeScale = paused ? 0f : 1f;
+        }
+
         void OnDestroy()
         {
+            SetPaused(false); // 책을 보던 중에 씬을 떠나도 다음 씬이 멈춰 있지 않게 한다.
             if (book != null) book.KnownFoodsChanged -= RefreshIngredients;
         }
 
@@ -212,7 +230,7 @@ namespace HTY.Hud
             ingredients = root.Q("order-ingredients");
             timer = root.Q("order-timer");
             fill = root.Q("order-fill");
-            endPanel = root.Q("order-end");
+            ending = new EndingView_HTY(root);
             dayScreen = root.Q("day-screen");
             dayTitle = root.Q<Label>("day-title");
             dayText = root.Q<Label>("day-text");
@@ -357,7 +375,7 @@ namespace HTY.Hud
             Day++;
             OrderCount = 0;
             dayTitle.text = $"{Day}일차";
-            dayText.text = $"생존 인간 {hud.Survivors}명";
+            dayText.text = $"생존 인간 {hud.Survivors}명\n" + (Day < lastDay ? $"{lastDay}일차가 끝나기 전에 모두 없애야 합니다" : "오늘이 마지막 날입니다");
             yield return new WaitForSeconds(dayScreenTime);
 
             dayScreen.RemoveFromClassList(DayShownClass);
@@ -385,18 +403,20 @@ namespace HTY.Hud
         void End()
         {
             IsEnded = true;
-            endPanel.RemoveFromClassList(HiddenClass);
-            Debug.Log("끝: 생존 인간 수가 0이 되었습니다.", this);
-            Ended?.Invoke();
+            SetPaused(true); // 씬을 떠날 때 OnDestroy가 푼다.
+            bool isHappy = hud.Survivors == 0;
+            if (isHappy) ending.ShowHappy(Day);
+            else ending.ShowBad(Day, hud.Survivors);
+            Ended?.Invoke(isHappy);
         }
 
         void ShowOrder()
         {
             TimeLeft = timeLimit;
             RefreshTimer();
-            captionLabel.text = $"{Day}일차 · 주문 {OrderCount}/{ordersPerDay}";
+            captionLabel.text = $"{Day}/{lastDay}일차 · 주문 {OrderCount}/{ordersPerDay}";
             int left = ordersPerDay - OrderCount;
-            nextDayLabel.text = left > 0 ? $"다음 날까지 남은 주문 {left}개" : "오늘의 마지막 주문입니다";
+            nextDayLabel.text = left == 0 ? "오늘의 마지막 주문입니다" : Day < lastDay ? $"다음 날까지 남은 주문 {left}개" : $"마지막 날 · 남은 주문 {left}개";
             nameLabel.text = Current.DisplayName;
             image.style.backgroundImage = new StyleBackground(Current.Image);
             timer.RemoveFromClassList(HiddenClass);

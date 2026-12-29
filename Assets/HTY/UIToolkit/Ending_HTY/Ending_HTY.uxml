@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Ending_HTY.uss" />
+
+    <!-- 게임이 끝나면 화면을 덮는다. 글은 EndingView_HTY가 넣는다 -->
+    <ui:VisualElement name="ending" class="ending hidden">
+        <ui:Label name="ending-kind" class="ending__kind" />
+        <ui:Label name="ending-title" class="ending__title" />
+        <ui:Label name="ending-text" class="ending__text" />
+        <ui:VisualElement class="ending__buttons">
+            <ui:Button name="ending-retry" text="다시 하기" class="small-button ending__button" focusable="false" />
+            <ui:Button name="ending-home" text="타이틀로" class="small-button ending__button" focusable="false" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>
