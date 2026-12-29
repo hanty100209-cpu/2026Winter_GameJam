@@ -10,7 +10,7 @@ const baseView = () => Math.min(maxView(), Math.max(7, 13 * view.clientHeight / 
 const maxView = () => (F.w + 3) * view.clientHeight / view.clientWidth; // 가장 멀리 봐도 냉장고 가로가 화면에 딱 맞는다
 let announce = 0, knots = 0;
 let game, bot, cam, clock = 0, freeze = 0, combo = 0, comboAt = -9, phaseTime = 0, lastPhase = '', drawn = 0;
-const SPORE = { plain: '#7cc9ee', acid: '#c4f04a' }; // 포자 색: 기본(수분), 산성 포자를 찍은 뒤
+const SPORE = '#7cc9ee'; // 포자 색
 let rings = [], particles = [], floats = [], molds = new Map(), leaving = [], shownSurvivors = 0;
 
 // ---------- 소리: Unity 프로젝트의 효과음을 그대로 읽는다 ----------
@@ -95,7 +95,6 @@ function float(x, y, text, color, size = 1) { if (floats.length < 60) floats.pus
 let stalled = -9;
 function stall(time) { if (clock - stalled > .6) { stalled = clock; freeze = time; } } // 터지는 순간 잠깐 멈춘다. 연달아 터져도 느려지지 않게 간격을 둔다
 /** 연쇄 글자. 많이 터질 때 화면을 덮지 않게 하나씩만 띄운다. */
-const sporeColor = () => game.stats.get('AcidSpore', 0) > 0 ? SPORE.acid : SPORE.plain;
 function showCombo(x, y, count) { if (!App.juice || count < 3 || clock - (last.combo ?? -9) < (count < 10 ? .12 : .35)) return; last.combo = clock; float(x, y, count + '연쇄', '#f2f0e8', .8 + Math.min(count, 40) * .02); }
 function onEvent(type, x, y, food) {
   if (type === 'full') {
@@ -124,9 +123,12 @@ function onEvent(type, x, y, food) {
   if (type === 'root') return; // 서서히 나오므로 시작 효과는 없다
   if (type === 'pierce') { last.touch = -9; sound('touch', .6 + arguments[4] * .1); puff(x, y, 16, 3, 1.3, food.def.color); if (App.juice && arguments[4] > 1) float(x, y + .5, arguments[4] + '개째', '#f2edd9', .8 + arguments[4] * .06); return; }
   if (type === 'merge') { puff(x, y, 6, 1, 1, '#a8cc94'); return; }
+  if (type === 'mushroom') { puff(x, y, 14, 1.6, 1.2, '#f0c9a0'); sound('sprout'); return; }
+  if (type === 'spit') { puff(x, y, 5, 1.4, .9, SPORE); sound('sporeLaunch'); return; }
+  if (type === 'sweep') { if (arguments[4]) { announce = 1.2; notice('대감염!'); } return; }
   if (type === 'storm') { announce = 1.2; notice('포자 폭풍!'); return; }
   if (type === 'pop') { // food = 포자
-    const ways = arguments[4], count = arguments[5], color = sporeColor(); last.sporePop = Math.min(last.sporePop ?? -9, clock - .035); sound('sporePop', App.juice ? .9 + Math.min(count, 24) * .05 : 1);
+    const ways = arguments[4], count = arguments[5], color = SPORE; last.sporePop = Math.min(last.sporePop ?? -9, clock - .035); sound('sporePop', App.juice ? .9 + Math.min(count, 24) * .05 : 1);
     puff(x, y, ways ? 8 + ways : 7, ways ? 3 : 1.6, ways ? 1.2 : 1, color); if (ways) rings.push({ x, y, r: .9, age: 0, color });
     showCombo(x, y + .5, count); return;
   }
@@ -143,8 +145,12 @@ function onEvent(type, x, y, food) {
 }
 
 // ---------- 시작과 저장 ----------
+const SAVE = 'mold-prototype-save';
+const keep = () => { try { localStorage[SAVE] = JSON.stringify({ ...game.save, day: game.day + (game.phase === 'shop' ? 1 : 0) }); } catch { /* 저장이 막힌 브라우저 */ } }; // 하루가 시작될 때와 노드를 찍을 때
+App.keep = keep;
 App.start = (save = null) => {
-  game = App.game = new Game(window.BALANCE, F, { levels: App.levels, save, emit: onEvent }); bot = new Bot(game); shownSurvivors = game.survivors; resetView();
+  for (const id in App.levels) delete App.levels[id];
+  game = App.game = new Game(window.BALANCE, F, { levels: App.levels, save, emit: onEvent }); bot = new Bot(game); shownSurvivors = game.survivors; resetView(); keep();
 };
 App.setGame = save => App.start(save);
 function resetView() { molds.clear(); clearThreads(); rings = []; particles = []; floats = []; leaving = []; cam = { x: F.start[0], y: 0, h: baseView() }; cam.y = -cam.h / 2 + 1; veil = []; heist = null; announce = 0; lastPhase = ''; }
@@ -242,10 +248,10 @@ function drawHeist() {
 
 // ---------- 판 진행 ----------
 function notice(text) { $('notice').textContent = text; $('notice').classList.toggle('on', !!text); }
-const RUSH = 12; // 수분이 떨어진 뒤의 배속
+const RUSH = 1; // 수분이 떨어진 뒤의 배속
 function flow(dt) {
   if (game.phase !== lastPhase) {
-    lastPhase = game.phase; phaseTime = 0; aim = null; $('shop').hidden = game.phase !== 'shop' && game.phase !== 'end'; changed();
+    lastPhase = game.phase; phaseTime = 0; aim = null; $('shop').hidden = game.phase !== 'shop' && game.phase !== 'end'; document.body.classList.toggle('shopping', !$('shop').hidden); changed();
     if (game.phase === 'menu') notice(`DAY ${game.day}`);
     else if (game.phase === 'play') notice('');
     else if (game.phase === 'chain') notice('');
@@ -258,17 +264,59 @@ function flow(dt) {
   else if (game.phase === 'serve') {
     const r = game.result, takeTime = heist.end; updateHeist(dt);
     if (phaseTime > takeTime) { shownSurvivors = lerp(shownSurvivors, r.survivors, 1 - Math.exp(-dt * 6)); notice(r.lost ? `승객 ${r.lost}명이 쓰러졌다` + (r.perfect ? '\n메뉴 전부 오염!' : '') : '아무도 쓰러지지 않았다'); }
-    if (phaseTime > takeTime + 1.2) { shownSurvivors = r.survivors; notice(''); game.openShop(); if (App.botPlays && game.phase === 'shop') nextDay(); }
+    if (phaseTime > takeTime + 1.2) { shownSurvivors = r.survivors; notice(''); game.openShop(); if (App.botPlays && game.phase === 'shop') { bot.spend(); nextDay(); } }
   }
 }
-function nextDay() { game.nextDay(); resetView(); }
+function nextDay() { game.nextDay(); resetView(); keep(); }
 $('finish').onclick = () => { if (game.phase === 'play') game.startChain(); };
+// ---------- 노드 화면 ----------
+const TREE = { col: 190, row: 185, w: 176, h: 112, gap: 40 }; // 칸 간격, 줄 간격, 노드 크기, 구역 사이
+let tree = null; // 보던 자리와 확대. 하루가 바뀌어도 그대로다
+const zoneX = {}; { let x = 0; for (const t in BALANCE.themes) { zoneX[t] = x; x += (Math.max(...BALANCE.upgrades.filter(u => u.theme === t).map(u => u.at[0])) + 1) * TREE.col + TREE.gap; } zoneX.end = x - TREE.gap; }
+const nodeAt = u => [zoneX[u.theme] + u.at[0] * TREE.col, 60 + u.at[1] * TREE.row], treeHeight = 60 + 6 * TREE.row + TREE.h;
+/** 업그레이드 설명에서 한 단계마다 바뀌는 값만 색을 넣는다. */
+const colored = u => u.skill ? [u.desc] : u.desc.split(/(\d[\d.]*(?:%|초|방향)?(?:\s*→\s*\d[\d.]*(?:%|초|방향)?)*)/).map((t, i) => { if (i % 2 === 0) return t; const m = document.createElement('em'); m.textContent = t; return m; });
 function renderShop() {
   const box = $('shop'); box.replaceChildren();
   const make = (tag, cls, text, parent) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; parent.append(n); return n; };
   const head = make('header', '', undefined, box);
   if (game.phase === 'end') { make('b', '', `승객이 모두 쓰러졌다 · ${game.day}일 만에 성공`, head); make('button', 'next', '처음부터 다시', head).onclick = () => App.start(); return; }
-  make('b', '', `영양 ${Math.floor(game.nutrition + 1e-6)}`, head); make('span', '', `오늘 음식 ${game.result.infected}개 감염`, head); make('button', 'next', `DAY ${game.day + 1} 시작`, head).onclick = nextDay;
+  const money = make('b', 'money', '', head); make('span', '', `오늘 음식 ${game.result.infected}개 감염 · 영양 +${Math.floor(game.result.earned)}`, head);
+  make('button', '', '편집 패널', head).onclick = () => document.body.classList.toggle('editing');
+  make('button', 'next', `DAY ${game.day + 1} 시작`, head).onclick = nextDay;
+  const board = make('div', 'board', undefined, box), world = make('div', 'world', undefined, board), info = make('footer', '', undefined, box);
+  const NS = 'http://www.w3.org/2000/svg', lines = document.createElementNS(NS, 'svg'); world.append(lines);
+  for (const t in BALANCE.themes) { const z = make('div', 'zone ' + t, BALANCE.themes[t], world); z.style.left = zoneX[t] - 14 + 'px'; z.style.height = treeHeight + 14 + 'px'; const next = Object.values(zoneX).find(x => x > zoneX[t]); z.style.width = next - zoneX[t] - (next === zoneX.end ? 0 : TREE.gap) + 14 + 'px'; world.prepend(z); }
+  const cards = new Map(), links = [];
+  const byId = id => BALANCE.upgrades.find(u => u.id === id);
+  for (const u of BALANCE.upgrades) for (const id of u.need) { const a = nodeAt(byId(id)), b = nodeAt(u), n = document.createElementNS(NS, 'line'); n.setAttribute('x1', a[0] + TREE.w / 2); n.setAttribute('y1', a[1] + TREE.h / 2); n.setAttribute('x2', b[0] + TREE.w / 2); n.setAttribute('y2', b[1] + TREE.h / 2); lines.append(n); links.push([n, id]); }
+  const tell = u => {
+    const n = game.levels[u.id] || 0, missing = u.need.filter(id => !(game.levels[id] > 0)).map(id => byId(id).name);
+    info.replaceChildren(); make('b', '', u.name, info); const d = make('span', 'desc', undefined, info); d.append(...colored(u));
+    make('span', 'state', n >= u.max ? '다 찍음' : missing.length ? `먼저 찍을 것: ${missing.join(', ')}` : `영양 ${game.priceOf(u)}` + (u.max > 1 ? ` · ${n}/${u.max}단계` : ''), info);
+  };
+  const refresh = () => {
+    money.textContent = `영양 ${Math.floor(game.nutrition + 1e-6)}`;
+    for (const [n, id] of links) n.classList.toggle('on', game.levels[id] > 0);
+    for (const [u, c] of cards) {
+      const n = game.levels[u.id] || 0, full = n >= u.max, open = game.isOpen(u);
+      c.className = `node ${u.theme}` + (u.skill ? ' skill' : '') + (n ? ' have' : '') + (full ? ' full' : '') + (open ? '' : ' shut') + (game.canBuy(u) ? ' can' : '');
+      c.lastChild.textContent = full ? '완료' : game.priceOf(u) + (u.max > 1 ? `  (${n}/${u.max})` : ''); c.setAttribute('aria-disabled', !game.canBuy(u));
+    }
+  };
+  for (const u of BALANCE.upgrades) {
+    const c = make('button', '', undefined, world), [x, y] = nodeAt(u); c.style.left = x + 'px'; c.style.top = y + 'px'; make('b', '', u.name, c); make('span', '', '', c); cards.set(u, c);
+    c.onpointerenter = c.onfocus = () => tell(u);
+    c.onclick = () => { if (moved) return; if (game.buy(u)) { keep(); refresh(); c.classList.add('bought'); setTimeout(() => c.classList.remove('bought'), 300); sound('full', 1.3); changed(); } tell(u); };
+  }
+  make('span', 'desc', '노드에 마우스를 올리면 설명이 나옵니다. 빈 곳을 끌면 이동, 휠로 확대합니다.', info); refresh(); App.refreshTree = refresh; keep();
+  // 이동과 확대
+  let drag = null, moved = false; const place = () => world.style.transform = `translate(${tree.x}px,${tree.y}px) scale(${tree.z})`;
+  if (!tree) { const z = Math.min((board.clientWidth - 40) / zoneX.end, (board.clientHeight - 24) / (treeHeight + 14)); tree = { z, x: (board.clientWidth - zoneX.end * z) / 2, y: Math.max(8, (board.clientHeight - (treeHeight + 14) * z) / 2) }; } place();
+  board.onpointerdown = e => { drag = [e.clientX - tree.x, e.clientY - tree.y, e.clientX, e.clientY]; moved = false; };
+  board.onpointermove = e => { if (!drag || !e.buttons) { drag = null; return; } if (!moved && Math.hypot(e.clientX - drag[2], e.clientY - drag[3]) < 6) return; moved = true; tree.x = e.clientX - drag[0]; tree.y = e.clientY - drag[1]; place(); };
+  board.onpointerup = () => { drag = null; };
+  board.addEventListener('wheel', e => { e.preventDefault(); const b = board.getBoundingClientRect(), px = e.clientX - b.left, py = e.clientY - b.top, z = clamp(tree.z * Math.exp(-e.deltaY * .0012), .2, 1.5); tree.x = px - (px - tree.x) * z / tree.z; tree.y = py - (py - tree.y) * z / tree.z; tree.z = z; place(); }, { passive: false });
 }
 // ---------- 그리기 ----------
 function draw(dt) {
@@ -296,8 +344,9 @@ function draw(dt) {
   }
   if (drawn > 4000) { let keep = drawn; while (keep > 0 && world.time - world.segments[keep - 1][6] < .3) keep--; world.segments.splice(0, keep); drawn -= keep; }
   drawVeil(world, dt);
+  for (const m of world.mushrooms) if (!m.food.gone && seen(m.x, m.y)) drawMushroom(m, world.time);
   for (const m of world.motes) if (!m.dead && seen(m.x, m.y)) { // 떠다니는 포자
-    const r = BALANCE.spore.radius * (1 + .1 * Math.sin(clock * 4 + m.phase)) * clamp((world.time - m.born) * 5, .2, 1); ctx.fillStyle = sporeColor();
+    const r = BALANCE.spore.radius * (1 + .1 * Math.sin(clock * 4 + m.phase)) * clamp((world.time - m.born) * 5, .2, 1); ctx.fillStyle = SPORE;
     ctx.globalAlpha = .18; ctx.beginPath(); ctx.arc(m.x, -m.y, r * 2.1, 0, 7); ctx.fill(); ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(m.x, -m.y, r, 0, 7); ctx.fill();
     ctx.fillStyle = '#ffffffb0'; ctx.beginPath(); ctx.arc(m.x - r * .3, -m.y - r * .3, r * .3, 0, 7); ctx.fill();
   }
@@ -347,6 +396,14 @@ function drawFood(f, x, y, size, wanted) {
   if (wanted && wanted.has(f.type) && !f.full && f.zone <= game.world.open) { ctx.strokeStyle = '#fff'; ctx.lineWidth = .045; ctx.setLineDash([.2, .16]); shape(); ctx.stroke(); }
   ctx.restore();
 }
+function drawMushroom(m, time) { // 통통한 갓과 대. 포자를 뿜을 때 부푼다
+  const age = time - m.born, grow = clamp(age / .5, 0, 1), k = (1 + .5 * Math.sin(Math.min(1, age / .5) * Math.PI)) * grow + .22 * Math.exp(-(time - m.puff) * 7);
+  ctx.save(); ctx.translate(m.x, -m.y + .3); ctx.scale(k, k); ctx.lineWidth = .07; ctx.strokeStyle = '#2a1c18';
+  ctx.fillStyle = '#f2e6cf'; ctx.beginPath(); ctx.roundRect(-.17, -.6, .34, .65, .12); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#d9694a'; ctx.beginPath(); ctx.moveTo(-.62, -.52); ctx.bezierCurveTo(-.6, -1.3, .6, -1.3, .62, -.52); ctx.quadraticCurveTo(0, -.36, -.62, -.52); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fbeedd'; for (const [x, y, r] of [[-.28, -.74, .1], [.06, -.95, .12], [.32, -.7, .08]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
 function drawAim() {
   if ((game.phase === 'menu' || game.phase === 'play') && !game.shots) { const [x, y] = F.start, t = clock % 1.2 / 1.2; ctx.strokeStyle = '#f2edd9'; ctx.globalAlpha = 1 - t; ctx.lineWidth = .04; ctx.beginPath(); ctx.arc(x, -y, .2 + t * .8, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; } // 어디서 시작하는지
   if (game.phase !== 'play' || !mouse || game.world.root) return;
@@ -381,5 +438,5 @@ function step(dt) {
   loop('grow', game.phase === 'play' || game.phase === 'chain' ? +(game.world.tips.length > 0) : 0, dt); loop('rot', +(clock - comboAt < 2 || game.world.foods.some(f => f.spots.length && !f.full && game.world.time - f.hitTime < 1.5)) * +(game.phase === 'play' || game.phase === 'chain'), dt);
 }
 App.step = step;
-App.boot = () => { App.start(); requestAnimationFrame(frame); };
+App.boot = () => { let save = null; try { save = JSON.parse(localStorage[SAVE] || 'null'); } catch { /* 저장된 값이 깨졌으면 새로 시작 */ } if (save && !(save.day > 0 && save.levels && save.survivors > 0 && save.damage?.length === F.blocks.length)) save = null; App.start(save); requestAnimationFrame(frame); };
 })();

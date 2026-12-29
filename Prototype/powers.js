@@ -3,21 +3,27 @@
 const TAU = Math.PI * 2, MAX_MOTES = 170, { World } = window.Sim;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, turnTo = (from, to) => { const t = to - from; return t - TAU * Math.round(t / TAU); };
 
-Object.assign(World.prototype, {
+const powers = {
   setupPowers() {
-    this.motes = []; this.moteGrid = new Map(); this.root = null; this.combo = 0; this.comboTime = -9; this.stormAt = -99; this.stormCount = 0; this.view = null; this.spawnWait = 0; this.autoWait = 0;
-    for (let i = this.moteGoal(); i > 0; i--) this.spawnMote();
+    this.motes = []; this.moteGrid = new Map(); this.root = null; this.combo = 0; this.comboTime = -9; this.stormAt = -99; this.stormCount = 0; this.view = null; this.autoWait = 0; this.mushrooms = []; this.rotted = 0;
   },
   powers(dt) {
-    this.moveMotes(dt); if (this.root) this.growRoot(dt);
+    this.moveMotes(dt); this.growMushrooms(dt); if (this.root) this.growRoot(dt);
     const fire = this.stats.get('AutoFire', 0); // 자동 발사
     if (fire > 0 && !this.ending) { this.autoWait -= dt; if (this.autoWait <= 0) { this.autoWait = 1 / fire; this.autoShot(); } }
   },
   /** 터지거나 썩을 때마다 부른다. 잇달아 일어나면 연쇄가 쌓인다. */
   bump(x, y) {
-    const on = this.time - this.comboTime < 1.2; this.combo = on ? this.combo + 1 : 1; this.stormCount = on ? this.stormCount + 1 : 1; this.comboTime = this.time;
-    const S = this.balance.spore; if (this.stats.get('Storm', 0) > 0 && this.stormCount >= S.stormCombo && this.time - this.stormAt > S.stormRest) this.storm(x, y);
+    const C = this.balance.chain, S = this.balance.spore, on = this.liveCombo > 0;
+    this.combo = on ? this.combo + 1 : 1; this.comboTime = this.time;
+    if (this.time - this.stormAt > S.stormRest) this.stormCount = on ? this.stormCount + 1 : 1; // 폭풍으로 터진 것은 다음 폭풍에 세지 않는다
+    if (this.combo % C.waterEvery === 0 && this.stats.get('ComboWater', 0) > 0) this.emit('gain', x, y + .5, { moisture: C.water, nutrition: 0 });
+    if (this.stats.get('Storm', 0) > 0 && this.stormCount >= S.stormCombo) this.storm(x, y);
   },
+  /** 지금 이어지고 있는 연쇄. 끊겼으면 0 */
+  get liveCombo() { return this.time - this.comboTime < this.stats.get('ComboTime', this.balance.chain.time) ? this.combo : 0; },
+  /** 연쇄 보너스: 연쇄가 이어지는 동안 줄기가 빨라지는 배수 */
+  get chainSpeed() { const C = this.balance.chain, up = this.stats.get('ComboSpeed', 0); return up > 0 ? Math.min(C.speedMax, 1 + up * Math.floor(this.liveCombo / C.every)) : 1; },
 
   /** 포자 폭풍: 화면에 보이는 포자가 가까운 것부터 차례로 모두 터진다. */
   storm(x, y) {
@@ -26,12 +32,8 @@ Object.assign(World.prototype, {
   },
 
   // ---------- 떠다니는 포자 ----------
-  // 기본은 닿으면 수분만 준다. '터지는 포자'를 찍으면 닿은 점에서 짧은 줄기가 사방으로 튀고, 그 줄기가 다른 포자에 닿으면 그것도 터진다.
-  moteGoal() { return Math.round(this.stats.get('SporeCount', this.balance.spore.perZone)) * (this.open + 1); },
-  spawnMote() {
-    const f = this.fridge, z = f.zones[Math.floor(this.random() * (this.open + 1))];
-    for (let i = 0; i < 12; i++) { const x = f.x + this.range(-.48, .48) * f.w, y = this.range(z.bottom + .5, z.top - .5); if (!this.foodAt(x, y) && !this.cellWall(x, y)) return this.addMote(x, y); }
-  },
+  // 다 자란 줄기 끝에서 나온다. 기본은 닿으면 수분만 준다. '포자 폭발'을 찍으면 닿은 점에서 짧은 줄기가 사방으로 튄다.
+  shed(tip) { if (!this.ending && this.random() < this.stats.get('SporeChance', 0)) this.addMote(tip.x, tip.y, tip.heading + this.range(-1.2, 1.2)); },
   cellWall(x, y) { const c = this.cell(x, y); return !!c && c.walls.some(w => x > w[0] - .15 && x < w[2] + .15 && y > w[1] - .15 && y < w[3] + .15); },
   addMote(x, y, angle = null) {
     if (this.motes.length >= MAX_MOTES) return;
@@ -42,33 +44,65 @@ Object.assign(World.prototype, {
   moveMotes(dt) {
     const S = this.balance.spore, r = S.radius + .15;
     this.motes = this.motes.filter(m => !m.dead);
-    if (!this.ending) { this.spawnWait -= dt; if (this.spawnWait <= 0) { this.spawnWait = S.respawn; if (this.motes.length < this.moteGoal()) this.spawnMote(); } }
     this.moteGrid.clear();
+    const home = this.stats.get('SporeHoming', 0) > 0;
     for (const m of this.motes) {
+      if (home && this.time - m.born > S.homeWait && this.flyHome(m, dt)) continue;
       m.vx += (Math.cos(this.time * .7 + m.phase * 5) * S.drift - m.vx) * Math.min(1, dt * 1.6); m.vy += (Math.sin(this.time * .9 + m.phase * 3) * S.drift - m.vy) * Math.min(1, dt * 1.6);
       const v = Math.hypot(m.vx, m.vy), step = v * dt;
       if (step > 1e-6) { const hit = this.findWall(m.x, m.y, m.vx / v, m.vy / v, step + .1); if (hit) { if (hit.nx) m.vx = Math.abs(m.vx) * hit.nx; else m.vy = Math.abs(m.vy) * hit.ny; } else { m.x += m.vx * dt; m.y += m.vy * dt; } }
       for (let i = Math.floor(m.x - r); i <= Math.floor(m.x + r); i++) for (let j = Math.floor(m.y - r); j <= Math.floor(m.y + r); j++) { const key = i * 4096 + j, list = this.moteGrid.get(key); list ? list.push(m) : this.moteGrid.set(key, [m]); }
     }
   },
-  /** 자라는 끝이 포자에 닿았는지. */
-  touchMotes(x, y, chained = false) { const list = this.moteGrid.get(Math.floor(x) * 4096 + Math.floor(y)); if (list) for (const m of list) if (!m.dead && this.time - m.born > .2 && Math.hypot(m.x - x, m.y - y) < this.balance.spore.radius + .12) this.pop(m, chained); },
+  /** 유도 포자: 가까운 음식으로 날아가 닿으면 폭발한다. 터졌으면 true. */
+  flyHome(m, dt) {
+    const S = this.balance.spore;
+    if (!(m.look > this.time)) {
+      m.look = this.time + .4; m.goal = null; let near = S.homeRange;
+      for (const f of this.foods) { if (f.full || f.gone || f.shell > 0 || Math.abs(f.x - m.x) > near + f.radius || Math.abs(f.y - m.y) > near + f.radius) continue; const c = f.closest(m.x, m.y), d = Math.hypot(c[0] - m.x, c[1] - m.y); if (d < near && !this.blocked(m.x, m.y, c[0], c[1])) { near = d; m.goal = f; } }
+    }
+    const f = m.goal; if (!f || f.full || f.gone) return false;
+    const c = f.closest(m.x, m.y), dx = c[0] - m.x, dy = c[1] - m.y, d = Math.hypot(dx, dy);
+    if (d < .25) { this.infect(f, c[0], c[1]); this.pop(m, true); return true; }
+    const k = Math.min(1, dt * 5); m.vx += (dx / d * S.homeSpeed - m.vx) * k; m.vy += (dy / d * S.homeSpeed - m.vy) * k; return false;
+  },
+  /** 자라는 끝이 포자에 닿았는지. 폭발로 뻗은 줄기는 '연쇄 폭발'이 있어야 다른 포자를 터뜨린다. */
+  touchMotes(x, y, chained = false) { if (chained && this.stats.get('SporeChain', 0) <= 0) return; const list = this.moteGrid.get(Math.floor(x) * 4096 + Math.floor(y)); if (list) for (const m of list) if (!m.dead && this.time - m.born > .2 && Math.hypot(m.x - x, m.y - y) < this.balance.spore.radius + .12) this.pop(m, chained); },
   /** chained: 직접 이은 것이 아니라 터진 줄기나 폭풍이 터뜨린 포자. 수분을 조금만 준다. */
   pop(m, chained = false) {
     if (m.dead) return;
     m.dead = true; const S = this.balance.spore, { x, y } = m, ways = this.stats.get('SporeBurst', 0) > 0 ? S.ways[Math.min(S.ways.length - 1, Math.round(this.stats.get('SporeWays', 0)))] : 0;
     this.bump(x, y); this.addNode(x, y, 0, true);
-    this.emit('gain', x, y, { moisture: chained ? S.chainWater : S.water, nutrition: 0, quiet: chained });
+    this.emit('gain', x, y, { moisture: this.stats.get('SporeWater', chained ? S.chainWater : S.water), nutrition: 0, quiet: chained });
     const turn = this.range(0, TAU), length = this.stats.get('SporeLength', S.length);
     for (let i = 0; i < ways; i++) { const tip = this.addTip(x, y, turn + (i + this.range(-.2, .2)) * TAU / ways, length * this.range(.75, 1.15), 1, 0, null); if (tip) { tip.speed = S.speed; tip.spore = true; } }
+    if (ways && this.stats.get('SporeChain', 0) > 0) for (const o of this.motes) if (!o.dead && Math.hypot(o.x - x, o.y - y) < S.chainRadius && !this.blocked(x, y, o.x, o.y)) this.timers.push({ at: this.time + .1, run: () => this.pop(o, true) });
     this.emit('pop', x, y, m, ways, this.combo);
   },
   /** 수분이 다 마른 순간. */
   lastSpores() { this.ending = true; this.endRoot(); },
 
+  // ---------- 버섯: 다 썩은 음식 위에서 자라 포자를 뿜는다 ----------
+  growMushrooms(dt) {
+    if (this.ending || !this.mushrooms.length) return; const M = this.balance.mushroom, rate = this.stats.get('MushroomSpores', 1) / M.every;
+    for (const s of this.mushrooms) { if (this.time - s.born < 1) continue; s.load += rate * dt; if (s.load >= 1) { s.load--; s.puff = this.time; this.release(s.x, s.y, 1, .3); this.emit('spit', s.x, s.y); } }
+  },
+  touchMushrooms(x, y) {
+    if (!this.mushrooms.length || this.stats.get('MushroomBlast', 0) <= 0) return; const M = this.balance.mushroom;
+    const s = this.mushrooms.find(s => this.time - s.born > M.ripe && Math.hypot(s.x - x, s.y - y) < .7); if (!s) return;
+    this.mushrooms = this.mushrooms.filter(o => o !== s); this.bump(s.x, s.y);
+    this.timers.push({ at: this.time + .05, run: () => { this.explode(s.x, s.y, M.blast, M.threads, 0); this.release(s.x, s.y, M.spores, .4); this.emit('blast', s.x, s.y, null, M.blast); } });
+  },
+
   // ---------- 음식이 다 썩었을 때 ----------
   onRotten(f) {
     this.bump(f.x, f.y);
+    const C = this.balance.chain; // 대감염으로 썩은 음식은 다음 대감염에 세지 않는다
+    if (!f.swept && this.stats.get('Sweep', 0) > 0 && ++this.rotted >= C.sweepEvery) {
+      this.rotted = 0; const sick = this.foods.filter(o => !o.full && !o.gone && o.spots.length); this.emit('sweep', f.x, f.y, null, sick.length);
+      for (const o of sick) { o.swept = true; this.timers.push({ at: this.time + .15 + Math.hypot(o.x - f.x, o.y - f.y) * .04, run: () => this.finish(o) }); }
+    }
+    if (this.mushrooms.length < this.balance.mushroom.most && this.random() < this.stats.get('MushroomChance', 0)) { const top = f.y + f.hh; this.mushrooms.push({ x: f.x, y: top + .3, born: this.time, load: 0, food: f, puff: -9 }); this.emit('mushroom', f.x, top); }
     const count = Math.round(this.stats.get('FoodSpores', 0)); if (count > 0) this.release(f.x, f.y, count, f.radius * .6);
     const range = this.stats.get('Contagion', 0); // 옮는 곰팡이
     if (range > 0) this.timers.push({ at: this.time + .35, run: () => { for (const o of this.foods) if (!o.full && !o.gone && Math.abs(o.x - f.x) < f.radius + o.radius + range && Math.abs(o.y - f.y) < f.radius + o.radius + range) { const c = o.closest(f.x, f.y), e = f.closest(...c); if (Math.hypot(c[0] - e[0], c[1] - e[1]) <= range && !this.blocked(e[0], e[1], c[0], c[1])) for (let i = 0; i < 3; i++) this.infect(o, c[0], clamp(c[1] + this.range(-1, 1), o.y - o.hh, o.y + o.hh)); } } });
@@ -111,6 +145,7 @@ Object.assign(World.prototype, {
   // 마우스가 있는 '방향'으로 몰려간다. 평소 줄기는 벽에서 꺾이지만 이건 꺾이지 않고 곧게 밀고 들어간다. 멀리 가지 않고, 떼면 그 자리에서 멈춘다.
   /** (x, y)가 막히지 않고 보이는 가장 가까운 균사에서 시작한다. */
   startRoot(x, y) {
+    if (this.stats.get('RootOn', 0) <= 0) return;
     this.endRoot(); const cost = (ax, ay) => Math.hypot(ax - x, ay - y) + (this.blocked(ax, ay, x, y) ? 6 : 0); let best = Infinity, from = null;
     for (const n of this.nodes) { if (Math.hypot(n.x - x, n.y - y) >= best) continue; const c = cost(n.x, n.y); if (c < best) { best = c; from = [n.x, n.y]; } }
     const near = this.grab(x, y, 1.5); if (near && cost(...near) < best - .3) from = near.slice(0, 2);
@@ -165,7 +200,7 @@ Object.assign(World.prototype, {
   },
   rootMove(t, x, y, size, inside = false) {
     if (this.record) { if (!inside) this.remember(x, y); this.segments.push([t.x, t.y, x, y, 0, Math.max(1, Math.round(this.stats.get('Thickness', this.m.thickness))) + size - 1, this.time]); }
-    t.x = x; t.y = y;
+    t.x = x; t.y = y; this.touchMushrooms(x, y);
   },
   /** 막힌 가닥은 꺾이지 않고, 깎인 깊이만큼 곧게 박혀 들어간다. 지치면 멎고 뒤에서 새 가닥이 온다. */
   sink(t, dt, size) {
@@ -210,5 +245,6 @@ Object.assign(World.prototype, {
     if (this.stats.get('RootBlast', 0) > 0) root.trail.forEach(([x, y], i) => { if (i % 2 === 0) this.timers.push({ at: this.time + i * .02, run: () => { this.explode(x, y, this.stats.get('RootBlast', 0), 5, this.balance.dig.spore); this.emit('blast', x, y, null, this.stats.get('RootBlast', 0)); } }); });
     if (this.stats.get('SporeCannon', 0) > 0 && root.absorbed) this.spores.push({ x: main.x, y: main.y, dx: Math.cos(main.heading), dy: Math.sin(main.heading), left: S.cannonRange, from: this.foodAt(main.x, main.y), radius: Math.min(4, 1.2 + root.absorbed * .2 * this.stats.get('SporeCannon', 0)), power: this.balance.dig.cannon * root.absorbed });
   }
-});
+};
+Object.defineProperties(World.prototype, Object.getOwnPropertyDescriptors(powers)); // get이 있어서 Object.assign으로는 옮길 수 없다
 })();
