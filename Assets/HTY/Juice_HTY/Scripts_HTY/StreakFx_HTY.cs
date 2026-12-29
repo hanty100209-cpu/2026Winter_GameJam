@@ -25,6 +25,7 @@ namespace HTY.Juice
 
         const int MaxStreaks = 300, MaxSpecks = 500;
         const int SortingOrder = 18; // 균사와 터지는 가루(16)보다 위, 조준 화살표(20)와 사람 손(30)보다 아래
+        const float EvenPeak = 2f;    // 셰이더가 두께를 고르게 그리는 값
         const float HeadPeak = 0.72f; // 머리 쪽이 두꺼워야 날아가는 방향이 보인다
 
         readonly List<Streak> streaks = new List<Streak>();
@@ -41,6 +42,9 @@ namespace HTY.Juice
 
         /// <summary>이번 프레임에만 선을 그린다. peak는 가장 두꺼운 곳의 위치다 (0 = 꼬리, 1 = 머리).</summary>
         public void Draw(Vector2 tail, Vector2 head, float thickness, float peak, Color color) => AddQuad(tail, head, thickness, peak, color);
+
+        /// <summary>이번 프레임에만 두께가 고른 선을 그린다.</summary>
+        public void DrawLine(Vector2 from, Vector2 to, float thickness, Color color) => AddQuad(from, to, thickness, EvenPeak, color);
 
         public void AddStreak(Vector2 position, Vector2 direction, float length, float thickness, float life, Color color, float delay = 0f)
         {

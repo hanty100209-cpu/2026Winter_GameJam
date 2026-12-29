@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using DG.Tweening;
+using HTY.Food;
 using HTY.Fridge;
 using HTY.Juice;
 using HTY.Rat;
@@ -16,7 +17,7 @@ namespace HTY.Hud
     /// <summary>
     /// 사람들이 주문하는 요리. 무작위 요리를 책 모양 메뉴판으로 보여 주고, 책을 덮으면 제한 시간을 재고, 시간이 끝나면 사람이 냉장고에서 그 재료를 꺼내 간다.
     /// 꺼내 간 재료가 변이(완전 감염)되어 있으면 감염도만큼 생존 인간 수가 줄고, 0이 되면 끝난다.
-    /// 재료의 자리는 고정이고, 가져가거나 쥐가 먹은 재료는 다음 주문 전에 사람이 같은 자리에 다시 채운다.
+    /// 재료의 자리는 하루가 시작할 때 난이도에 맞춰 무작위로 정해지고(FoodPlacement_HTY), 가져가거나 쥐가 먹은 재료는 다음 주문 전에 사람이 같은 자리에 다시 채운다.
     /// 주문을 정해진 수만큼 받으면 하루가 끝난다. 다음 날에는 균사와 음식이 처음으로 돌아가고 찍은 특성만 남는다.
     /// </summary>
     public class DishOrder_HTY : MonoBehaviour
@@ -38,6 +39,7 @@ namespace HTY.Hud
             public KTH_Food food;
             public KTH_Food spare; // 꺼 둔 깨끗한 원본
             public Transform parent;
+            public FoodPlacement_HTY.Item item; // spare를 다른 자리로 옮길 때 쓴다
         }
 
         [SerializeField] GameHud_HTY hud;
@@ -80,6 +82,7 @@ namespace HTY.Hud
         VisualElement card, image, ingredients, timer, fill, endPanel, dayScreen;
         Label captionLabel, nameLabel, timeLabel, resultLabel, dayTitle, dayText;
         Coroutine taking;
+        FoodPlacement_HTY placement;
 
         /// <summary>며칠째인지. 1부터 시작한다.</summary>
         public int Day { get; private set; } = 1;
@@ -92,6 +95,16 @@ namespace HTY.Hud
 
         /// <summary>생존 인간 수가 0이 되었을 때.</summary>
         public event Action Ended;
+
+        // KTH_Food가 Start에서 감염 면적을 재기 전에 자리를 옮겨야 한다.
+        void Awake()
+        {
+            placement = FoodPlacement_HTY.Load();
+            if (placement == null) return;
+            List<KTH_Food> foods = FindFoods();
+            placement.AddMissing(foods);
+            placement.Arrange(foods.Select(placement.Measure).ToList());
+        }
 
         IEnumerator Start()
         {
@@ -230,7 +243,13 @@ namespace HTY.Hud
             {
                 KTH_Food spare = Instantiate(food, spares, true);
                 spare.name = food.name;
-                slots.Add(new Slot { food = food, spare = spare, parent = food.transform.parent });
+                var slot = new Slot { food = food, spare = spare, parent = food.transform.parent };
+                if (placement != null)
+                {
+                    slot.item = placement.Measure(food);
+                    slot.item.target = spare.transform;
+                }
+                slots.Add(slot);
             }
         }
 
@@ -286,14 +305,16 @@ namespace HTY.Hud
             dayScreen.pickingMode = PickingMode.Ignore;
         }
 
-        // 빈자리를 채우고, 감염되었거나 쥐가 갉아먹은 음식은 모두 새것으로 바꾼다.
+        // 자리를 다시 섞는 날에는 모두 새것으로 바꾸고, 아니면 빈자리와 감염되었거나 쥐가 갉아먹은 음식만 새것으로 바꾼다.
         void ResetFoods()
         {
+            bool shuffle = placement != null && placement.ShuffleEveryDay;
+            if (shuffle) placement.Arrange(slots.Select(slot => slot.item));
             foreach (Slot slot in slots)
             {
                 if (slot.food != null)
                 {
-                    bool isFresh = !slot.food.IsInfected && slot.food.transform.localScale == slot.spare.transform.localScale;
+                    bool isFresh = !shuffle && !slot.food.IsInfected && slot.food.transform.localScale == slot.spare.transform.localScale;
                     if (isFresh) continue;
                     Destroy(slot.food.gameObject);
                 }

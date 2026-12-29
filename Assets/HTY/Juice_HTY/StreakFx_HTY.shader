@@ -29,7 +29,7 @@ Shader "HTY/Streak Fx"
                 float3 positionOS : POSITION;
                 half4 color : COLOR;
                 float4 ends : TEXCOORD0;  // xy = 꼬리, zw = 머리
-                float2 shape : TEXCOORD1; // x = 가장 두꺼운 곳의 반지름, y = 그곳의 위치 (0 = 꼬리, 1 = 머리)
+                float2 shape : TEXCOORD1; // x = 가장 두꺼운 곳의 반지름, y = 그곳의 위치 (0 = 꼬리, 1 = 머리). 1보다 크면 두께가 고르다
             };
             struct Varyings
             {
@@ -58,7 +58,7 @@ Shader "HTY/Streak Fx"
                 float2 axis = input.ends.zw - input.ends.xy;
                 float t = saturate(dot(d, axis) / max(dot(axis, axis), 1e-6));
                 float peak = input.shape.y;
-                float taper = t < peak ? t / peak : (1 - t) / max(1 - peak, 1e-4);
+                float taper = peak > 1.5 ? 1 : t < peak ? t / peak : (1 - t) / max(1 - peak, 1e-4);
                 // 가늘어져도 도트 한 칸은 이어진다.
                 float radius = max(input.shape.x * taper, 0.55 / _PixelsPerUnit);
                 float dist = length(d - axis * t);
