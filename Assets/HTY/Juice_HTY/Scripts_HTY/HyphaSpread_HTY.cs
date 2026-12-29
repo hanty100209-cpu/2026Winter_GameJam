@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using HTY.Food;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
@@ -139,6 +140,7 @@ namespace HTY.Juice
             float left = 1f - absorbed * absorbed; // 천천히 떨어지다가 확 빨려 든다
             Color color = Color.Lerp(growColor, absorbColor, absorbed * 2f);
             Vector2 origin = spread.food.transform.position;
+            var view = new FoodView_HTY(spread.food); // 눈에 보이는 음식의 겉에서 뻗도록 옮긴다
 
             foreach (Strand strand in spread.strands)
             {
@@ -150,12 +152,12 @@ namespace HTY.Juice
                     Vector2 from = strand.points[i];
                     Vector2 to = Vector2.Lerp(from, strand.points[i + 1], visible - i);
                     float along = (i + 0.5f) / strand.points.Length;
-                    fx.DrawLine(origin + Pull(from, spread, left), origin + Pull(to, spread, left), strand.thickness * (1f - 0.6f * along), color);
+                    fx.DrawLine(view.ToVisible(origin + Pull(from, spread, left)), view.ToVisible(origin + Pull(to, spread, left)), strand.thickness * (1f - 0.6f * along), color);
                 }
                 // 자라는 끝은 밝은 점으로 보인다.
                 if (progress <= 0f || progress >= 1f) continue;
                 int last = Mathf.Min((int)visible, strand.points.Length - 2);
-                Vector2 tip = origin + Vector2.Lerp(strand.points[last], strand.points[last + 1], visible - last);
+                Vector2 tip = view.ToVisible(origin + Vector2.Lerp(strand.points[last], strand.points[last + 1], visible - last));
                 fx.DrawLine(tip, tip, strand.thickness * 1.5f, absorbColor);
             }
         }
