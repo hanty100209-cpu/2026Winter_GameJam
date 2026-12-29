@@ -46,8 +46,9 @@ public class KTH_FoodFloors : ScriptableObject
     /// <summary>높이가 height인 선반의 층. 맨 위가 0이다.</summary>
     public int FloorAt(float height)
     {
-        int index = floors.FindIndex(floor => height >= floor.bottom);
-        return index >= 0 ? index : floors.Count - 1;
+        for (int i = 0; i < floors.Count; i++)
+            if (height >= floors[i].bottom) return i;
+        return floors.Count - 1;
     }
 
     /// <summary>층마다 정한 음식을 개수에 맞게 채운다. 자리는 FoodPlacement_HTY가 정한다.</summary>

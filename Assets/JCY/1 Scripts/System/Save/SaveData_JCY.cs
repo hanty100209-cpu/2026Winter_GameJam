@@ -20,7 +20,6 @@ namespace JCY
         public int day = 1;
         public int survivors;
         public int nutrition;
-        public int moisture;
         public string shelfDamage;
         public List<Node> nodes = new List<Node>();
 

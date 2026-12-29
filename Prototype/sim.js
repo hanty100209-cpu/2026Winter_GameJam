@@ -9,6 +9,13 @@ function makeRandom(seed) { // mulberry32
   return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 
+const total = (u, level) => u.steps.slice(0, level).reduce((a, b) => a + b, 0);
+/** 노드 설명. 단계마다 세기가 다르면 다음에 찍을 단계의 값과 합계를 보여 준다. */
+function describe(u, level = 0) {
+  if (!u.steps) return u.desc;
+  const now = total(u, level), full = level >= u.steps.length;
+  return u.desc.replace('{n}', full ? now : u.steps[level]) + (full || !level ? '' : ` (합계 ${now}% → ${now + u.steps[level]}%)`);
+}
 class Stats {
   constructor(balance, levels) { this.balance = balance; this.levels = levels; this.extra = {}; this.recalc(); }
   recalc() {
@@ -16,6 +23,7 @@ class Stats {
     for (const u of this.balance.upgrades) {
       const level = this.levels[u.id] || 0;
       if (level) for (const [stat, add, percent] of [u.fx, ...(u.more || [])]) { this.add[stat] = (this.add[stat] || 0) + add * level; this.percent[stat] = (this.percent[stat] || 0) + percent * level; }
+      if (level && u.steps) this.percent[u.fx[0]] = (this.percent[u.fx[0]] || 0) + total(u, level);
     }
   }
   get(stat, base) { return Math.max(0, (base + (this.add[stat] || 0)) * (1 + ((this.percent[stat] || 0) + (this.extra[stat] || 0)) / 100)); }
@@ -492,5 +500,5 @@ class Bot {
   }
 }
 
-window.Sim = { Game, Bot, World, Stats };
+window.Sim = { Game, Bot, World, Stats, describe };
 })();

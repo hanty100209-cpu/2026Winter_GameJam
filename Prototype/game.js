@@ -158,19 +158,21 @@ App.onChange = f => App.listeners.push(f);
 const changed = () => App.listeners.forEach(f => f());
 
 // ---------- 조작 ----------
-let mouse = null, spot = null, aim = null, pan = null, rapid = 0; const keys = new Set();
+const HOLD = { time: .28, slip: 8 }; // 왼쪽 버튼을 이만큼(초) 가만히 누르면 뿌리가 나온다. 그 전에 이만큼(픽셀) 움직이면 쏘기나 화면 끌기다
+let mouse = null, spot = null, aim = null, pan = null, press = null, rooting = false, rapid = 0; const keys = new Set();
 const scale = () => view.clientHeight / cam.h;
 const toWorld = (px, py) => [cam.x + (px - view.clientWidth / 2) / scale(), cam.y - (py - view.clientHeight / 2) / scale()];
 view.addEventListener('pointerdown', e => {
   view.setPointerCapture(e.pointerId); mouse = toWorld(...spot = [e.offsetX, e.offsetY]);
-  if (e.button === 2) { if (game.phase === 'play') { aim = null; bot.goal = null; game.world.startRoot(...mouse); } return; }
-  const grab = e.button === 0 && game.phase === 'play' && game.world.grab(...mouse, Math.max(BALANCE.mold.grabRadius, 12 / scale()));
+  if (e.button !== 0) return;
+  press = { x: e.offsetX, y: e.offsetY, time: 0 };
+  const grab = game.phase === 'play' && game.world.grab(...mouse, Math.max(BALANCE.mold.grabRadius, 12 / scale()));
   if (grab) { aim = { from: grab, press: mouse }; rapid = 0; } else if (game.phase !== 'serve') { pan = [e.offsetX, e.offsetY, cam.x, cam.y]; }
   if (game.phase === 'menu') phaseTime = 9;
 });
-view.addEventListener('pointermove', e => { if (pan) { cam.x = pan[2] - (e.offsetX - pan[0]) / scale(); cam.y = pan[3] + (e.offsetY - pan[1]) / scale(); clampCam(); } mouse = toWorld(...spot = [e.offsetX, e.offsetY]); });
-const release = e => { if (e.button === 2) { game.world.endRoot(); return; } if (aim && mouse && !rapid) { const s = shotOf(); if (s.length >= BALANCE.mold.minLength && game.phase === 'play') game.world.shoot(...aim.from, s.angle, s.length); } aim = pan = null; };
-view.addEventListener('pointerup', release); view.addEventListener('pointercancel', () => { aim = pan = null; game.world.endRoot(); }); window.addEventListener('blur', () => game.world.endRoot()); view.addEventListener('contextmenu', e => e.preventDefault());
+view.addEventListener('pointermove', e => { if (press && Math.hypot(e.offsetX - press.x, e.offsetY - press.y) > HOLD.slip) press = null; if (pan && !press) { cam.x = pan[2] - (e.offsetX - pan[0]) / scale(); cam.y = pan[3] + (e.offsetY - pan[1]) / scale(); clampCam(); } mouse = toWorld(...spot = [e.offsetX, e.offsetY]); });
+const release = e => { if (e.button !== 0) return; press = null; if (rooting) { rooting = false; game.world.endRoot(); } if (aim && mouse && !rapid) { const s = shotOf(); if (s.length >= BALANCE.mold.minLength && game.phase === 'play') game.world.shoot(...aim.from, s.angle, s.length); } aim = pan = null; };
+view.addEventListener('pointerup', release); view.addEventListener('pointercancel', () => { aim = pan = press = null; rooting = false; game.world.endRoot(); }); window.addEventListener('blur', () => { press = null; rooting = false; game.world.endRoot(); }); view.addEventListener('contextmenu', e => e.preventDefault());
 view.addEventListener('wheel', e => { e.preventDefault(); if (game.phase === 'serve') return; const a = toWorld(e.offsetX, e.offsetY); cam.h = clamp(cam.h * Math.exp(e.deltaY * .0012), 6, maxView()); const b = toWorld(e.offsetX, e.offsetY); cam.x += a[0] - b[0]; cam.y += a[1] - b[1]; clampCam(); }, { passive: false });
 addEventListener('keydown', e => { if (!/INPUT|TEXTAREA/.test(e.target.tagName)) keys.add(e.code); }); addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 function clampCam() { // 냉장고 밖은 조금만 보인다
@@ -181,7 +183,8 @@ function clampCam() { // 냉장고 밖은 조금만 보인다
 /** 누르고 있는 동안: 뿌리는 마우스를 따라가고, 연사는 계속 나간다. */
 function holding(dt) {
   if (spot) mouse = toWorld(...spot);
-  if (game.phase !== 'play') return;
+  if (game.phase !== 'play') { press = null; return; }
+  if (press && (press.time += dt) >= HOLD.time) { press = null; if (game.stats.get('RootOn', 0) > 0) { aim = pan = null; bot.goal = null; rooting = true; game.world.startRoot(...mouse); } }
   if (game.world.root && !bot.goal && mouse) game.world.aimRoot(...mouse);
   const rate = game.stats.get('RapidFire', 0); if (!aim || !rate) return;
   aim.held = (aim.held || 0) + dt; const s = shotOf(); if (aim.held < 1 / rate || s.length < BALANCE.mold.minLength) return;
@@ -275,7 +278,7 @@ let tree = null; // 보던 자리와 확대. 하루가 바뀌어도 그대로다
 const zoneX = {}; { let x = 0; for (const t in BALANCE.themes) { zoneX[t] = x; x += (Math.max(...BALANCE.upgrades.filter(u => u.theme === t).map(u => u.at[0])) + 1) * TREE.col + TREE.gap; } zoneX.end = x - TREE.gap; }
 const nodeAt = u => [zoneX[u.theme] + u.at[0] * TREE.col, 60 + u.at[1] * TREE.row], treeHeight = 60 + 6 * TREE.row + TREE.h;
 /** 업그레이드 설명에서 한 단계마다 바뀌는 값만 색을 넣는다. */
-const colored = u => u.skill ? [u.desc] : u.desc.split(/(\d[\d.]*(?:%|초|방향|가닥)?(?:\s*→\s*\d[\d.]*(?:%|초|방향|가닥)?)*)/).map((t, i) => { if (i % 2 === 0) return t; const m = document.createElement('em'); m.textContent = t; return m; });
+const colored = u => u.skill ? [u.desc] : window.Sim.describe(u, game.levels[u.id]).split(/(\d[\d.]*(?:%|초|방향|가닥)?(?:\s*→\s*\d[\d.]*(?:%|초|방향|가닥)?)*)/).map((t, i) => { if (i % 2 === 0) return t; const m = document.createElement('em'); m.textContent = t; return m; });
 function renderShop() {
   const box = $('shop'); box.replaceChildren();
   const make = (tag, cls, text, parent) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; parent.append(n); return n; };

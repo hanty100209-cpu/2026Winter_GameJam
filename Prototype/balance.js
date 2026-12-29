@@ -19,10 +19,10 @@ window.BALANCE = {
     chainMax: 1            // 수분이 떨어진 뒤 끝날 때까지 (초). 그때까지 다 썩은 것만 센다
   },
   mold: {
-    shootLength: 3, minLength: 0.25, pullScale: 1.8, grabRadius: 0.4,
-    growSpeed: 4.5, stepMin: 0.11, stepMax: 0.19, wobble: 0.25, thickness: 2,
+    shootLength: 2, minLength: 0.25, pullScale: 1.8, grabRadius: 0.4,
+    growSpeed: 2, stepMin: 0.11, stepMax: 0.19, wobble: 0.25, thickness: 2,
     branchChance: 0, subBranchChance: 0, maxBranchDepth: 5,
-    continueMin: 0.2, continueMax: 0.6, continueDecay: 0.7, continueLength: 2.6, continueSpread: 45,
+    continueMin: 0, continueMax: 0, continueDecay: 0.7, continueLength: 2.6, continueSpread: 45,
     sproutLength: 1.3, sproutSpread: 20, autoGrowInterval: 1, autoSense: 2.5,
     burstLengthScale: 2.5, burstSpeedScale: 3, foodTurnAngle: 120,
     bloomRadius: 1.6, bloomThreads: 12,
@@ -61,23 +61,23 @@ window.BALANCE = {
   },
   mushroom: { every: 2.5, most: 24, ripe: 1.5, blast: 3.2, threads: 16, spores: 4 }, // 버섯: 포자를 뿜는 간격(초), 최대 수, 자라서 터질 수 있게 되는 시간, 폭발 반지름과 가닥 수, 터질 때 나오는 포자
   chain: { time: 1.2, every: 5, speedMax: 2, waterEvery: 10, water: 3, sweepEvery: 10 }, // 연쇄가 이어지는 시간(초), 몇 연쇄마다 빨라지는지, 최대 속도(배), 몇 연쇄마다 수분을 얼마나 얻는지, 몇 개 썩힐 때마다 대감염인지
-  root: { // 굵은 뿌리: 우클릭을 누르고 있으면 평소 줄기가 마우스 쪽으로 빽빽하게 몰려 자란다
-    count: 5, every: 0.28, gather: 1.2, lane: 0.38, bend: 2.6,        // 한꺼번에 자라는 가닥 수(벽을 미는 가닥이 많을수록 빨리 뚫는다), 가닥이 나오는 간격(초), 나올 자리를 찾는 거리, 다발의 폭(반), 모여드는 세기
+  root: { // 뿌리: 왼쪽 버튼을 가만히 누르고 있으면 평소 줄기가 마우스 쪽으로 빽빽하게 몰려 자란다
+    count: 2, every: 0.4, gather: 1.2, lane: 0.38, bend: 2.6,        // 한꺼번에 자라는 가닥 수(벽을 미는 가닥이 많을수록 빨리 뚫는다), 가닥이 나오는 간격(초), 나올 자리를 찾는 거리, 다발의 폭(반), 모여드는 세기
     range: 3.2, speed: 2, ease: 1.2, inFood: 0.6, turn: 1.8,         // 닿는 거리, 자라는 속도, 빨라지는 데 걸리는 시간(초), 음식 속에서 느려지는 배수, 1초에 도는 각도(라디안)
-    cost: 3, bite: 0.09, dig: 21, yieldAt: 0.65, rush: 5,            // 1초에 더 드는 수분, 파는 간격(초), 가닥이 count만큼 밀 때 1초에 깎는 힘, 이만큼 깎이면 무너지기 시작, 무너질 때 빨라지는 배수
+    cost: 3, bite: 0.09, dig: 4.2, surge: 0.05, yieldAt: 0.65, rush: 5,            // 1초에 더 드는 수분, 파는 간격(초), 한 가닥이 1초에 깎는 힘, 가닥이 하나 늘 때마다 모든 가닥이 세지는 양(배), 이만큼 깎이면 무너지기 시작, 무너질 때 빨라지는 배수
     rot: 3, reach: 0.2,  thornLength: 1.1, shelfHp: 5, shelfCut: 2   // 파인 음식이 썩는 속도(배), 포자가 닿는 거리, 가시 길이, 선반의 단단함과 뚫리는 폭
   },
   themes: { power: '파워', spore: '포자 · 버섯', taint: '오염' },
-  prices: [10, 20, 35, 60, 110, 200, 350], // 노드의 첫 가격. 위에서부터 가로줄마다 하나씩
-  priceGrowth: 1.5,                        // 업그레이드를 한 단계 올릴 때마다 가격이 몇 배가 되는지
-  // 노드. at: [칸, 줄], need: 모두 1단계 이상이어야 열린다, fx(와 more): 한 단계마다 [스탯, 더하기, 퍼센트]. skill이면 한 번만 찍는 스킬
+  prices: [4, 5, 15, 45, 110, 200, 350], // 노드의 첫 가격. 위에서부터 가로줄마다 하나씩
+  priceGrowth: 2,                          // 업그레이드를 한 단계 올릴 때마다 가격이 몇 배가 되는지
+  // 노드. at: [칸, 줄], need: 모두 1단계 이상이어야 열린다, fx(와 more): 한 단계마다 [스탯, 더하기, 퍼센트]. steps: 단계마다 커지는 퍼센트(기본값에 더한다. 설명의 {n}에 들어간다). skill이면 한 번만 찍는 스킬
   upgrades: [
     { id: 'branch',   theme: 'power', skill: 1, name: '가지',       max: 1, at: [2, 0],    need: [],                     fx: ['BranchChance', 0.15, 0],    desc: '줄기에서 가지가 돋아납니다!' },
     { id: 'branchUp', theme: 'power', name: '가지 증가',            max: 3, at: [0, 1],    need: ['branch'],             fx: ['BranchChance', 0.15, 0],    desc: '가지가 15% 더 자주 돋습니다!' },
-    { id: 'speed',    theme: 'power', name: '줄기 속도',            max: 4, at: [1.8, 1],  need: ['branch'],             fx: ['GrowSpeed', 0, 30],         desc: '줄기가 30% 더 빨리 자랍니다!' },
-    { id: 'length',   theme: 'power', name: '줄기 길이',            max: 5, at: [3, 1],    need: ['branch'],             fx: ['ShootLength', 0, 20],       desc: '줄기가 20% 더 멀리 뻗습니다!' },
-    { id: 'root',     theme: 'power', skill: 1, name: '뿌리',       max: 1, at: [2.4, 2],  need: ['speed', 'length'],    fx: ['RootOn', 1, 0],             desc: '오른쪽 버튼을 꾹 누르면 뿌리가 벽을 뚫습니다!' },
-    { id: 'rootUp',   theme: 'power', name: '뿌리 증가',            max: 6, at: [4, 2],    need: ['root'],               fx: ['RootCount', 3, 0],          desc: '뿌리가 3가닥 더 나옵니다!' },
+    { id: 'speed',    theme: 'power', name: '줄기 속도',            max: 5, at: [1.8, 1],  need: ['branch'],             fx: ['GrowSpeed', 0, 0], steps: [20, 30, 40, 50, 60], desc: '줄기가 {n}% 더 빨리 자랍니다!' },
+    { id: 'length',   theme: 'power', name: '줄기 길이',            max: 5, at: [3, 1],    need: ['branch'],             fx: ['ShootLength', 0, 0], steps: [20, 30, 40, 50, 60], desc: '줄기가 {n}% 더 멀리 뻗습니다!' },
+    { id: 'root',     theme: 'power', skill: 1, name: '뿌리',       max: 1, at: [2.4, 2],  need: ['speed', 'length'],    fx: ['RootOn', 1, 0],             desc: '가만히 꾹 누르면 뿌리가 벽을 뚫습니다!' },
+    { id: 'rootUp',   theme: 'power', name: '뿌리 증가',            max: 6, at: [4, 2],    need: ['root'],               fx: ['RootCount', 4, 0], more: [['RootRange', 0, 15]], desc: '뿌리가 4가닥 더 나오고, 15% 더 멀리 뻗습니다!' },
     { id: 'twig',     theme: 'power', skill: 1, name: '잔가지',     max: 1, at: [0, 3],    need: ['branchUp'],           fx: ['SubBranchChance', 0.15, 0], desc: '가지에서 또 잔가지가 돋습니다!' },
     { id: 'burst',    theme: 'power', skill: 1, name: '폭발적 성장', max: 1, at: [2, 3],   need: ['root'],               fx: ['BurstChance', 0.15, 0],     desc: '가끔 줄기가 훨씬 길고 빠르게 뻗습니다!' },
     { id: 'sprout',   theme: 'power', skill: 1, name: '싹틔움',     max: 1, at: [3, 3],    need: ['root'],               fx: ['Sprout', 1, 0],             desc: '줄기가 끝까지 자란 뒤 조금 더 자랍니다!' },
