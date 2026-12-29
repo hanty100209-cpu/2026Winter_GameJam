@@ -138,8 +138,7 @@ namespace JCY
                 new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.8f, 0.5f), new GradientAlphaKey(0f, 1f) });
             fade.color = gradient;
 
-            // 텍스처가 없으면 네모난 점으로 그려져서 도트와 어울린다.
-            particleMaterial = new Material(Shader.Find("Sprites/Default"));
+            particleMaterial = RoundParticle_JCY.CreateMaterial();
             var particleRenderer = particleObject.GetComponent<ParticleSystemRenderer>();
             particleRenderer.sharedMaterial = particleMaterial;
             particleRenderer.sortingOrder = SortingOrder;
