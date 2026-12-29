@@ -37,6 +37,8 @@ public class KTH_Tutorial : MonoBehaviour
     [SerializeField] private GameObject bubble;
     [Tooltip("균사 시작점을 따라다니는 자리. 말풍선 그림은 모두 이 안에 있다")]
     [SerializeField] private RectTransform follow;
+    [Tooltip("시작점에서 말풍선까지 띄우는 거리. 캐릭터를 가리지 않게 한다")]
+    [SerializeField] private Vector2 bubbleOffset = new Vector2(62f, 20f);
     [SerializeField] private Text label;
     [Tooltip("말과 말 사이에 말풍선이 꺼져 있는 시간 (초)")]
     [SerializeField, Min(0f)] private float gap = 0.25f;
@@ -104,7 +106,7 @@ public class KTH_Tutorial : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (bubble.activeSelf) follow.position = (Vector2)view.WorldToScreenPoint(transform.position);
+        if (bubble.activeSelf) follow.position = (Vector2)view.WorldToScreenPoint(transform.position) + bubbleOffset * follow.lossyScale.x;
     }
 
     // 말이 나오기 전에 이미 해낸 행동이면 그 말은 건너뛴다.

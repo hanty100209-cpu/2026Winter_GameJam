@@ -71,6 +71,9 @@ public partial class KTH_MyceliumNetwork : MonoBehaviour
     /// <summary>균사가 벽이나 캔버스 테두리에 부딪쳤을 때 (위치, 벽면의 바깥 방향).</summary>
     public event Action<Vector2, Vector2> WallHit;
 
+    /// <summary>쏜 줄기가 뿌리로만 부술 수 있는 층 칸막이나 껍질에 닿았을 때 (위치).</summary>
+    public event Action<Vector2> Resisted;
+
     /// <summary>균사를 쐈을 때 (위치).</summary>
     public event Action<Vector2> Shot;
 
@@ -114,6 +117,7 @@ public partial class KTH_MyceliumNetwork : MonoBehaviour
         Day = GetOrAdd<JunDay>();
         Chain = GetOrAdd<JunChain>();
         Spores = GetOrAdd<JunSpores>();
+        JunHint.Create(this);
     }
 
     private T GetOrAdd<T>() where T : Component => TryGetComponent(out T found) ? found : gameObject.AddComponent<T>();
@@ -411,7 +415,7 @@ public partial class KTH_MyceliumNetwork : MonoBehaviour
         tip.drift = tip.drift * 0.75f + Random.Range(-Mold.wobble, Mold.wobble);
         Vector2 direction = ToDirection(tip.heading + tip.drift);
 
-        bool hitWall = FindWall(tip.position, direction, length, out Vector2 next, out Vector2 normal);
+        bool hitWall = FindWall(tip.position, direction, length, out Vector2 next, out Vector2 normal, out RaycastHit2D contact);
         float moved = Vector2.Distance(tip.position, next);
         TouchFoods(tip, direction, moved);
         Spores.Touch(next, tip.isSpore);
@@ -425,6 +429,7 @@ public partial class KTH_MyceliumNetwork : MonoBehaviour
         if (hitWall)
         {
             WallHit?.Invoke(next, normal);
+            if (IsShotStem(tip) && contact && contact.collider.TryGetComponent(out JunShelf shelf) && shelf.IsFloor) Resisted?.Invoke(next);
             if (tip.depth > 0 || ++tip.bounces > Stats.GetInt(KTH_MyceliumStat.Bounces, Mold.bounces)) return false;
             if (!TryRedirect(next, direction, normal, out float newHeading)) return false;
             tip.heading = newHeading;
@@ -493,11 +498,15 @@ public partial class KTH_MyceliumNetwork : MonoBehaviour
             touching = food;
             tip.lastFood = food;
             if (food == tip.food) continue;
+            if (food.Shell > 0f && IsShotStem(tip)) Resisted?.Invoke(hit.point);
             if (tip.isSpore) BlastFood(food, hit.point);
             else InfectFood(food, hit.point);
         }
         tip.food = touching;
     }
+
+    /// <summary>직접 쏜 줄기인지. 가지나 포자, 저절로 자라는 끝은 아니다.</summary>
+    private static bool IsShotStem(Tip tip) => tip.depth == 0 && !tip.isAuto;
 
     private KTH_Food GetFood(Collider2D hit)
     {

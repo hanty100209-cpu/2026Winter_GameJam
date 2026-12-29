@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 노드 사이를 빛나는 균사로 곧게 잇는다. 가로, 세로, 45도로만 뻗고, 그렇게 닿지 않으면 한 번 꺾는다.
+/// 노드 사이를 빛나는 균사로 곧게 잇는다. 세 갈래가 비스듬히 퍼지므로 꺾지 않고 바로 간다.
 /// 아직 열지 않은 길은 점선이다.
 /// </summary>
 [RequireComponent(typeof(CanvasRenderer))]
@@ -46,28 +46,10 @@ public class KTH_AugmentLines : MaskableGraphic
         SetVerticesDirty();
     }
 
-    /// <summary>꺾이는 곳. 45도로 먼저 가고 나머지를 곧게 간다.</summary>
-    private static Vector2 GetCorner(Line line)
-    {
-        Vector2 gap = line.to - line.from;
-        float diagonal = Mathf.Min(Mathf.Abs(gap.x), Mathf.Abs(gap.y));
-        return line.from + new Vector2(Mathf.Sign(gap.x), Mathf.Sign(gap.y)) * diagonal;
-    }
-
-    public static float GetLength(Line line)
-    {
-        Vector2 corner = GetCorner(line);
-        return (corner - line.from).magnitude + (line.to - corner).magnitude;
-    }
+    public static float GetLength(Line line) => Vector2.Distance(line.from, line.to);
 
     /// <summary>선 위의 점. t가 0이면 from, 1이면 to이다.</summary>
-    public static Vector2 GetPoint(Line line, float t)
-    {
-        Vector2 corner = GetCorner(line);
-        float first = (corner - line.from).magnitude, second = (line.to - corner).magnitude;
-        float at = t * (first + second);
-        return at < first ? Vector2.Lerp(line.from, corner, at / first) : Vector2.Lerp(corner, line.to, second > 0f ? (at - first) / second : 1f);
-    }
+    public static Vector2 GetPoint(Line line, float t) => Vector2.Lerp(line.from, line.to, t);
 
     private bool IsSame(List<Line> newLines)
     {
@@ -96,14 +78,11 @@ public class KTH_AugmentLines : MaskableGraphic
     {
         float start = line.growFromEnd ? 1f - line.progress : 0f, end = line.growFromEnd ? 1f : line.progress;
         float strength = glowStrength * (line.isDotted ? 0.35f : 1f);
-        float turn = (GetCorner(line) - line.from).magnitude / GetLength(line);
         float change = line.spreadFromEnd ? 1f - line.spread : line.spread;
 
-        // 꺾이는 곳과 색이 바뀌는 곳에서 나눠 그린다.
-        float middle = Mathf.Min(turn, change), late = Mathf.Max(turn, change);
-        AddPart(0f, middle);
-        AddPart(middle, late);
-        AddPart(late, 1f);
+        // 색이 바뀌는 곳에서 나눠 그린다.
+        AddPart(0f, change);
+        AddPart(change, 1f);
 
         void AddPart(float from, float to)
         {
@@ -118,18 +97,16 @@ public class KTH_AugmentLines : MaskableGraphic
 
     private void AddDots(VertexHelper helper, Line line)
     {
-        // 45도로 갈 때도 한 칸에 도트 하나씩 놓이도록 칸 수를 센다.
+        // 비스듬히 갈 때도 한 칸에 도트 하나씩 놓이도록 칸 수를 센다.
         Vector2 gap = line.to - line.from;
         int steps = Mathf.Max(1, Mathf.RoundToInt(Mathf.Max(Mathf.Abs(gap.x), Mathf.Abs(gap.y)) / pixelSize));
-        Vector2 corner = GetCorner(line);
-        float first = Mathf.Max(Mathf.Abs(corner.x - line.from.x), Mathf.Abs(corner.y - line.from.y)) / pixelSize;
         Vector2 half = Vector2.one * (thickness * pixelSize * 0.5f);
         for (int i = 0; i <= steps; i++)
         {
             if (line.isDotted && i % 6 >= 3) continue;
             float t = (float)i / steps;
             if ((line.growFromEnd ? 1f - t : t) > line.progress) continue;
-            Vector2 place = i < first ? Vector2.Lerp(line.from, corner, i / first) : Vector2.Lerp(corner, line.to, (i - first) / Mathf.Max(0.001f, steps - first));
+            Vector2 place = GetPoint(line, t);
             Vector2 min = JunDots.Snap(place - half, pixelSize);
             bool isSpread = (line.spreadFromEnd ? 1f - t : t) <= line.spread;
             JunDots.Box(helper, min, min + half * 2f, isSpread ? line.color : line.oldColor);
