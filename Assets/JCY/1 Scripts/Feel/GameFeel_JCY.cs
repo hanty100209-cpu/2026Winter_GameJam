@@ -24,6 +24,7 @@ namespace JCY
             Ensure<BurstEffect_JCY>(network);
             Ensure<ScreenShake_JCY>(network);
             Ensure<RotChain_JCY>(network);
+            Ensure<ChainMark_JCY>(network);
             Ensure<FoodPop_JCY>(network);
             Ensure<ShootFeel_JCY>(network);
         }
