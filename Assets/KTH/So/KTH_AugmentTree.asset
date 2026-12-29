@@ -26,7 +26,7 @@ MonoBehaviour:
     maxLevel: 5
     priceGrowth: 2
     ability:
-      rid: 5570730180157374465
+      rid: -2
   - id: jun_branch
     position: {x: -1180, y: -230}
     parentIds:
@@ -673,13 +673,6 @@ MonoBehaviour:
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
-    - rid: 5570730180157374465
-      type: {class: KTH_NodeUpGrade_Stat, ns: , asm: Assembly-CSharp}
-      data:
-        effects:
-        - stat: 1
-          add: 0
-          percent: 30
     - rid: 6049172795352416256
       type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
       data:

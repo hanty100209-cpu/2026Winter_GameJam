@@ -8,7 +8,7 @@ using UnityEngine.UI;
 /// <summary>
 /// 처음 플레이할 때 균사 시작점 옆의 말풍선으로 조작을 알려 준다.
 /// 보여 주는 동안에는 하루가 끝나지 않고, 다 말하면 균사와 음식을 처음으로 돌려 1일차를 제대로 시작한다.
-/// 저장된 값(SaveData_JCY.TutorialDone)이 true면 아무것도 하지 않고, 끝까지 보면 true로 저장한다.
+/// 저장된 값(SaveData_JCY.TutorialDone)이 true면 아무것도 하지 않고, 끝까지 보면 true로 저장한다. 에디터에서는 alwaysInEditor를 꺼야 이 값을 따른다.
 /// 다시 보려면 게임 설정의 '처음부터 다시'를 누르거나, 이 컴포넌트의 우클릭 메뉴에서 '튜토리얼 다시 보기'를 고른다.
 /// </summary>
 [DefaultExecutionOrder(100)] // 카메라가 움직인 뒤에 말풍선 자리를 맞춘다
@@ -40,6 +40,8 @@ public class KTH_Tutorial : MonoBehaviour
     [SerializeField] private Text label;
     [Tooltip("말과 말 사이에 말풍선이 꺼져 있는 시간 (초)")]
     [SerializeField, Min(0f)] private float gap = 0.25f;
+    [Tooltip("켜 두면 유니티 에디터에서는 이미 봤어도 플레이할 때마다 나온다. 빌드한 게임에는 영향이 없다")]
+    [SerializeField] private bool alwaysInEditor = true;
     [SerializeField] private Line[] lines =
     {
         new Line { text = "나를 잡고 끌었다가 놓으면\n균사가 뻗어 나가!", until = Until.Shoot },
@@ -56,7 +58,7 @@ public class KTH_Tutorial : MonoBehaviour
     {
         bubble.SetActive(false);
         view = Camera.main;
-        if (SaveData_JCY.TutorialDone) enabled = false;
+        if (SaveData_JCY.TutorialDone && !(Application.isEditor && alwaysInEditor)) enabled = false;
     }
 
     private void OnEnable()

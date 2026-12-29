@@ -20,7 +20,7 @@ MonoBehaviour:
     drainAccel: 0.003
     survivors: 10000
     lostPerFood: 4
-    lastDay: 0
+    lastDay: 30
     sureNodeDays: 9
     menuStart: 2
     menuEvery: 2
