@@ -96,7 +96,7 @@ public class KTH_AugmentUnlockEffect : MaskableGraphic
     [SerializeField, Range(0f, 1f)] private float upgradePower = 0.6f;
 
     [Header("화면 흔들림")]
-    [Tooltip("같이 흔들 것들")]
+    [Tooltip("Cinemachine 카메라와 같이 흔들 UI")]
     [SerializeField] private RectTransform[] shakeTargets;
     [Tooltip("모이는 동안 가장 세게 흔들릴 때의 크기")]
     [SerializeField, Min(0f)] private float gatherShake = 20f;
@@ -144,6 +144,7 @@ public class KTH_AugmentUnlockEffect : MaskableGraphic
     private readonly List<Thread> threads = new List<Thread>();
     private readonly List<Cover> covers = new List<Cover>();
     private readonly List<Spore> spores = new List<Spore>();
+    private readonly KTH_CameraShake cameraShake = new KTH_CameraShake();
     private Vector2[] shakeOrigins;
     private Callbacks callbacks;
     private Transform node;
@@ -281,6 +282,7 @@ public class KTH_AugmentUnlockEffect : MaskableGraphic
         Focus(0f);
         callbacks.recoil?.Invoke(0f);
         if (node != null) node.localScale = Vector3.one;
+        cameraShake.Stop();
         for (int i = 0; i < shakeTargets.Length; i++) shakeTargets[i].anchoredPosition = shakeOrigins[i];
         threads.Clear();
         covers.Clear();
@@ -360,7 +362,12 @@ public class KTH_AugmentUnlockEffect : MaskableGraphic
         // 가운데 근처로 뽑히면 약해 보이므로 항상 끝까지 밀어낸다.
         float angle = Random.Range(0f, Mathf.PI * 2f);
         Vector2 offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (strength * Random.Range(0.7f, 1f));
-        for (int i = 0; i < shakeTargets.Length; i++) shakeTargets[i].anchoredPosition = shakeOrigins[i] + offset;
+
+        // 카메라와 UI가 같은 임펄스로 흔들린다.
+        float screenHeight = ((RectTransform)canvas.rootCanvas.transform).rect.height;
+        cameraShake.Set(offset / screenHeight);
+        Vector2 uiOffset = cameraShake.UiOffset * screenHeight;
+        for (int i = 0; i < shakeTargets.Length; i++) shakeTargets[i].anchoredPosition = shakeOrigins[i] + uiOffset;
     }
 
     private void MoveSpores(float delta)
