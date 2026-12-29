@@ -190,6 +190,7 @@ namespace HTY.Hud
                     End();
                     break;
                 }
+                if (Day <= Rules.sureNodeDays) link.EnsureOneNode();
                 yield return link.ShowNodes(); // 노드는 하루가 끝난 뒤에만 찍는다
                 yield return ResetFridge(Day + 1);
             }

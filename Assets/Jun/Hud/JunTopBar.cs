@@ -1,3 +1,4 @@
+using JCY;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -15,6 +16,11 @@ public class JunTopBar : MonoBehaviour
     [SerializeField] private Button settingsButton;
     [Tooltip("하루가 끝나고 노드 창이 열렸을 때만 보인다")]
     [SerializeField] private Button nextDayButton;
+
+    private KillMark_JCY killMark;
+
+    /// <summary>남은 승객 옆에 뜨는 킬 표시.</summary>
+    public KillMark_JCY KillMark => killMark != null ? killMark : killMark = KillMark_JCY.Create(survivors);
 
     private static readonly int FillId = Shader.PropertyToID("_Fill");
     private Material moistureMaterial;

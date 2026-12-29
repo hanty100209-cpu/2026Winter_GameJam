@@ -16,8 +16,8 @@ MonoBehaviour:
   - id: root
     position: {x: 0, y: 0}
     parentIds: []
-    displayName: "\uADE0\uC0AC\uCCB4"
-    description: "\uBAA8\uB4E0 \uC99D\uAC15\uC774 \uC2DC\uC791\uB418\uB294 \uACF3."
+    displayName: "\uade0\uc0ac\uccb4"
+    description: "\ubaa8\ub4e0 \ub2a5\ub825\uc774 \uc5ec\uae30\uc11c \uc2dc\uc791\ub429\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: d91d26518fd8d68f490e0b8d3de9dce5, type: 3}
     price: 0
     size: 168
@@ -28,13 +28,13 @@ MonoBehaviour:
     ability:
       rid: 5570730180157374465
   - id: jun_branch
-    position: {x: -360, y: 0}
+    position: {x: -1180, y: -230}
     parentIds:
     - root
-    displayName: "\uAC00\uC9C0"
-    description: "\uC904\uAE30\uC5D0\uC11C \uAC00\uC9C0\uAC00 \uB3CB\uC544\uB0A9\uB2C8\uB2E4!"
+    displayName: "\uac00\uc9c0"
+    description: "\uc904\uae30\uc5d0\uc11c \uac00\uc9c0\uac00 \ub3cb\uc544\ub0a9\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 22c1f433a82e8d1cef9e7937c2ee59e4, type: 3}
-    price: 4
+    price: 5
     size: 128
     unlockedAtStart: 0
     type: 0
@@ -43,28 +43,28 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416256
   - id: jun_branchUp
-    position: {x: -360, y: 180}
+    position: {x: -1480, y: -415}
     parentIds:
     - jun_branch
-    displayName: "\uAC00\uC9C0 \uC99D\uAC00"
-    description: "\uAC00\uC9C0\uAC00 15% \uB354 \uC790\uC8FC \uB3CB\uC2B5\uB2C8\uB2E4!"
+    displayName: "\uac00\uc9c0 \uc99d\uac00"
+    description: "\uac00\uc9c0\uac00 \ub3cb\uc744 \ud655\ub960\uc774 15% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 2a878a5793619eca835c9f78247711a1, type: 3}
-    price: 5
+    price: 10
     size: 104
     unlockedAtStart: 0
     type: 1
-    maxLevel: 3
+    maxLevel: 5
     priceGrowth: 2
     ability:
       rid: 6049172795352416257
   - id: jun_speed
-    position: {x: -540, y: 180}
+    position: {x: -1180, y: -415}
     parentIds:
     - jun_branch
-    displayName: "\uC904\uAE30 \uC18D\uB3C4"
-    description: "\uC904\uAE30\uAC00 {n}% \uB354 \uBE68\uB9AC \uC790\uB78D\uB2C8\uB2E4!"
+    displayName: "\uc904\uae30 \uc18d\ub3c4"
+    description: "\uc904\uae30\uac00 {n}% \ub354 \ube68\ub9ac \uc790\ub78d\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 05c9d3f976e0395a56f30979da4d2b44, type: 3}
-    price: 5
+    price: 10
     size: 104
     unlockedAtStart: 0
     type: 1
@@ -73,13 +73,13 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416258
   - id: jun_length
-    position: {x: -540, y: -180}
+    position: {x: -914, y: -415}
     parentIds:
     - jun_branch
-    displayName: "\uC904\uAE30 \uAE38\uC774"
-    description: "\uC904\uAE30\uAC00 {n}% \uB354 \uBA40\uB9AC \uBED7\uC2B5\uB2C8\uB2E4!"
+    displayName: "\uc904\uae30 \uae38\uc774"
+    description: "\uc904\uae30\uac00 {n}% \ub354 \uae38\uac8c \uc790\ub78d\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 9afaf229305be575eacb59da95dcc420, type: 3}
-    price: 5
+    price: 10
     size: 104
     unlockedAtStart: 0
     type: 1
@@ -88,15 +88,14 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416259
   - id: jun_root
-    position: {x: -720, y: 0}
+    position: {x: -1066, y: -600}
     parentIds:
     - jun_speed
     - jun_length
-    displayName: "\uBFCC\uB9AC"
-    description: "\uAC00\uB9CC\uD788 \uAFB9 \uB204\uB974\uBA74 \uBFCC\uB9AC\uAC00
-      \uBCBD\uC744 \uB6AB\uC2B5\uB2C8\uB2E4!"
+    displayName: "\ubfcc\ub9ac"
+    description: "\uafb9 \ub204\ub974\uace0 \uc788\uc73c\uba74 \ubfcc\ub9ac\uac00 \ubcbd\uc744 \ub6ab\uc2b5\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 658d1d4afb16b0a4fd5cdbf8dd15cff3, type: 3}
-    price: 15
+    price: 20
     size: 128
     unlockedAtStart: 0
     type: 0
@@ -105,29 +104,28 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416260
   - id: jun_rootUp
-    position: {x: -720, y: 180}
+    position: {x: -1277, y: -600}
     parentIds:
     - jun_root
-    displayName: "\uBFCC\uB9AC \uC99D\uAC00"
-    description: "\uBFCC\uB9AC\uAC00 4\uAC00\uB2E5 \uB354 \uB098\uC624\uACE0, 15%
-      \uB354 \uBA40\uB9AC \uBED7\uC2B5\uB2C8\uB2E4!"
+    displayName: "\ubfcc\ub9ac \uc99d\uac00"
+    description: "\ubfcc\ub9ac\uac00 4\uac00\ub2e5 \ub298\uc5b4\ub098\uace0 15% \ub354 \uae38\uac8c \ubed7\uc2b5\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 89a0ef56049582d678703ac2aee72897, type: 3}
     price: 15
     size: 104
     unlockedAtStart: 0
     type: 1
-    maxLevel: 6
+    maxLevel: 5
     priceGrowth: 2
     ability:
       rid: 6049172795352416261
   - id: jun_twig
-    position: {x: -720, y: 540}
+    position: {x: -1480, y: -785}
     parentIds:
     - jun_branchUp
-    displayName: "\uC794\uAC00\uC9C0"
-    description: "\uAC00\uC9C0\uC5D0\uC11C \uB610 \uC794\uAC00\uC9C0\uAC00 \uB3CB\uC2B5\uB2C8\uB2E4!"
+    displayName: "\uc794\uac00\uc9c0"
+    description: "\uac00\uc9c0\uc5d0\uc11c \uc794\uac00\uc9c0\uac00 \ub3cb\uc544\ub0a9\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: c3c8c24e354411ab246d059e306078de, type: 3}
-    price: 45
+    price: 50
     size: 128
     unlockedAtStart: 0
     type: 0
@@ -136,14 +134,13 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416262
   - id: jun_burst
-    position: {x: -900, y: 0}
+    position: {x: -1277, y: -785}
     parentIds:
     - jun_root
-    displayName: "\uD3ED\uBC1C\uC801 \uC131\uC7A5"
-    description: "\uAC00\uB054 \uC904\uAE30\uAC00 \uD6E8\uC52C \uAE38\uACE0 \uBE60\uB974\uAC8C
-      \uBED7\uC2B5\uB2C8\uB2E4!"
+    displayName: "\ud3ed\ubc1c\uc801 \uc131\uc7a5"
+    description: "\uc904\uae30\uac00 \uac00\ub054 \ud6e8\uc52c \ube60\ub974\uace0 \uae38\uac8c \uc790\ub78d\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 9b5b8b42232e80848fbc552581e12b91, type: 3}
-    price: 45
+    price: 50
     size: 128
     unlockedAtStart: 0
     type: 0
@@ -152,14 +149,13 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416263
   - id: jun_sprout
-    position: {x: -900, y: -180}
+    position: {x: -1066, y: -785}
     parentIds:
     - jun_root
-    displayName: "\uC2F9\uD2D4\uC6C0"
-    description: "\uC904\uAE30\uAC00 \uB05D\uAE4C\uC9C0 \uC790\uB780 \uB4A4 \uC870\uAE08
-      \uB354 \uC790\uB78D\uB2C8\uB2E4!"
+    displayName: "\ucd94\uac00 \uc131\uc7a5"
+    description: "\uc904\uae30\uac00 \ub2e4 \uc790\ub780 \ub4a4 \uc870\uae08 \ub354 \uc790\ub78d\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 6c01abd06111ff96ceb97bc34e64183a, type: 3}
-    price: 45
+    price: 50
     size: 128
     unlockedAtStart: 0
     type: 0
@@ -168,13 +164,13 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416264
   - id: jun_bounce
-    position: {x: -720, y: -360}
+    position: {x: -860, y: -785}
     parentIds:
     - jun_root
-    displayName: "\uD295\uAE30\uAE30"
-    description: "\uC904\uAE30\uAC00 \uBCBD\uC5D0 \uD295\uAE41\uB2C8\uB2E4!"
+    displayName: "\ud295\uae30\uae30"
+    description: "\uc904\uae30\uac00 \ubcbd\uc5d0 \ubd80\ub52a\ud788\uba74 2\ubc88\uae4c\uc9c0 \ud295\uae41\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: a09679edb3e321ec5c24ac76a7db2a9f, type: 3}
-    price: 45
+    price: 50
     size: 128
     unlockedAtStart: 0
     type: 0
@@ -183,14 +179,13 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416265
   - id: jun_bounceUp
-    position: {x: -900, y: -360}
+    position: {x: -860, y: -1027}
     parentIds:
     - jun_bounce
-    displayName: "\uD295\uAE30\uAE30+"
-    description: "\uD295\uAE38 \uB54C\uB9C8\uB2E4 \uC904\uAE30\uAC00 \uB354 \uBE60\uB974\uACE0
-      \uAE38\uC5B4\uC9D1\uB2C8\uB2E4!"
+    displayName: "\ud295\uae30\uae30+"
+    description: "2\ubc88 \ub354 \ud295\uae30\uace0, \ud295\uae38 \ub54c\ub9c8\ub2e4 \ube60\ub974\uace0 \uae38\uc5b4\uc9d1\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: c3f0aae895a5da825686b123d310cf10, type: 3}
-    price: 45
+    price: 200
     size: 128
     unlockedAtStart: 0
     type: 0
@@ -199,26 +194,26 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416266
   - id: jun_twigUp
-    position: {x: -720, y: 360}
+    position: {x: -1480, y: -1027}
     parentIds:
     - jun_twig
-    displayName: "\uC794\uAC00\uC9C0 \uC99D\uAC00"
-    description: "\uC794\uAC00\uC9C0\uAC00 15% \uB354 \uC790\uC8FC \uB3CB\uC2B5\uB2C8\uB2E4!"
+    displayName: "\uc794\uac00\uc9c0 \uc99d\uac00"
+    description: "\uc794\uac00\uc9c0\uac00 \ub3cb\uc744 \ud655\ub960\uc774 15% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 76fde27a968b886a1c673e33f69238a2, type: 3}
     price: 110
     size: 104
     unlockedAtStart: 0
     type: 1
-    maxLevel: 2
+    maxLevel: 3
     priceGrowth: 2
     ability:
       rid: 6049172795352416267
   - id: jun_burstUp
-    position: {x: -900, y: 180}
+    position: {x: -1277, y: -1027}
     parentIds:
     - jun_burst
-    displayName: "\uD3ED\uBC1C\uC801 \uC131\uC7A5 \uD655\uB960"
-    description: "\uD3ED\uBC1C\uC801 \uC131\uC7A5\uC774 15% \uB354 \uC790\uC8FC \uB098\uC635\uB2C8\uB2E4!"
+    displayName: "\ud3ed\ubc1c\uc801 \uc131\uc7a5 \uc99d\uac00"
+    description: "\ud3ed\ubc1c\uc801 \uc131\uc7a5\uc774 \ub098\uc62c \ud655\ub960\uc774 15% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: bd9258b3f27fa9ef9280e641fc78994c, type: 3}
     price: 110
     size: 104
@@ -229,31 +224,31 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416268
   - id: jun_sproutUp
-    position: {x: -1080, y: -180}
+    position: {x: -1066, y: -1027}
     parentIds:
     - jun_sprout
-    displayName: "\uC2F9\uD2D4\uC6C0 \uAC15\uD654"
-    description: "\uC904\uAE30 \uB05D\uC774 30% \uB354 \uAE38\uAC8C \uC790\uB78D\uB2C8\uB2E4!"
+    displayName: "\ucd94\uac00 \uc131\uc7a5 \uac15\ud654"
+    description: "\ucd94\uac00 \uc131\uc7a5\uc774 30% \ub354 \uae38\uc5b4\uc9d1\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: a0af8db3a195ceb7416da7093bf7a1b0, type: 3}
     price: 110
     size: 104
     unlockedAtStart: 0
     type: 1
-    maxLevel: 4
+    maxLevel: 3
     priceGrowth: 2
     ability:
       rid: 6049172795352416269
   - id: jun_auto
-    position: {x: -1260, y: 0}
+    position: {x: -1180, y: -1283}
     parentIds:
-    - jun_twig
-    - jun_burst
-    - jun_sprout
     - jun_sproutUp
-    displayName: "\uC790\uB3D9 \uC131\uC7A5"
-    description: "\uC904\uAE30\uAC00 \uC54C\uC544\uC11C \uACC4\uC18D \uC790\uB78D\uB2C8\uB2E4!"
+    - jun_burstUp
+    - jun_twigUp
+    - jun_bounceUp
+    displayName: "\uc790\ub3d9 \uc131\uc7a5"
+    description: "\uc904\uae30\uac00 \uc2a4\uc2a4\ub85c \uacc4\uc18d \uc790\ub78d\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: d889efaed44a3ccbb4a6b63fe5e7effb, type: 3}
-    price: 350
+    price: 500
     size: 160
     unlockedAtStart: 0
     type: 0
@@ -262,14 +257,13 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416270
   - id: jun_spore
-    position: {x: 0, y: -180}
+    position: {x: 0, y: -230}
     parentIds:
     - root
-    displayName: "\uD3EC\uC790 \uC0DD\uC131"
-    description: "\uC904\uAE30 \uB05D\uC5D0\uC11C \uD3EC\uC790\uAC00 \uC0DD\uAE41\uB2C8\uB2E4!
-      \uB2FF\uC73C\uBA74 \uC218\uBD84\uC744 \uC5BB\uC2B5\uB2C8\uB2E4!"
+    displayName: "\ud3ec\uc790"
+    description: "\uc904\uae30 \ub05d\uc5d0\uc11c \uac00\ub054 \ud3ec\uc790\uac00 \uc0dd\uae30\uace0, \uc904\uae30\uac00 \ub2ff\uc73c\uba74 \uc218\ubd84\uc744 \uc5bb\uc2b5\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 2545923cf8d222e92661866888584b97, type: 3}
-    price: 4
+    price: 5
     size: 128
     unlockedAtStart: 0
     type: 0
@@ -278,28 +272,28 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416271
   - id: jun_sporeUp
-    position: {x: 0, y: -360}
+    position: {x: 0, y: -415}
     parentIds:
     - jun_spore
-    displayName: "\uD3EC\uC790 \uC99D\uAC00"
-    description: "\uD3EC\uC790\uAC00 15% \uB354 \uC790\uC8FC \uC0DD\uAE41\uB2C8\uB2E4!"
+    displayName: "\ud3ec\uc790 \uc99d\uac00"
+    description: "\ud3ec\uc790\uac00 \uc0dd\uae38 \ud655\ub960\uc774 15% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 96410cbbea681657f00a084af984d99b, type: 3}
-    price: 5
+    price: 10
     size: 104
     unlockedAtStart: 0
     type: 1
-    maxLevel: 4
+    maxLevel: 5
     priceGrowth: 2
     ability:
       rid: 6049172795352416272
   - id: jun_sporeWet
-    position: {x: 180, y: -180}
+    position: {x: 228.00002, y: -415}
     parentIds:
     - jun_spore
-    displayName: "\uD3EC\uC790 \uC218\uBD84"
-    description: "\uD3EC\uC790\uC5D0\uC11C \uC5BB\uB294 \uC218\uBD84\uC774 20% \uC99D\uAC00\uD569\uB2C8\uB2E4!"
+    displayName: "\ud3ec\uc790 \uc218\ubd84"
+    description: "\ud3ec\uc790\uc5d0\uc11c \uc5bb\ub294 \uc218\ubd84\uc774 20% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 309697b40f0a41483756f7a0715f3f2e, type: 3}
-    price: 5
+    price: 10
     size: 104
     unlockedAtStart: 0
     type: 1
@@ -308,14 +302,13 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416273
   - id: jun_shroom
-    position: {x: -180, y: -360}
+    position: {x: -218, y: -415}
     parentIds:
     - jun_spore
-    displayName: "\uBC84\uC12F"
-    description: "\uB2E4 \uC369\uC740 \uC74C\uC2DD\uC5D0\uC11C \uAC00\uB054 \uBC84\uC12F\uC774
-      \uC790\uB77C \uD3EC\uC790\uB97C \uBFDC\uC2B5\uB2C8\uB2E4!"
+    displayName: "\ubc84\uc12f"
+    description: "\ub2e4 \uc369\uc740 \uc74c\uc2dd\uc5d0\uc11c \uac00\ub054 \ubc84\uc12f\uc774 \uc790\ub77c \ud3ec\uc790\ub97c \ubfdc\uc2b5\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 7317b39130654a10c20d6489554fe447, type: 3}
-    price: 15
+    price: 10
     size: 128
     unlockedAtStart: 0
     type: 0
@@ -324,29 +317,29 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416274
   - id: jun_shroomUp
-    position: {x: -360, y: -360}
+    position: {x: -106, y: -623}
     parentIds:
     - jun_shroom
-    displayName: "\uBC84\uC12F \uC99D\uAC00"
-    description: "\uBC84\uC12F\uC774 10% \uB354 \uC790\uC8FC \uC790\uB78D\uB2C8\uB2E4!"
+    displayName: "\ubc84\uc12f \uc99d\uac00"
+    description: "\ubc84\uc12f\uc774 \uc790\ub784 \ud655\ub960\uc774 10% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: e3cef39ab5c0a90d5d4d5ce269adeb17, type: 3}
     price: 15
     size: 104
     unlockedAtStart: 0
     type: 1
-    maxLevel: 4
+    maxLevel: 5
     priceGrowth: 2
     ability:
       rid: 6049172795352416275
   - id: jun_pop
-    position: {x: 180, y: -360}
+    position: {x: 114, y: -623}
     parentIds:
     - jun_sporeUp
     - jun_sporeWet
-    displayName: "\uD3EC\uC790 \uD3ED\uBC1C"
-    description: "\uD3EC\uC790\uAC00 \uB2FF\uC73C\uBA74 \uD3ED\uBC1C\uD569\uB2C8\uB2E4!"
+    displayName: "\ud3ec\uc790 \ud3ed\ubc1c"
+    description: "\ud3ec\uc790\uc5d0 \uc904\uae30\uac00 \ub2ff\uc73c\uba74 \ud3ed\ubc1c\ud569\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: d13280f7bc792e166df1371def21925e, type: 3}
-    price: 15
+    price: 20
     size: 128
     unlockedAtStart: 0
     type: 0
@@ -355,29 +348,28 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416276
   - id: jun_popUp
-    position: {x: 360, y: -360}
+    position: {x: 359, y: -623}
     parentIds:
     - jun_pop
-    displayName: "\uD3EC\uC790 \uD3ED\uBC1C \uAC15\uD654"
-    description: "\uD3ED\uBC1C\uC774 \uB354 \uAC15\uD574\uC9D1\uB2C8\uB2E4! 3 \u2192
-      5 \u2192 8\uBC29\uD5A5, 35% \uB354 \uBA40\uB9AC!"
+    displayName: "\ud3ec\uc790 \ud3ed\ubc1c \uac15\ud654"
+    description: "\ud3ec\uc790\uac00 \ucd5c\ub300 8\ubc29\ud5a5\uc73c\ub85c, 35% \ub354 \uba40\ub9ac \ud3ed\ubc1c\ud569\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 8669604c376c69fe4347d91c93da1fdf, type: 3}
     price: 15
     size: 104
     unlockedAtStart: 0
     type: 1
-    maxLevel: 4
+    maxLevel: 3
     priceGrowth: 2
     ability:
       rid: 6049172795352416277
   - id: jun_shroomSpore
-    position: {x: -360, y: -540}
+    position: {x: -307, y: -623}
     parentIds:
     - jun_shroom
-    displayName: "\uBC84\uC12F \uD3EC\uC790"
-    description: "\uBC84\uC12F\uC774 \uD3EC\uC790\uB97C 20% \uB354 \uB9CE\uC774 \uBFDC\uC2B5\uB2C8\uB2E4!"
+    displayName: "\ubc84\uc12f \ud3ec\uc790"
+    description: "\ubc84\uc12f\uc774 \ubfdc\ub294 \ud3ec\uc790\uac00 20% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 5a54cdd357ab44c24b92dad71c6a7271, type: 3}
-    price: 45
+    price: 15
     size: 104
     unlockedAtStart: 0
     type: 1
@@ -386,14 +378,13 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416278
   - id: jun_homing
-    position: {x: 180, y: -540}
+    position: {x: -34, y: -1027}
     parentIds:
-    - jun_pop
-    displayName: "\uC720\uB3C4 \uD3EC\uC790"
-    description: "\uD3EC\uC790\uAC00 \uAC00\uAE4C\uC6B4 \uC74C\uC2DD\uC73C\uB85C
-      \uB0A0\uC544\uAC00 \uD3ED\uBC1C\uD569\uB2C8\uB2E4!"
+    - jun_shroomPop
+    displayName: "\uc720\ub3c4 \ud3ec\uc790"
+    description: "\ud3ec\uc790\uac00 \uac00\uae4c\uc6b4 \uc74c\uc2dd\uc73c\ub85c \ub0a0\uc544\uac00 \uac10\uc5fc\uc2dc\ud0b5\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: c03f3414f5e936f2090c990c8f67fa4c, type: 3}
-    price: 45
+    price: 200
     size: 128
     unlockedAtStart: 0
     type: 0
@@ -402,12 +393,12 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416279
   - id: jun_shroomPop
-    position: {x: -180, y: -540}
+    position: {x: -218, y: -873}
     parentIds:
-    - jun_shroom
-    displayName: "\uBC84\uC12F \uD3ED\uBC1C"
-    description: "\uBC84\uC12F\uC5D0 \uC904\uAE30\uAC00 \uB2FF\uC73C\uBA74 \uD06C\uAC8C
-      \uD3ED\uBC1C\uD569\uB2C8\uB2E4!"
+    - jun_shroomUp
+    - jun_shroomSpore
+    displayName: "\ubc84\uc12f \ud3ed\ubc1c"
+    description: "\ubc84\uc12f\uc5d0 \uc904\uae30\uac00 \ub2ff\uc73c\uba74 \ud06c\uac8c \ud3ed\ubc1c\ud569\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 8035615a9bdec8253abc63302608ee08, type: 3}
     price: 110
     size: 128
@@ -418,12 +409,12 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416280
   - id: jun_popChain
-    position: {x: 0, y: -540}
+    position: {x: 114, y: -873}
     parentIds:
     - jun_homing
-    displayName: "\uC5F0\uC1C4 \uD3ED\uBC1C"
-    description: "\uD3EC\uC790\uAC00 \uD3ED\uBC1C\uD558\uBA74 \uB2FF\uC740 \uD3EC\uC790\uB3C4
-      \uD3ED\uBC1C\uD569\uB2C8\uB2E4!"
+    - jun_pop
+    displayName: "\ud3ec\uc790 \ud3ed\ubc1c+"
+    description: "\ud3ec\uc790\uac00 \ud3ed\ubc1c\ud558\uba74 \uc8fc\ubcc0 \ud3ec\uc790\ub3c4 \ud3ed\ubc1c\ud569\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 3ab122e0faf7e021f08a846becded275, type: 3}
     price: 110
     size: 128
@@ -433,15 +424,14 @@ MonoBehaviour:
     priceGrowth: 2
     ability:
       rid: 6049172795352416281
-  - id: jun_storm
-    position: {x: 0, y: -720}
+  - id: jun_chainBlast
+    position: {x: -34, y: -1283}
     parentIds:
-    - jun_popChain
-    - jun_shroomPop
-    displayName: "\uD3EC\uC790 \uD3ED\uD48D"
-    description: "20\uC5F0\uC1C4\uB9C8\uB2E4 \uD3EC\uC790\uAC00 \uC804\uBD80 \uD3ED\uBC1C\uD569\uB2C8\uB2E4!"
+    - jun_homing
+    displayName: "\uc5f0\uc1c4 \ud3ed\ubc1c"
+    description: "\ud3ec\uc790\uc640 \ubc84\uc12f\uc774 \ud3ed\ubc1c\ud558\uba74 \uc8fc\ubcc0\uc758 \ud3ec\uc790\uc640 \ubc84\uc12f\ub3c4 \ud3ed\ubc1c\ud569\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 935c2132824856992a50ca0a532aed72, type: 3}
-    price: 350
+    price: 500
     size: 160
     unlockedAtStart: 0
     type: 0
@@ -450,13 +440,13 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416282
   - id: jun_water
-    position: {x: 360, y: 0}
+    position: {x: 971, y: -230}
     parentIds:
     - root
-    displayName: "\uC218\uBD84 \uD761\uC218"
-    description: "\uC74C\uC2DD\uC744 \uC369\uD788\uBA74 \uC218\uBD84\uC744 \uC5BB\uC2B5\uB2C8\uB2E4!"
+    displayName: "\uc218\ubd84 \ud761\uc218"
+    description: "\uc74c\uc2dd\uc774 \ub2e4 \uc369\uc73c\uba74 \uc218\ubd84\uc744 \uc5bb\uc2b5\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: eaf5cf32ba549419ed1ef59a938cffb5, type: 3}
-    price: 4
+    price: 5
     size: 128
     unlockedAtStart: 0
     type: 0
@@ -465,13 +455,13 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416283
   - id: jun_nutri
-    position: {x: 540, y: -180}
+    position: {x: 705, y: -415}
     parentIds:
     - jun_water
-    displayName: "\uC601\uC591 \uC99D\uAC00"
-    description: "\uC601\uC591\uC744 20% \uB354 \uC5BB\uC2B5\uB2C8\uB2E4!"
+    displayName: "\uc601\uc591 \uc99d\uac00"
+    description: "\uc5bb\ub294 \uc601\uc591\uc774 20% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: a8fdf8f5ce4c7b89c5eeae00f94d679d, type: 3}
-    price: 5
+    price: 10
     size: 104
     unlockedAtStart: 0
     type: 1
@@ -480,13 +470,13 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416284
   - id: jun_waterUp
-    position: {x: 540, y: 180}
+    position: {x: 850, y: -623}
     parentIds:
-    - jun_water
-    displayName: "\uC218\uBD84 \uD761\uC218 \uAC15\uD654"
-    description: "\uC74C\uC2DD\uC5D0\uC11C \uC218\uBD84\uC744 20% \uB354 \uC5BB\uC2B5\uB2C8\uB2E4!"
+    - jun_store
+    displayName: "\uc218\ubd84 \ud761\uc218 \uac15\ud654"
+    description: "\uc74c\uc2dd\uc5d0\uc11c \uc5bb\ub294 \uc218\ubd84\uc774 20% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: d8e6c49c9aed0c4b4343844ca5fb50f7, type: 3}
-    price: 5
+    price: 15
     size: 104
     unlockedAtStart: 0
     type: 1
@@ -495,13 +485,13 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416285
   - id: jun_infect
-    position: {x: 720, y: 0}
+    position: {x: 1232, y: -415}
     parentIds:
     - jun_water
-    displayName: "\uAC10\uC5FC \uC18D\uB3C4"
-    description: "\uC74C\uC2DD\uC774 25% \uB354 \uBE68\uB9AC \uC369\uC2B5\uB2C8\uB2E4!"
+    displayName: "\uac10\uc5fc \uc18d\ub3c4"
+    description: "\uc74c\uc2dd\uc774 25% \ub354 \ube68\ub9ac \uac10\uc5fc\ub429\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 3198113c12189026f43951209b8b035f, type: 3}
-    price: 5
+    price: 20
     size: 128
     unlockedAtStart: 0
     type: 0
@@ -510,11 +500,11 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416286
   - id: jun_save
-    position: {x: 540, y: 360}
+    position: {x: 1070, y: -623}
     parentIds:
-    - jun_waterUp
-    displayName: "\uC218\uBD84 \uC808\uC57D"
-    description: "\uC218\uBD84\uC774 8% \uB354 \uCC9C\uCC9C\uD788 \uB9C8\uB985\uB2C8\uB2E4!"
+    - jun_store
+    displayName: "\uc218\ubd84 \uc808\uc57d"
+    description: "\uc218\ubd84\uc774 8% \ub354 \ucc9c\ucc9c\ud788 \uc904\uc5b4\ub4ed\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 713961c066466a01a9f98dfd5c0fccb0, type: 3}
     price: 15
     size: 104
@@ -525,13 +515,13 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416287
   - id: jun_store
-    position: {x: 720, y: 360}
+    position: {x: 971, y: -415}
     parentIds:
-    - jun_waterUp
-    displayName: "\uC2DC\uC791 \uC218\uBD84"
-    description: "\uC2DC\uC791\uD560 \uB54C \uC218\uBD84\uC774 5 \uB298\uC5B4\uB0A9\uB2C8\uB2E4!"
+    - jun_water
+    displayName: "\uc2dc\uc791 \uc218\ubd84"
+    description: "\ud558\ub8e8\ub97c \uc2dc\uc791\ud560 \ub54c \uc218\ubd84\uc774 5 \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 1440409d0d5f5bd658da744e3126abd0, type: 3}
-    price: 15
+    price: 10
     size: 104
     unlockedAtStart: 0
     type: 1
@@ -540,13 +530,13 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416288
   - id: jun_bloom
-    position: {x: 900, y: 180}
+    position: {x: 1319, y: -785}
     parentIds:
     - jun_infect
-    displayName: "\uC74C\uC2DD \uD3ED\uBC1C"
-    description: "\uB2E4 \uC369\uC740 \uC74C\uC2DD\uC774 \uD3ED\uBC1C\uD569\uB2C8\uB2E4!"
+    displayName: "\uc74c\uc2dd \ud3ed\ubc1c"
+    description: "\ub2e4 \uc369\uc740 \uc74c\uc2dd\uc774 \ud3ed\ubc1c\ud574 \uc8fc\ubcc0\uc744 \uac10\uc5fc\uc2dc\ud0b5\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 5d1540830e9dd3a6a759d0f87b1368f2, type: 3}
-    price: 15
+    price: 50
     size: 128
     unlockedAtStart: 0
     type: 0
@@ -555,29 +545,28 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416289
   - id: jun_bloomUp
-    position: {x: 1080, y: 360}
+    position: {x: 1319, y: -1002}
     parentIds:
     - jun_bloom
-    displayName: "\uC74C\uC2DD \uD3ED\uBC1C \uAC15\uD654"
-    description: "\uC74C\uC2DD\uC774 25% \uB354 \uD06C\uAC8C \uD3ED\uBC1C\uD569\uB2C8\uB2E4!"
+    displayName: "\uc74c\uc2dd \ud3ed\ubc1c \uac15\ud654"
+    description: "\uc74c\uc2dd \ud3ed\ubc1c \ubc94\uc704\uac00 25% \ub113\uc5b4\uc9d1\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: c8038202c2edeef9059ec8abadd525a1, type: 3}
-    price: 15
+    price: 110
     size: 104
     unlockedAtStart: 0
     type: 1
-    maxLevel: 4
+    maxLevel: 3
     priceGrowth: 2
     ability:
       rid: 6049172795352416290
   - id: jun_combo
-    position: {x: 720, y: -360}
+    position: {x: 705, y: -785}
     parentIds:
     - jun_nutri
-    displayName: "\uC5F0\uC1C4 \uBCF4\uB108\uC2A4"
-    description: "\uC5F0\uC1C4\uD560\uC218\uB85D \uC601\uC591\uC744 \uB354 \uC5BB\uACE0,
-      5\uC5F0\uC1C4\uB9C8\uB2E4 \uC904\uAE30\uAC00 10% \uBE68\uB77C\uC9D1\uB2C8\uB2E4!"
+    displayName: "\uc5f0\uc1c4 \ubcf4\ub108\uc2a4"
+    description: "\uc5f0\uc1c4\ub9c8\ub2e4 \uc601\uc591\uc744 5% \ub354 \uc5bb\uace0, 5\uc5f0\uc1c4\ub9c8\ub2e4 \uc904\uae30\uac00 10% \ube68\ub77c\uc9d1\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: daecff87d81b4063be886b72a2608258, type: 3}
-    price: 45
+    price: 50
     size: 128
     unlockedAtStart: 0
     type: 0
@@ -586,13 +575,13 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416291
   - id: jun_instant
-    position: {x: 1080, y: 0}
+    position: {x: 1137, y: -785}
     parentIds:
     - jun_infect
-    displayName: "\uBE60\uB978 \uC7A0\uC2DD"
-    description: "\uC74C\uC2DD\uC774 70% \uC369\uC73C\uBA74 \uBC14\uB85C \uB2E4 \uC369\uC2B5\uB2C8\uB2E4!"
+    displayName: "\ube60\ub978 \uac10\uc5fc"
+    description: "\uc74c\uc2dd\uc774 70% \uac10\uc5fc\ub418\uba74 \ubc14\ub85c \ub2e4 \uc369\uc2b5\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 58e9a2a6173413d925aee5db76c6f10e, type: 3}
-    price: 45
+    price: 50
     size: 128
     unlockedAtStart: 0
     type: 0
@@ -601,28 +590,30 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416292
   - id: jun_comboUp
-    position: {x: 900, y: -540}
+    position: {x: 705, y: -1002}
     parentIds:
     - jun_combo
-    displayName: "\uC5F0\uC1C4 \uC720\uC9C0"
-    description: "\uC5F0\uC1C4\uAC00 0.3\uCD08 \uB354 \uC774\uC5B4\uC9D1\uB2C8\uB2E4!"
+    - jun_comboWet
+    displayName: "\uc5f0\uc1c4 \uc720\uc9c0"
+    description: "\uc5f0\uc1c4\uac00 0.3\ucd08 \ub354 \uc774\uc5b4\uc9d1\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 7555f81149e96119ea1e1f53e58e79d9, type: 3}
     price: 110
     size: 104
     unlockedAtStart: 0
     type: 1
-    maxLevel: 4
+    maxLevel: 3
     priceGrowth: 2
     ability:
       rid: 6049172795352416293
   - id: jun_comboWet
-    position: {x: 1080, y: -360}
+    position: {x: 951, y: -785}
     parentIds:
-    - jun_combo
-    displayName: "\uC5F0\uC1C4 \uC218\uBD84"
-    description: "10\uC5F0\uC1C4\uB9C8\uB2E4 \uC218\uBD84\uC744 \uC5BB\uC2B5\uB2C8\uB2E4!"
+    - jun_waterUp
+    - jun_save
+    displayName: "\uc5f0\uc1c4 \uc218\ubd84"
+    description: "10\uc5f0\uc1c4\ub9c8\ub2e4 \uc218\ubd84\uc744 \uc5bb\uc2b5\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 042bc3a39f51e6be733813cc88a1374d, type: 3}
-    price: 110
+    price: 50
     size: 128
     unlockedAtStart: 0
     type: 0
@@ -631,15 +622,15 @@ MonoBehaviour:
     ability:
       rid: 6049172795352416294
   - id: jun_sweep
-    position: {x: 1260, y: -180}
+    position: {x: 951, y: -1283}
     parentIds:
-    - jun_comboWet
-    - jun_instant
-    displayName: "\uB300\uAC10\uC5FC"
-    description: "\uC74C\uC2DD\uC744 10\uAC1C \uC369\uD790 \uB54C\uB9C8\uB2E4, \uC369\uB358
-      \uC74C\uC2DD\uC774 \uC804\uBD80 \uC369\uC2B5\uB2C8\uB2E4!"
+    - a303605b8e95491989095ae197fc1ce3
+    - jun_bloomUp
+    - jun_comboUp
+    displayName: "\ub300\uac10\uc5fc"
+    description: "\ud3ed\ubc1c\uc5d0 \ub2ff\uc740 \uc74c\uc2dd\uc774 \ubc14\ub85c 50% \uac10\uc5fc\ub429\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 980e522773032b160c43f2cd47f4c062, type: 3}
-    price: 350
+    price: 500
     size: 160
     unlockedAtStart: 0
     type: 0
@@ -647,6 +638,36 @@ MonoBehaviour:
     priceGrowth: 2
     ability:
       rid: 6049172795352416295
+  - id: a303605b8e95491989095ae197fc1ce3
+    position: {x: 1070, y: -1002}
+    parentIds:
+    - jun_instant
+    displayName: "\uac10\uc5fc \uc18d\ub3c4 \uac15\ud654"
+    description: "\uc74c\uc2dd\uc774 25% \ub354 \ube68\ub9ac \uac10\uc5fc\ub429\ub2c8\ub2e4!"
+    icon: {fileID: 21300000, guid: 3198113c12189026f43951209b8b035f, type: 3}
+    price: 110
+    size: 104
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 3
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416296
+  - id: 6b51b1161ddf47c5abe9dc95fafc9168
+    position: {x: -860, y: -600}
+    parentIds:
+    - jun_root
+    displayName: "\ubfcc\ub9ac \uac15\ud654"
+    description: "\ubfcc\ub9ac\uac00 \ubcbd\uc744 \ub6ab\ub294 \ud798\uc774 10% \uac15\ud574\uc9d1\ub2c8\ub2e4!"
+    icon: {fileID: 21300000, guid: 658d1d4afb16b0a4fd5cdbf8dd15cff3, type: 3}
+    price: 15
+    size: 104
+    unlockedAtStart: 0
+    type: 1
+    maxLevel: 5
+    priceGrowth: 2
+    ability:
+      rid: 6049172795352416297
   references:
     version: 2
     RefIds:
@@ -890,7 +911,7 @@ MonoBehaviour:
       type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
       data:
         effects:
-        - stat: 38
+        - stat: 49
           add: 1
           percent: 0
         steps: []
@@ -1000,4 +1021,20 @@ MonoBehaviour:
         - stat: 46
           add: 1
           percent: 0
+        steps: []
+    - rid: 6049172795352416296
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 20
+          add: 0
+          percent: 25
+        steps: []
+    - rid: 6049172795352416297
+      type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
+      data:
+        effects:
+        - stat: 50
+          add: 0
+          percent: 10
         steps: []

@@ -78,6 +78,13 @@ namespace HTY.Hud
             }
         }
 
+        /// <summary>가장 싼 노드 하나를 찍을 만큼 영양이 없으면 모자란 만큼 채운다.</summary>
+        public void EnsureOneNode()
+        {
+            float missing = augmentPanel.GetCheapestPrice() - currency.GetExact(KTH_Currency.Nutrition);
+            if (missing > 0f) currency.Add(KTH_Currency.Nutrition, missing);
+        }
+
         /// <summary>하루가 끝난 뒤 증강 창을 열고, '다음 날로' 버튼을 누를 때까지 기다린다.</summary>
         public IEnumerator ShowNodes()
         {

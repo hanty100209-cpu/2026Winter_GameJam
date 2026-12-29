@@ -20,6 +20,7 @@ public class JunBalance : ScriptableObject
         [JunLabel("시작 승객 수")] public int survivors = 10000;
         [JunLabel("음식 하나에 줄어드는 인원", "층의 '인원 피해'를 곱한다")] public float lostPerFood = 4f;
         [JunLabel("마지막 날", "이 날이 끝나도 사람이 남아 있으면 진다. 0이면 끝이 없다")] public int lastDay = 0;
+        [JunLabel("노드 하나를 보장하는 날", "이 날까지는 가장 싼 노드를 찍을 영양이 모자라면 채워 준다. 0이면 끈다")] public int sureNodeDays = 9;
         [JunLabel("첫날 메뉴 재료 수")] public int menuStart = 2;
         [JunLabel("  며칠마다 하나 늘어나는지")] public int menuEvery = 2;
         [JunLabel("썩은 메뉴의 영양 보너스 (배)")] public float menuBonus = 0.5f;
@@ -69,6 +70,7 @@ public class JunBalance : ScriptableObject
         [JunLabel("음식 폭발 범위")] public float bloomRadius = 1.6f;
         [JunLabel("음식 폭발 가닥 수")] public int bloomThreads = 12;
         [JunLabel("폭발이 껍질에 주는 피해")] public float blastShell = 3f;
+        [JunLabel("대감염: 폭발에 감염되면 바로 썩는 비율")] public float blastRatio = 0.5f;
     }
 
     [Serializable]
@@ -109,9 +111,8 @@ public class JunBalance : ScriptableObject
         [JunLabel("유도: 음식을 찾는 거리")] public float homeRange = 6f;
         [JunLabel("유도: 날아가는 속도")] public float homeSpeed = 1.8f;
         [JunLabel("유도: 기다리는 시간 (초)")] public float homeWait = 0.8f;
-        [JunLabel("연쇄 폭발 범위")] public float chainRadius = 1.8f;
-        [JunLabel("포자 폭풍에 필요한 연쇄")] public int stormCombo = 20;
-        [JunLabel("  다시 터지기까지 (초)")] public float stormRest = 4f;
+        [JunLabel("포자 폭발+ 범위", "터진 포자가 둘레의 포자를 터뜨리는 거리")] public float chainRadius = 1.8f;
+        [JunLabel("연쇄 폭발: 포자가 버섯을 터뜨리는 거리")] public float toMushroom = 1.8f;
         [JunLabel("최대 포자 수")] public int most = 170;
     }
 
@@ -122,6 +123,7 @@ public class JunBalance : ScriptableObject
         [JunLabel("최대 버섯 수")] public int most = 24;
         [JunLabel("터질 수 있을 때까지 (초)")] public float ripe = 1.5f;
         [JunLabel("폭발 반지름")] public float blast = 3.2f;
+        [JunLabel("연쇄 폭발: 버섯이 포자를 터뜨리는 거리")] public float toSpore = 3.2f;
         [JunLabel("폭발 가닥 수")] public int threads = 16;
         [JunLabel("터질 때 나오는 포자")] public int spores = 4;
     }
@@ -135,7 +137,6 @@ public class JunBalance : ScriptableObject
         [JunLabel("영양 보너스에 세는 최대 연쇄")] public int bonusMax = 40;
         [JunLabel("몇 연쇄마다 수분을 얻는지")] public int waterEvery = 10;
         [JunLabel("  얻는 수분")] public float water = 3f;
-        [JunLabel("몇 개 썩을 때마다 대감염인지")] public int sweepEvery = 10;
     }
 
     /// <summary>냉장고의 층. 맨 위부터 적고, 층의 높이는 KTH_FoodFloors를 따른다.</summary>
@@ -214,7 +215,6 @@ public class JunBalance : ScriptableObject
         mold.growSpeed = Mathf.Max(0.05f, mold.growSpeed);
         chain.every = Mathf.Max(1, chain.every);
         chain.waterEvery = Mathf.Max(1, chain.waterEvery);
-        chain.sweepEvery = Mathf.Max(1, chain.sweepEvery);
         root.bite = Mathf.Max(0.02f, root.bite);
         root.range = Mathf.Max(0.5f, root.range);
         root.count = Mathf.Max(1, root.count);

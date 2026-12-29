@@ -454,6 +454,19 @@ public class KTH_AugmentPanel : MonoBehaviour
         }
     }
 
+    /// <summary>지금 찍을 수 있는 노드 가운데 가장 싼 가격. 없으면 0. 창을 아직 연 적이 없어도 쓸 수 있다.</summary>
+    public int GetCheapestPrice()
+    {
+        int cheapest = int.MaxValue;
+        foreach (KTH_AugmentNode node in tree.nodes)
+        {
+            if (node.unlockedAtStart || IsMaxLevel(node)) continue;
+            if (!IsUnlocked(node) && !node.parentIds.TrueForAll(id => tree.Find(id) is not KTH_AugmentNode parent || parent.unlockedAtStart || IsUnlocked(parent))) continue;
+            cheapest = Mathf.Min(cheapest, node.GetPrice(GetLevel(node)));
+        }
+        return cheapest == int.MaxValue ? 0 : cheapest;
+    }
+
     /// <summary>노드 id별 현재 레벨. 저장할 때 쓴다.</summary>
     public IReadOnlyDictionary<string, int> Levels => levels;
 
