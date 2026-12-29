@@ -419,5 +419,41 @@ MonoBehaviour:
     moisture: 6
     shell: 0
     range: 1
+  - id: Tofu
+    name: "\uB450\uBD80"
+    nutrition: 9
+    moisture: 7
+    shell: 0
+    range: 1
+  - id: Potato
+    name: "\uAC10\uC790"
+    nutrition: 9.6
+    moisture: 3
+    shell: 0
+    range: 1
+  - id: Onion
+    name: "\uC591\uD30C"
+    nutrition: 4.2
+    moisture: 7
+    shell: 0
+    range: 1
+  - id: Mushroom
+    name: "\uBC84\uC12F"
+    nutrition: 5
+    moisture: 7
+    shell: 0
+    range: 1
+  - id: Chili
+    name: "\uACE0\uCD94"
+    nutrition: 3
+    moisture: 4.5
+    shell: 0
+    range: 1
+  - id: Corn
+    name: "\uC625\uC218\uC218"
+    nutrition: 8.4
+    moisture: 3.5
+    shell: 0
+    range: 1
   tree: {fileID: 11400000, guid: b17af831c7e6e4d459d86748db9be7d2, type: 2}
   priceScale: 1
