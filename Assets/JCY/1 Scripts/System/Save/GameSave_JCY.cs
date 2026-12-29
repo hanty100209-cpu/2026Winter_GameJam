@@ -19,6 +19,7 @@ namespace JCY
         private GameHud_HTY hud;
         private DishOrder_HTY order;
         private string sceneName;
+        private JunShelfSystem shelves;
         private int startMoisture;
         private SaveData_JCY loaded;
         /// <summary>저장한 노드와 재화를 다 되돌렸는지. 저장한 것이 없어도 확인이 끝나면 true가 된다.</summary>
@@ -48,6 +49,7 @@ namespace JCY
             save.hud = hud;
             save.order = FindFirstObjectByType<DishOrder_HTY>();
             save.sceneName = scene.name;
+            save.shelves = FindFirstObjectByType<JunShelfSystem>();
             save.LoadBeforeStart();
         }
 
@@ -100,6 +102,7 @@ namespace JCY
             var data = new SaveData_JCY
             {
                 day = order.Day,
+                shelfDamage = shelves != null ? shelves.Capture() : loaded?.shelfDamage,
                 survivors = hud.Survivors,
                 nutrition = currency.Get(KTH_Currency.Nutrition),
                 moisture = currency.Get(KTH_Currency.Moisture)

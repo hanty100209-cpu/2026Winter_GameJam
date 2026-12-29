@@ -84,12 +84,7 @@ public class KTH_FoodModel : MonoBehaviour
     private void StandUp()
     {
         Transform target = model.transform;
-        Quaternion tilted = target.localRotation; // 좌우로 돌린 다음 앞으로 기울인 회전
-        float tilt = 2f * Mathf.Atan2(tilted.x, tilted.w) * Mathf.Rad2Deg;
-        float turn = 2f * Mathf.Atan2(tilted.y, tilted.w) * Mathf.Rad2Deg;
-        // 둘을 같이 하면 아래쪽 선이 비스듬해져 떠 보이므로 하나만 남긴다.
-        bool isLeaning = Mathf.Abs(tilt) > MaxTilt;
-        target.localRotation = isLeaning ? Quaternion.Euler(tilt, 0f, 0f) : Quaternion.Euler(0f, turn, 0f);
+        target.localRotation = StandingRotation(target.localRotation, out bool isLeaning);
 
         Bounds outline = GetOutline();
         if (!isLeaning)
@@ -111,6 +106,24 @@ public class KTH_FoodModel : MonoBehaviour
         isGrounded = true;
     }
 
+    private static Quaternion StandingRotation(Quaternion tilted, out bool isLeaning)
+    {
+        float tilt = 2f * Mathf.Atan2(tilted.x, tilted.w) * Mathf.Rad2Deg;
+        float turn = 2f * Mathf.Atan2(tilted.y, tilted.w) * Mathf.Rad2Deg;
+        isLeaning = Mathf.Abs(tilt) > MaxTilt;
+        return isLeaning ? Quaternion.Euler(tilt, 0f, 0f) : Quaternion.Euler(0f, turn, 0f);
+    }
+
+    // Awake에서 음식 자리를 잡을 때, 아직 세우지 않은 모델의 좌우 여백을 예측한다.
+    internal Vector2 StandingSpan()
+    {
+        if (model == null) return Vector2.zero;
+        var rotation = StandingRotation(model.transform.localRotation, out bool leaning);
+        Bounds upright = MeasureModel(rotation);
+        float shift = leaning ? GetOutline().center.x - upright.center.x : 0f;
+        return new Vector2(upright.min.x + shift, upright.max.x + shift) * transform.lossyScale.x;
+    }
+
     private Bounds GetOutline()
     {
         Vector2[] points = GetComponent<PolygonCollider2D>().points;
@@ -120,10 +133,12 @@ public class KTH_FoodModel : MonoBehaviour
     }
 
     // 음식을 기준으로 잰 모델의 크기
-    private Bounds MeasureModel()
+    private Bounds MeasureModel() => MeasureModel(model.transform.localRotation);
+
+    private Bounds MeasureModel(Quaternion rotation)
     {
         Transform target = model.transform;
-        Matrix4x4 toFood = Matrix4x4.TRS(target.localPosition, target.localRotation, target.localScale);
+        Matrix4x4 toFood = Matrix4x4.TRS(target.localPosition, rotation, target.localScale);
         Bounds mesh = model.GetComponent<MeshFilter>().sharedMesh.bounds;
         var bounds = new Bounds(toFood.MultiplyPoint3x4(mesh.center), Vector3.zero);
         for (int i = 0; i < 8; i++)

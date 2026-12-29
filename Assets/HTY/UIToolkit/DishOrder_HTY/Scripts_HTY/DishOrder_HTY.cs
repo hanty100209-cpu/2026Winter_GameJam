@@ -122,6 +122,7 @@ namespace HTY.Hud
         Label captionLabel, nameLabel, timeLabel, resultLabel, nextDayLabel, dayTitle, dayText, blueTitle, blueText;
         Coroutine taking;
         FoodPlacement_HTY placement;
+        JunFoodLayout shelfLayout;
         EndingView_HTY ending;
         KTH_FoodManager foodManager;
         IVisualElementScheduledItem noticeHiding;
@@ -173,7 +174,9 @@ namespace HTY.Hud
             if (placement == null) return;
             List<KTH_Food> foods = FindFoods();
             placement.AddMissing(foods);
-            placement.Arrange(foods.Select(placement.Measure).ToList());
+            var shelves = FindFirstObjectByType<JunShelfSystem>();
+            if (shelves != null) shelfLayout = new JunFoodLayout(shelves, placement, foods);
+            else placement.Arrange(foods.Select(placement.Measure).ToList());
         }
 
         /// <summary>오늘 끝까지 마친 주문 수. 진행 중인 주문은 세지 않는다.</summary>
@@ -426,14 +429,14 @@ namespace HTY.Hud
         {
             var spares = new GameObject("FoodSpares_HTY").transform;
             spares.gameObject.SetActive(false); // 꺼진 곳에 복제하면 음식으로 등록되지 않는다.
-            foreach (KTH_Food food in FindFoods())
+            foreach (KTH_Food food in shelfLayout?.Candidates ?? FindFoods())
             {
                 KTH_Food spare = Instantiate(food, spares, true);
                 spare.name = food.name;
                 var slot = new Slot { food = food, spare = spare, parent = food.transform.parent };
                 if (placement != null)
                 {
-                    slot.item = placement.Measure(food);
+                    slot.item = shelfLayout?.GetItem(food) ?? placement.Measure(food);
                     slot.item.target = spare.transform;
                 }
                 slots.Add(slot);
@@ -448,7 +451,7 @@ namespace HTY.Hud
 
         IEnumerator Refill()
         {
-            List<Slot> empty = slots.FindAll(slot => slot.food == null);
+            List<Slot> empty = slots.FindAll(slot => slot.food == null && slot.spare.gameObject.activeSelf);
             if (!refill || empty.Count == 0) yield break;
             resultLabel.RemoveFromClassList(LossClass);
             resultLabel.RemoveFromClassList(BlueClass);
@@ -469,7 +472,9 @@ namespace HTY.Hud
         IEnumerator StartNextDay()
         {
             dayTitle.text = $"{Day}일차 끝";
-            dayText.text = "사람이 냉장고를 청소합니다\n균사는 사라지고 찍은 특성만 남습니다";
+            dayText.text = shelfLayout == null
+                ? "사람이 냉장고를 청소합니다\n균사는 사라지고 찍은 특성만 남습니다"
+                : "사람이 냉장고를 청소합니다\n찍은 특성과 선반의 손상은 그대로 남습니다";
             dayScreen.pickingMode = PickingMode.Position; // 덮여 있는 동안 뒤쪽이 눌리지 않게 한다.
             dayScreen.AddToClassList(DayShownClass);
             yield return new WaitForSeconds(DayFadeTime);
@@ -497,7 +502,8 @@ namespace HTY.Hud
         void ResetFoods()
         {
             bool shuffle = placement != null && placement.ShuffleEveryDay;
-            if (shuffle) placement.Arrange(slots.Select(slot => slot.item));
+            if (shuffle && shelfLayout != null) shelfLayout.Shuffle();
+            else if (shuffle) placement.Arrange(slots.Select(slot => slot.item));
             foreach (Slot slot in slots)
             {
                 if (slot.food != null)
@@ -506,7 +512,7 @@ namespace HTY.Hud
                     if (isFresh) continue;
                     Destroy(slot.food.gameObject);
                 }
-                Fill(slot);
+                if (slot.spare.gameObject.activeSelf) Fill(slot);
             }
         }
 

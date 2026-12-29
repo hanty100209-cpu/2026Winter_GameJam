@@ -30,6 +30,10 @@ public class KTH_MyceliumShooter : MonoBehaviour
     private int MoistureCost => Mathf.CeilToInt(length * network.Stats.Get(KTH_MyceliumStat.MoistureCost, settings.MoisturePerLength));
     private bool CanPay => KTH_CurrencyManager.Instance.Get(KTH_Currency.Moisture) >= MoistureCost;
 
+    [SerializeField, Min(.1f)] private float rootHoldSeconds = .55f;
+    private float aimStarted;
+    private bool RootAim => network.RootEnabled && Time.time - aimStarted >= rootHoldSeconds;
+
     private bool aiming;
     private Vector2 origin;
     private Vector2 pressPoint;
@@ -88,6 +92,7 @@ public class KTH_MyceliumShooter : MonoBehaviour
             if (!pointer.press.isPressed || Time.unscaledTime - pressTime > settings.LateGrabTime) return;
 
             aiming = true;
+            aimStarted = Time.time;
             pressTime = float.NegativeInfinity;
             origin = grabPoint;
             pressPoint = mouse;
@@ -123,7 +128,7 @@ public class KTH_MyceliumShooter : MonoBehaviour
     private void TryShoot()
     {
         if (length < settings.MinLength) return;
-        if (KTH_CurrencyManager.Instance.TrySpend(KTH_Currency.Moisture, MoistureCost)) network.Shoot(origin, direction, length);
+        if (KTH_CurrencyManager.Instance.TrySpend(KTH_Currency.Moisture, MoistureCost)) network.Shoot(origin, direction, length, RootAim);
     }
 
     private void UpdateAim(Vector2 mouse)
@@ -135,10 +140,16 @@ public class KTH_MyceliumShooter : MonoBehaviour
 
     private void DrawAim()
     {
-        DrawCircle(origin, MaxLength, settings.RangeColor);
+        Color ring = settings.RangeColor;
+        if (network.RootEnabled)
+        {
+            float charge = Mathf.Clamp01((Time.time - aimStarted) / rootHoldSeconds);
+            ring = Color.Lerp(ring, new Color(1f, .64f, .17f, .72f), charge * charge);
+        }
+        DrawCircle(origin, MaxLength, ring);
         if (length < settings.MinLength) return;
 
-        Color color = CanPay ? settings.ArrowColor : settings.BlockedColor;
+        Color color = !CanPay ? settings.BlockedColor : RootAim ? new Color(1f, 0.64f, 0.17f) : settings.ArrowColor;
         Vector2 end = origin + direction * length;
         SetPoint(shaft, 0, origin);
         SetPoint(shaft, 1, end);
@@ -164,7 +175,7 @@ public class KTH_MyceliumShooter : MonoBehaviour
     private void Show(LineRenderer line, Color color)
     {
         line.startColor = line.endColor = color;
-        line.widthMultiplier = settings.ArrowWidth;
+        line.widthMultiplier = settings.ArrowWidth * (line != circle && RootAim ? 2.2f : 1f);
         line.sortingOrder = settings.SortingOrder;
         line.enabled = true;
     }
