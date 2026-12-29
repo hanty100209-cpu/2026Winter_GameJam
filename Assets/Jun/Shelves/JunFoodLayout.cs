@@ -41,7 +41,8 @@ public sealed class JunFoodLayout
         {
             var bounds = food.GetComponentInChildren<Collider2D>().bounds;
             float length = Mathf.Max(bounds.size.x, bounds.size.y);
-            if (length > .001f) food.transform.localScale *= Size(food.FoodId) / length;
+            // 선반 간격에 맞춰 전체에 같은 배율을 적용하고 음식별 종횡비는 유지한다.
+            if (length > .001f) food.transform.localScale *= Size(food.FoodId) * shelves.transform.lossyScale.y / length;
         }
         Physics2D.SyncTransforms();
         foreach (var food in foods)
@@ -82,7 +83,8 @@ public sealed class JunFoodLayout
         }
         for (int floor = 0; floor < floors.Count; floor++)
         {
-            var bins = spaces.Where(s => floors.FloorAt(s.top) == floor).ToList();
+            // 층 경계 설정은 선반 로컬 좌표, 배치할 공간은 월드 좌표다.
+            var bins = spaces.Where(s => floors.FloorAt(shelves.transform.InverseTransformPoint(Vector3.up * s.top).y) == floor).ToList();
             var stock = items.Values.Where(i => floors.FloorOfFood(i.foodId) == floor)
                 .GroupBy(i => i.foodId)
                 .SelectMany(g => g.Select((item, index) => (item, index)))
