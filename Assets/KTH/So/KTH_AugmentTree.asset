@@ -47,7 +47,7 @@ MonoBehaviour:
     parentIds:
     - jun_branch
     displayName: "\uac00\uc9c0 \uc99d\uac00"
-    description: "\uac00\uc9c0\uac00 \ub3cb\uc744 \ud655\ub960\uc774 15% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
+    description: "\uac00\uc9c0\uac00 \ub3cb\uc744 \ud655\ub960\uc774 12% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 2a878a5793619eca835c9f78247711a1, type: 3}
     price: 7
     size: 104
@@ -459,7 +459,7 @@ MonoBehaviour:
     parentIds:
     - jun_water
     displayName: "\uc601\uc591 \uc99d\uac00"
-    description: "\uc5bb\ub294 \uc601\uc591\uc774 20% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
+    description: "\uc5bb\ub294 \uc601\uc591\uc774 {n}% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: a8fdf8f5ce4c7b89c5eeae00f94d679d, type: 3}
     price: 7
     size: 104
@@ -489,7 +489,7 @@ MonoBehaviour:
     parentIds:
     - jun_water
     displayName: "\uac10\uc5fc \uc18d\ub3c4"
-    description: "\uc74c\uc2dd\uc774 25% \ub354 \ube68\ub9ac \uac10\uc5fc\ub429\ub2c8\ub2e4!"
+    description: "\uc74c\uc2dd\uc774 50% \ub354 \ube68\ub9ac \uac10\uc5fc\ub429\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 3198113c12189026f43951209b8b035f, type: 3}
     price: 13
     size: 128
@@ -519,7 +519,7 @@ MonoBehaviour:
     parentIds:
     - jun_water
     displayName: "\uc2dc\uc791 \uc218\ubd84"
-    description: "\uc218\ubd84\uc744 5 \ub354 \uac00\uc9c0\uace0 \ud558\ub8e8\ub97c \uc2dc\uc791\ud569\ub2c8\ub2e4!"
+    description: "\uc218\ubd84\uc744 8 \ub354 \uac00\uc9c0\uace0 \ud558\ub8e8\ub97c \uc2dc\uc791\ud569\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 1440409d0d5f5bd658da744e3126abd0, type: 3}
     price: 7
     size: 104
@@ -678,7 +678,7 @@ MonoBehaviour:
       data:
         effects:
         - stat: 3
-          add: 0.15
+          add: 0.4
           percent: 0
         steps: []
     - rid: 6049172795352416257
@@ -686,7 +686,7 @@ MonoBehaviour:
       data:
         effects:
         - stat: 3
-          add: 0.15
+          add: 0.12
           percent: 0
         steps: []
     - rid: 6049172795352416258
@@ -697,11 +697,11 @@ MonoBehaviour:
           add: 0
           percent: 0
         steps:
-        - 20
-        - 30
-        - 40
         - 50
-        - 60
+        - 50
+        - 50
+        - 40
+        - 30
     - rid: 6049172795352416259
       type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
       data:
@@ -710,11 +710,11 @@ MonoBehaviour:
           add: 0
           percent: 0
         steps:
-        - 20
-        - 30
-        - 40
         - 50
-        - 60
+        - 50
+        - 50
+        - 40
+        - 30
     - rid: 6049172795352416260
       type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
       data:
@@ -922,8 +922,13 @@ MonoBehaviour:
         effects:
         - stat: 18
           add: 0
-          percent: 20
-        steps: []
+          percent: 0
+        steps:
+        - 50
+        - 50
+        - 50
+        - 100
+        - 150
     - rid: 6049172795352416285
       type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
       data:
@@ -938,7 +943,7 @@ MonoBehaviour:
         effects:
         - stat: 20
           add: 0
-          percent: 25
+          percent: 50
         steps: []
     - rid: 6049172795352416287
       type: {class: JunNodePower, ns: , asm: Assembly-CSharp}
@@ -953,7 +958,7 @@ MonoBehaviour:
       data:
         effects:
         - stat: 47
-          add: 5
+          add: 8
           percent: 0
         steps: []
     - rid: 6049172795352416289

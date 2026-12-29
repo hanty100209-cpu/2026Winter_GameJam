@@ -15,7 +15,7 @@ public class KTH_ShadowCutsceneLink : MonoBehaviour
 
     private DishOrder_HTY order;
     private GameHud_HTY hud;
-    private DishSO_HTY lastDish;
+    private IReadOnlyCollection<string> lastMenu;
     private int lastSurvivors;
     private readonly List<KTH_Food> taken = new List<KTH_Food>();
 
@@ -41,8 +41,8 @@ public class KTH_ShadowCutsceneLink : MonoBehaviour
     {
         if (order == null || hud == null) return;
         // 주문이 사라진 프레임에 음식과 생존자 수가 정해진다.
-        if (lastDish != null && order.Current == null) OnServed(lastSurvivors);
-        lastDish = order.Current;
+        if (lastMenu != null && order.Current == null) OnServed(lastSurvivors);
+        lastMenu = order.Current;
         lastSurvivors = hud.Survivors;
         if (taken.Count > 0) HideHands();
     }

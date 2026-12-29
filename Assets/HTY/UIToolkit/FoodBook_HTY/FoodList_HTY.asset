@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: FoodList_HTY
   m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.FoodList_HTY
   nutritionLevel:
-    normalFrom: 8
-    highFrom: 12
+    normalFrom: 15
+    highFrom: 50
   moistureLevel:
     normalFrom: 4
     highFrom: 6

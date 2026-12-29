@@ -25,4 +25,4 @@ MonoBehaviour:
   moisture: 35
   infection: 10
   maxAnalysis: 10
-  speedPerAnalysis: 10
+  speedPerAnalysis: 5

@@ -40,6 +40,9 @@ public class KTH_FoodManager : MonoBehaviour
     /// <summary>음식이 완전히 감염됐을 때.</summary>
     public event Action<KTH_Food> FullyInfected;
 
+    /// <summary>음식 ID마다 감염 속도에 곱하는 배율. 도감의 해석도를 KthLink_HTY가 이어 준다. 비어 있으면 1이다.</summary>
+    public Func<string, float> FoodSpeed { get; set; }
+
     /// <summary>감염 면적이 이 비율을 넘으면 완전 감염이 된다. 즉시 완료 능력이 있으면 그만큼 낮아진다.</summary>
     public float FullInfectionRatio => Mathf.Clamp(1f - GetStat(KTH_MyceliumStat.InstantInfect, 0f), 0.05f, JunBalance.Current.infect.fullRatio);
 

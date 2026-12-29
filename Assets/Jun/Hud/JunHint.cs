@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// 쏜 균사가 층 칸막이에 막히면 그 자리에 혼잣말을 띄운다.
-/// 뿌리가 있으면 꾹 눌러 부수는 방법을 귀띔한다. 뿌리가 없을 때와 있을 때 한 게임에 한 번씩만 뜬다. KTH_MyceliumNetwork가 자동으로 만든다.
+/// 뿌리가 있으면 당긴 채 꾹 눌러 부수는 방법을 귀띔한다. 뿌리가 없을 때와 있을 때 한 게임에 한 번씩만 뜬다. KTH_MyceliumNetwork가 자동으로 만든다.
 /// 문구와 시간은 Assets/Jun/Hud/Resources/JunHint 프리팹에서 고친다.
 /// </summary>
 [DefaultExecutionOrder(100)] // 카메라가 움직인 뒤에 자리를 맞춘다
@@ -16,7 +16,7 @@ public class JunHint : MonoBehaviour
     [Tooltip("뿌리가 아직 없을 때")]
     [SerializeField, TextArea(1, 2)] private string weakText = "아직 공격이 약하다..";
     [Tooltip("뿌리가 있을 때")]
-    [SerializeField, TextArea(1, 2)] private string rootText = "줄기를 꾹 누르면 부서질 것 같다..";
+    [SerializeField, TextArea(1, 2)] private string rootText = "당긴 채 꾹 누르면 부서질 것 같다..";
 
     [Header("시간 (초)")]
     [SerializeField, Min(0f)] private float showTime = 2.4f;

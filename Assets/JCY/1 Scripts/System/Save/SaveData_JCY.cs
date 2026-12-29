@@ -26,6 +26,7 @@ namespace JCY
         public int spentNutrition; // 노드에 실제로 낸 영양. 초기화할 때 돌려준다
         public string shelfDamage;
         public List<Node> nodes = new List<Node>();
+        public List<Node> foods = new List<Node>(); // 도감의 음식 ID와 해석도
 
         /// <summary>튜토리얼을 끝까지 봤는지. 엔딩을 보면 진행 상태가 지워지므로 따로 저장한다.</summary>
         public static bool TutorialDone

@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using HTY.Food;
@@ -7,9 +6,8 @@ using UnityEngine;
 namespace HTY.Hud
 {
     /// <summary>
-    /// 주문된 요리의 재료를 냉장고 안에서 테두리로 빛나게 한다.
-    /// 요리에 들어가는 재료는 모두 빛나고, 변이(완전 감염)된 것은 다른 색으로 바뀐다.
-    /// 레시피 북에 아직 없어서 물음표로 보이는 재료는 빛나지 않는다.
+    /// 오늘 가져갈 재료를 냉장고 안에서 테두리로 빛나게 한다.
+    /// 가져갈 재료는 모두 빛나고, 변이(완전 감염)된 것은 다른 색으로 바뀐다.
     /// </summary>
     public class IngredientGlow_HTY : MonoBehaviour
     {
@@ -38,7 +36,6 @@ namespace HTY.Hud
         }
 
         readonly List<Glow> glows = new List<Glow>();
-        FoodBook_HTY book;
         MaterialPropertyBlock block;
         Mesh quad;
 
@@ -56,14 +53,13 @@ namespace HTY.Hud
 
         void OnDestroy() => Destroy(quad);
 
-        /// <summary>냉장고에서 이 요리의 재료를 모두 찾아 빛나게 한다.</summary>
-        public void Show(DishSO_HTY dish, FoodBook_HTY foodBook)
+        /// <summary>냉장고에서 이 ID의 음식을 모두 찾아 빛나게 한다.</summary>
+        public void Show(IReadOnlyCollection<string> foodIds)
         {
             Hide();
-            book = foodBook;
             foreach (KTH_Food food in FindObjectsByType<KTH_Food>(FindObjectsSortMode.None))
             {
-                if (dish.Ingredients.Any(i => i != null && string.Equals(i.Id, food.FoodId, StringComparison.OrdinalIgnoreCase)))
+                if (foodIds.Contains(food.FoodId))
                     glows.Add(Create(food));
             }
         }
@@ -94,8 +90,8 @@ namespace HTY.Hud
             float pulse = Mathf.Lerp(pulseMin, 1f, wave);
             foreach (Glow glow in glows)
             {
-                // 쥐가 다 먹으면 없어지고, 주문 중에 레시피 북에 오르면 그때부터 빛난다.
-                glow.renderer.enabled = glow.food != null && book.IsInfected(glow.food.FoodId);
+                // 쥐가 다 먹으면 없어진다.
+                glow.renderer.enabled = glow.food != null;
                 if (!glow.renderer.enabled) continue;
                 bool done = glow.food.IsFullyInfected;
                 Color color = done ? doneColor : targetColor;

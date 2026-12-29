@@ -200,7 +200,7 @@ public class KTH_Food : MonoBehaviour
     {
         if (IsFullyInfected || spotCount == 0 || !manager.IsRunning) return false;
 
-        float speed = pierceScale * Zone.infect * Time.deltaTime;
+        float speed = pierceScale * Zone.infect * (manager.FoodSpeed?.Invoke(foodId) ?? 1f) * Time.deltaTime;
         float growth = manager.GetSpreadSpeed(ContactCount) * speed;
         float creep = manager.GetCreepSpeed(ContactCount) * speed;
         float rangeScale = manager.GetRangeScale(ContactCount);

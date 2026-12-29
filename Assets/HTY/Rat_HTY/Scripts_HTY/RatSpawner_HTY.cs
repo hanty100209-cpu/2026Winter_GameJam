@@ -22,13 +22,13 @@ namespace HTY.Rat
         [SerializeField] KTH_MyceliumNetwork network;
 
         [Header("배치")]
-        [SerializeField, Min(0)] int count = 14;
+        [SerializeField, Min(0)] int count = 8;
         [Tooltip("쥐가 나오는 가장 낮은 높이와 가장 높은 높이. 균사가 시작하는 맨 위 칸은 빼 둔다")]
         [SerializeField] Vector2 heightRange = new Vector2(-50f, 40f);
         [Tooltip("냉장고 바닥. x는 왼쪽 끝, y는 바닥 높이, z는 오른쪽 끝")]
         [SerializeField] Vector3 floor = new Vector3(-24.3f, -49.2f, 24.3f);
         [Tooltip("아래쪽으로 몰리는 정도. 1이면 고르게 퍼지고, 클수록 아래에 몰린다")]
-        [SerializeField, Min(1f)] float bottomBias = 3f;
+        [SerializeField, Min(1f)] float bottomBias = 1.5f;
         [Tooltip("쥐 한 마리가 차지하는 선반 길이. 이보다 짧은 선반에도 한 마리는 나온다")]
         [SerializeField, Min(1f)] float shelfPerRat = 10f;
         [Tooltip("선반 끝에서 이만큼 안쪽으로만 다닌다")]
@@ -38,7 +38,7 @@ namespace HTY.Rat
 
         [Header("먹기")]
         [Tooltip("하루가 시작하고 처음 먹으러 가기까지의 시간 (초). 최소, 최대")]
-        [SerializeField] Vector2 firstMealTime = new Vector2(12f, 40f);
+        [SerializeField] Vector2 firstMealTime = new Vector2(3f, 9f);
 
         [Header("감염")]
         [Tooltip("켜면 처음부터 균사로 쥐를 감염시킬 수 있다. 쥐 감염 특성이 증강 트리에 생기면 끈다")]
