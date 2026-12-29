@@ -17,6 +17,11 @@ namespace JCY
         private const int MaxDepth = 2;
         private const float WallGap = 0.05f;
         private const float CellSize = 0.5f; // 가지를 나눠 담는 칸의 크기 (유닛)
+        private const int EdgeSearchSteps = 7;
+        private const float MaxLean = 0.5f; // 음식에서 돋는 짧은 실이 바깥 방향에서 기울 수 있는 각도 (라디안)
+
+        // 실이 돋는 깊이. 음식 가운데가 0, 겉이 1이다. 터지는 순간에는 음식이 부풀어 있으므로, 줄어든 뒤에도 떨어져 보이지 않게 안쪽으로 잡는다.
+        private static readonly Vector2 RootDepth = new Vector2(0.45f, 0.8f);
 
         // 앞이 막히면 이 각도(라디안)만큼 비켜 본다.
         private static readonly float[] DetourAngles = { 0.5f, -0.5f, 1f, -1f };
@@ -67,47 +72,82 @@ namespace JCY
         public bool IsBurstNode(Vector2 position) => nodePositions.Contains(position);
 
         /// <summary>
-        /// center에서 startRadius만큼 떨어진 둘레에서 가지 count개를 바깥으로 터뜨린다.
+        /// center에서 가지 count개를 바깥으로 터뜨린다. source가 있으면 그 음식의 겉모양을 따라 돋는다.
         /// rushSpeed가 0보다 크면 가지에 감염된 음식이 그 속도(유닛/초)로 끝까지 썩는다.
         /// </summary>
-        public void Burst(Vector2 center, int count, Vector2 lengthRange, float startRadius, KTH_Food source = null, float rushSpeed = 0f)
+        public void Burst(Vector2 center, int count, Vector2 lengthRange, KTH_Food source = null, float rushSpeed = 0f)
         {
             float turn = Mathf.PI * 2f / count;
             float firstHeading = Random.Range(0f, Mathf.PI * 2f);
+            var headings = new float[count];
             for (int i = 0; i < count; i++)
             {
-                float heading = firstHeading + turn * i + Random.Range(-0.25f, 0.25f);
-                Vector2 start = center + ToDirection(heading) * startRadius;
-                if (startRadius > 0f && IsBlocked(center, start)) continue;
+                float heading = headings[i] = firstHeading + turn * i + Random.Range(-0.25f, 0.25f);
+                Vector2 start = FindRoot(center, heading, source, out float buried);
+                if (source != null && IsBlocked(center, start)) continue;
 
                 tips.Add(new Tip
                 {
                     Position = start,
                     Heading = heading,
-                    Remaining = Random.Range(lengthRange.x, lengthRange.y),
+                    Remaining = buried + Random.Range(lengthRange.x, lengthRange.y),
                     Delay = Random.value * stagger,
                     RushSpeed = rushSpeed,
                     Food = source
                 });
             }
-            AddCore(center, count * coreThreadsPerBranch, lengthRange.y, startRadius, source, rushSpeed);
+            AddCore(center, count * coreThreadsPerBranch, lengthRange.y, headings, source, rushSpeed);
         }
 
-        /// <summary>터진 자리에 짧고 가는 실을 빽빽하게 돋운다. 가운데일수록 촘촘하고, 끝에 마디는 생기지 않는다.</summary>
-        private void AddCore(Vector2 center, int count, float maxLength, float startRadius, KTH_Food source, float rushSpeed)
+        /// <summary>
+        /// heading 방향으로 실이 돋을 자리. 음식의 실제 겉모양을 따르고 깊이도 저마다 달라서, 뿌리들이 둥근 테두리로 늘어서지 않는다.
+        /// buried는 그 자리에서 음식 겉까지의 거리이다. 가지에 더해 주면 음식 밖으로 뻗는 길이가 그대로 유지된다.
+        /// </summary>
+        private static Vector2 FindRoot(Vector2 center, float heading, KTH_Food source, out float buried)
+        {
+            buried = 0f;
+            if (source == null) return center;
+
+            Vector2 direction = ToDirection(heading);
+            float inside = 0f;
+            float outside = source.Radius * 1.5f; // 네모난 음식의 모서리까지 닿는 거리
+            for (int i = 0; i < EdgeSearchSteps; i++)
+            {
+                float middle = (inside + outside) * 0.5f;
+                Vector2 point = center + direction * middle;
+                if ((source.ClosestPoint(point) - point).sqrMagnitude < 1e-6f) inside = middle;
+                else outside = middle;
+            }
+            float depth = inside * Random.Range(RootDepth.x, RootDepth.y);
+            buried = inside - depth;
+            return center + direction * depth;
+        }
+
+        /// <summary>
+        /// 터진 자리에 짧고 가는 실을 빽빽하게 돋운다. 가운데일수록 촘촘하고, 끝에 마디는 생기지 않는다.
+        /// 음식에서는 긴 가지의 밑동마다 다발로 몰려 돋는다. 고르게 돋으면 음식 둘레에 동그란 테가 생긴다.
+        /// </summary>
+        private void AddCore(Vector2 center, int count, float maxLength, float[] branchHeadings, KTH_Food source, float rushSpeed)
         {
             for (int i = 0; i < count; i++)
             {
                 float heading = (i + Random.value) * Mathf.PI * 2f / count;
-                Vector2 start = center + ToDirection(heading) * startRadius;
-                if (startRadius > 0f && IsBlocked(center, start)) continue;
+                float lean = 0f;
+                if (source != null)
+                {
+                    float spread = Mathf.PI / branchHeadings.Length;
+                    heading = branchHeadings[Random.Range(0, branchHeadings.Length)] + (Random.value - Random.value) * spread;
+                    lean = Random.Range(-MaxLean, MaxLean);
+                }
+                Vector2 start = FindRoot(center, heading, source, out float buried);
+                if (source != null && IsBlocked(center, start)) continue;
 
                 tips.Add(new Tip
                 {
                     Position = start,
-                    Heading = heading,
+                    Heading = heading + lean,
                     // 제곱해서 대부분은 짧고 몇 가닥만 길게 만든다.
-                    Remaining = maxLength * Mathf.Lerp(coreLength.x, coreLength.y, Random.value * Random.value),
+                    Remaining = buried + maxLength * Mathf.Lerp(coreLength.x, coreLength.y, Random.value * Random.value),
                     Delay = Random.value * stagger * 0.5f, // 긴 가지보다 먼저 돋아 눈길을 모은다
                     Depth = 1,
                     RushSpeed = rushSpeed,

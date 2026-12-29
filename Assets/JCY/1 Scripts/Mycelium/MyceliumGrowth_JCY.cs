@@ -238,7 +238,7 @@ namespace JCY
             if (spore.Food != null) network.InfectFood(spore.Food, spore.TouchPoint);
             burst.Connect(spore.TouchPoint, center);
             burst.AddNode(center);
-            burst.Burst(center, burstCount, burstLength * (1f + burstLengthPercent / 100f), 0f);
+            burst.Burst(center, burstCount, burstLength * (1f + burstLengthPercent / 100f));
 
             effect.Puff(center, 45, 6f, 0.1f, dustColor);
             effect.Ring(center, 1.1f, 0.35f, dustColor);

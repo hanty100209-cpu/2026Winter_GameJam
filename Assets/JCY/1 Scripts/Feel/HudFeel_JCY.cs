@@ -42,6 +42,7 @@ namespace JCY
         [Tooltip("음식 하나에서 나오는 방울의 최대 개수. 영양과 수분을 따로 센다.")]
         [SerializeField, Min(1)] private int maxPerFood = 8;
 
+        private const string CompactClass = "hud--compact"; // 강화 창이 열려 있는 동안 HUD에 붙는다 (GameHud_HTY.SetCompact)
         private const int MaxDroplets = 60;
         private const float Gravity = 620f;      // UI 픽셀 기준
         private const float FlyTime = 0.4f;
@@ -165,6 +166,8 @@ namespace JCY
         private void Update()
         {
             if (layer == null || layer.panel == null) return;
+            // HUD는 강화 창보다 위에 그려지고 창이 열리면 시간이 멈추므로, 숨기지 않으면 글자와 방울이 노드를 가린 채 남는다.
+            layer.style.visibility = layer.parent.ClassListContains(CompactClass) ? Visibility.Hidden : Visibility.Visible;
             float deltaTime = Time.deltaTime;
             for (int i = droplets.Count - 1; i >= 0; i--)
             {
