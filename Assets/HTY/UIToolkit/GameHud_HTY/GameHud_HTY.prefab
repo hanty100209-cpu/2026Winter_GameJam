@@ -1254,6 +1254,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JunTopBar
   survivors: {fileID: 2869837181288782834}
+  survivorsLabel: {fileID: 4983430831035167977}
   moistureBar: {fileID: 738214355453427340}
   moistureIcon: {fileID: 951855902418970883}
   nutrition: {fileID: 3449669575006636083}

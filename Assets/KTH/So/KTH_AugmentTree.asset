@@ -21,7 +21,7 @@ MonoBehaviour:
     icon: {fileID: 21300000, guid: 19faa3cf552b468389e51d961f3bda83, type: 3}
     price: 0
     size: 168
-    unlockedAtStart: 0
+    unlockedAtStart: 1
     type: 0
     maxLevel: 5
     priceGrowth: 2
@@ -93,7 +93,7 @@ MonoBehaviour:
     - jun_speed
     - jun_length
     displayName: "\ubfcc\ub9ac"
-    description: "\uafb9 \ub204\ub974\uace0 \uc788\uc73c\uba74 \ubfcc\ub9ac\uac00 \ubcbd\uc744 \ub6ab\uc2b5\ub2c8\ub2e4!"
+    description: "\uc904\uae30\ub97c \uafb9 \ub204\ub974\uba74 \ubfcc\ub9ac\uac00 \uc790\ub77c \ubcbd\uc744 \ub6ab\uc2b5\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 658d1d4afb16b0a4fd5cdbf8dd15cff3, type: 3}
     price: 13
     size: 128
@@ -108,7 +108,7 @@ MonoBehaviour:
     parentIds:
     - jun_root
     displayName: "\ubfcc\ub9ac \uc99d\uac00"
-    description: "\ubfcc\ub9ac\uac00 4\uac00\ub2e5 \ub298\uc5b4\ub098\uace0 15% \ub354 \uae38\uac8c \ubed7\uc2b5\ub2c8\ub2e4!"
+    description: "\ubfcc\ub9ac\uac00 4\uac00\ub2e5 \ub298\uace0 15% \ub354 \uae38\uc5b4\uc9d1\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 89a0ef56049582d678703ac2aee72897, type: 3}
     price: 10
     size: 104
@@ -153,7 +153,7 @@ MonoBehaviour:
     parentIds:
     - jun_root
     displayName: "\ucd94\uac00 \uc131\uc7a5"
-    description: "\uc904\uae30\uac00 \ub2e4 \uc790\ub780 \ub4a4 \uc870\uae08 \ub354 \uc790\ub78d\ub2c8\ub2e4!"
+    description: "\ub2e4 \uc790\ub780 \uc904\uae30\uac00 \uc870\uae08 \ub354 \uc790\ub78d\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 6c01abd06111ff96ceb97bc34e64183a, type: 3}
     price: 100
     size: 128
@@ -168,7 +168,7 @@ MonoBehaviour:
     parentIds:
     - jun_root
     displayName: "\ud295\uae30\uae30"
-    description: "\uc904\uae30\uac00 \ubcbd\uc5d0 \ubd80\ub52a\ud788\uba74 2\ubc88\uae4c\uc9c0 \ud295\uae41\ub2c8\ub2e4!"
+    description: "\uc904\uae30\uac00 \ubcbd\uc5d0 2\ubc88\uae4c\uc9c0 \ud295\uae41\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: a09679edb3e321ec5c24ac76a7db2a9f, type: 3}
     price: 100
     size: 128
@@ -183,7 +183,7 @@ MonoBehaviour:
     parentIds:
     - jun_bounce
     displayName: "\ud295\uae30\uae30+"
-    description: "2\ubc88 \ub354 \ud295\uae30\uace0, \ud295\uae38 \ub54c\ub9c8\ub2e4 \ube60\ub974\uace0 \uae38\uc5b4\uc9d1\ub2c8\ub2e4!"
+    description: "2\ubc88 \ub354 \ud295\uae30\uace0, \ud295\uae38\uc218\ub85d \ube60\ub974\uace0 \uae38\uac8c \uc790\ub78d\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: c3f0aae895a5da825686b123d310cf10, type: 3}
     price: 3500
     size: 128
@@ -213,7 +213,7 @@ MonoBehaviour:
     parentIds:
     - jun_burst
     displayName: "\ud3ed\ubc1c\uc801 \uc131\uc7a5 \uc99d\uac00"
-    description: "\ud3ed\ubc1c\uc801 \uc131\uc7a5\uc774 \ub098\uc62c \ud655\ub960\uc774 15% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
+    description: "\ud3ed\ubc1c\uc801 \uc131\uc7a5 \ud655\ub960\uc774 15% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: bd9258b3f27fa9ef9280e641fc78994c, type: 3}
     price: 750
     size: 104
@@ -261,7 +261,7 @@ MonoBehaviour:
     parentIds:
     - root
     displayName: "\ud3ec\uc790"
-    description: "\uc904\uae30 \ub05d\uc5d0\uc11c \uac00\ub054 \ud3ec\uc790\uac00 \uc0dd\uae30\uace0, \uc904\uae30\uac00 \ub2ff\uc73c\uba74 \uc218\ubd84\uc744 \uc5bb\uc2b5\ub2c8\ub2e4!"
+    description: "\uc904\uae30 \ub05d\uc5d0 \uac00\ub054 \ud3ec\uc790\uac00 \uc0dd\uae41\ub2c8\ub2e4. \uc904\uae30\ub85c \uac74\ub4dc\ub9ac\uba74 \uc218\ubd84\uc744 \uc5bb\uc2b5\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 2545923cf8d222e92661866888584b97, type: 3}
     price: 5
     size: 128
@@ -337,7 +337,7 @@ MonoBehaviour:
     - jun_sporeUp
     - jun_sporeWet
     displayName: "\ud3ec\uc790 \ud3ed\ubc1c"
-    description: "\ud3ec\uc790\uc5d0 \uc904\uae30\uac00 \ub2ff\uc73c\uba74 \ud3ed\ubc1c\ud569\ub2c8\ub2e4!"
+    description: "\ud3ec\uc790\ub97c \uac74\ub4dc\ub9ac\uba74 \ud3ed\ubc1c\ud574 \uc904\uae30\uac00 \uc0ac\ubc29\uc73c\ub85c \ubed7\uc2b5\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: d13280f7bc792e166df1371def21925e, type: 3}
     price: 13
     size: 128
@@ -367,7 +367,7 @@ MonoBehaviour:
     parentIds:
     - jun_shroom
     displayName: "\ubc84\uc12f \ud3ec\uc790"
-    description: "\ubc84\uc12f\uc774 \ubfdc\ub294 \ud3ec\uc790\uac00 20% \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
+    description: "\ubc84\uc12f\uc774 \ud3ec\uc790\ub97c 20% \ub354 \ub9ce\uc774 \ubfdc\uc2b5\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 5a54cdd357ab44c24b92dad71c6a7271, type: 3}
     price: 10
     size: 104
@@ -398,7 +398,7 @@ MonoBehaviour:
     - jun_shroomUp
     - jun_shroomSpore
     displayName: "\ubc84\uc12f \ud3ed\ubc1c"
-    description: "\ubc84\uc12f\uc5d0 \uc904\uae30\uac00 \ub2ff\uc73c\uba74 \ud06c\uac8c \ud3ed\ubc1c\ud569\ub2c8\ub2e4!"
+    description: "\ubc84\uc12f\uc744 \uc904\uae30\ub85c \uac74\ub4dc\ub9ac\uba74 \ud06c\uac8c \ud3ed\ubc1c\ud569\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 8035615a9bdec8253abc63302608ee08, type: 3}
     price: 750
     size: 128
@@ -429,7 +429,7 @@ MonoBehaviour:
     parentIds:
     - jun_homing
     displayName: "\uc5f0\uc1c4 \ud3ed\ubc1c"
-    description: "\ud3ec\uc790\uc640 \ubc84\uc12f\uc774 \ud3ed\ubc1c\ud558\uba74 \uc8fc\ubcc0\uc758 \ud3ec\uc790\uc640 \ubc84\uc12f\ub3c4 \ud3ed\ubc1c\ud569\ub2c8\ub2e4!"
+    description: "\ud3ec\uc790\uc640 \ubc84\uc12f\uc774 \uc11c\ub85c\ub97c \ud3ed\ubc1c\uc2dc\ud0b5\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 935c2132824856992a50ca0a532aed72, type: 3}
     price: 10000
     size: 160
@@ -519,7 +519,7 @@ MonoBehaviour:
     parentIds:
     - jun_water
     displayName: "\uc2dc\uc791 \uc218\ubd84"
-    description: "\ud558\ub8e8\ub97c \uc2dc\uc791\ud560 \ub54c \uc218\ubd84\uc774 5 \ub298\uc5b4\ub0a9\ub2c8\ub2e4!"
+    description: "\uc218\ubd84\uc744 5 \ub354 \uac00\uc9c0\uace0 \ud558\ub8e8\ub97c \uc2dc\uc791\ud569\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 1440409d0d5f5bd658da744e3126abd0, type: 3}
     price: 7
     size: 104
@@ -564,7 +564,7 @@ MonoBehaviour:
     parentIds:
     - jun_nutri
     displayName: "\uc5f0\uc1c4 \ubcf4\ub108\uc2a4"
-    description: "\uc5f0\uc1c4\ub9c8\ub2e4 \uc601\uc591\uc744 5% \ub354 \uc5bb\uace0, 5\uc5f0\uc1c4\ub9c8\ub2e4 \uc904\uae30\uac00 10% \ube68\ub77c\uc9d1\ub2c8\ub2e4!"
+    description: "\uc5f0\uc1c4\uac00 \uc313\uc77c\uc218\ub85d \uc601\uc591\uc744 5%\uc529 \ub354 \uc5bb\uace0, \uc904\uae30\ub3c4 \ube68\ub77c\uc9d1\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: daecff87d81b4063be886b72a2608258, type: 3}
     price: 100
     size: 128
@@ -579,7 +579,7 @@ MonoBehaviour:
     parentIds:
     - jun_infect
     displayName: "\ube60\ub978 \uac10\uc5fc"
-    description: "\uc74c\uc2dd\uc774 70% \uac10\uc5fc\ub418\uba74 \ubc14\ub85c \ub2e4 \uc369\uc2b5\ub2c8\ub2e4!"
+    description: "\uc74c\uc2dd\uc774 70%\ub9cc \uac10\uc5fc\ub3fc\ub3c4 \ubc14\ub85c \ub2e4 \uc369\uc2b5\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 58e9a2a6173413d925aee5db76c6f10e, type: 3}
     price: 100
     size: 128
@@ -595,7 +595,7 @@ MonoBehaviour:
     - jun_combo
     - jun_comboWet
     displayName: "\uc5f0\uc1c4 \uc720\uc9c0"
-    description: "\uc5f0\uc1c4\uac00 0.3\ucd08 \ub354 \uc774\uc5b4\uc9d1\ub2c8\ub2e4!"
+    description: "\uc5f0\uc1c4\uac00 0.3\ucd08 \ub354 \ub2a6\uac8c \ub04a\uae41\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 7555f81149e96119ea1e1f53e58e79d9, type: 3}
     price: 750
     size: 104
@@ -658,7 +658,7 @@ MonoBehaviour:
     parentIds:
     - jun_root
     displayName: "\ubfcc\ub9ac \uac15\ud654"
-    description: "\ubfcc\ub9ac\uac00 \ubcbd\uc744 \ub6ab\ub294 \ud798\uc774 10% \uac15\ud574\uc9d1\ub2c8\ub2e4!"
+    description: "\ubfcc\ub9ac\uac00 \ubcbd\uc744 10% \ub354 \ube68\ub9ac \ub6ab\uc2b5\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 658d1d4afb16b0a4fd5cdbf8dd15cff3, type: 3}
     price: 10
     size: 104

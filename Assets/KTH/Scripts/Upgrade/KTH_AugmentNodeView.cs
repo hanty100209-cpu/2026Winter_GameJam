@@ -32,7 +32,9 @@ public class KTH_AugmentNodeView : MonoBehaviour
     private const float CharacterDot = 7f; // 가운데 캐릭터의 도트 하나 크기
     private const float SpecialSize = 150f; // 이보다 큰 노드는 화려하게 꾸민다
     /// <summary>가장 비싼 스킬처럼 크게 놓은 노드인지.</summary>
-    public static bool IsSpecial(KTH_AugmentNode node) => node.size >= SpecialSize && !node.unlockedAtStart;
+    public static bool IsSpecial(KTH_AugmentNode node) => node.size >= SpecialSize && !IsCharacter(node);
+    /// <summary>우리 캐릭터로 보여 줄 한가운데 노드인지. 처음부터 열려 있든 직접 열게 해 두었든 같다.</summary>
+    public static bool IsCharacter(KTH_AugmentNode node) => node.icon != null && (node.unlockedAtStart || node.parentIds.Count == 0);
 
     private Material liquid; // 노드마다 높이가 달라서 따로 복제한다. 업그레이드 노드가 아니면 null
     private Tween filling;
@@ -71,7 +73,7 @@ public class KTH_AugmentNodeView : MonoBehaviour
         // 아이콘의 도트 하나가 노드의 도트와 같은 크기가 되게 한다. 진화 노드와 큰 노드는 조금 키운다.
         if (icon.enabled) icon.rectTransform.sizeDelta = node.icon.rect.size * (pixelSize * (node.size >= SpecialSize ? 1.5f : node.IsUpgrade ? 1f : 1.25f));
         skin.Setup(node.id.GetHashCode(), pixelSize, diameter, node.IsUpgrade, isSpecial);
-        if (node.unlockedAtStart) ShowCharacter();
+        if (IsCharacter(node)) ShowCharacter();
         Hold = button.gameObject.AddComponent<HoldButton_JCY>();
         button.onClick.AddListener(() =>
         {

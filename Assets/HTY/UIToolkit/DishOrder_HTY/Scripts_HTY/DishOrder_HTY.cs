@@ -201,6 +201,7 @@ namespace HTY.Hud
                 Serve(Current);
                 Current = null;
                 yield return ShowTaking();
+                while (hud.IsKilling) yield return null; // 줄어드는 승객이 노드 창이나 엔딩에 겹치지 않게 한다
                 int lastDay = Rules.lastDay;
                 if (hud.Survivors == 0 || (lastDay > 0 && Day >= lastDay))
                 {

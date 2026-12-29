@@ -85,6 +85,17 @@ public class KTH_AugmentPanZoom : MonoBehaviour, IBeginDragHandler, IDragHandler
         content.anchoredPosition = isFocused ? onScreen - point * scale : targetPosition;
     }
 
+    /// <summary>
+    /// 연출용으로 노드 좌표의 원점을 화면 한가운데로 옮긴다. 노드 영역은 HUD를 피해 치우쳐 있어서 영역의 가운데와 다르다.
+    /// </summary>
+    public void MoveToScreenCenter(float amount)
+    {
+        var area = (RectTransform)transform;
+        // 화면에 바로 그리는 캔버스라 월드 좌표가 곧 픽셀이다.
+        Vector2 center = (Vector2)area.InverseTransformPoint(new Vector2(Screen.width, Screen.height) * 0.5f) - area.rect.center;
+        SetFocus(-center / targetScale, 1f, amount);
+    }
+
     private bool CanDrag(PointerEventData eventData) => !isFocused && eventData.button != PointerEventData.InputButton.Middle;
 
     public void OnBeginDrag(PointerEventData eventData)

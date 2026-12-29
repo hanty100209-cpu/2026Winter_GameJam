@@ -56,6 +56,9 @@ namespace HTY.Hud
             set => survivors = Mathf.Max(0, value);
         }
 
+        /// <summary>승객이 죽어 숫자가 줄어드는 연출이 나오는 중인지.</summary>
+        public bool IsKilling => shownSurvivors > survivors || bar.IsKilling;
+
         /// <summary>숫자가 내려가는 연출 없이 남은 승객 수를 바로 바꾼다. 저장한 게임을 불러올 때 쓴다.</summary>
         public void SetSurvivorsNow(int value)
         {
