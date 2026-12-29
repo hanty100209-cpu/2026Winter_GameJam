@@ -21,7 +21,7 @@ MonoBehaviour:
     icon: {fileID: 21300000, guid: d91d26518fd8d68f490e0b8d3de9dce5, type: 3}
     price: 0
     size: 168
-    unlockedAtStart: 1
+    unlockedAtStart: 0
     type: 0
     maxLevel: 5
     priceGrowth: 2
