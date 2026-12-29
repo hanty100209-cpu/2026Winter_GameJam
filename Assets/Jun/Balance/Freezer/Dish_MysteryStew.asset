@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8da6c97cc9f73b43b2fe5a4a2d18a97, type: 3}
+  m_Name: Dish_MysteryStew
+  m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.DishSO_HTY
+  id: MysteryStew
+  displayName: "정체불명 찌개"
+  image: {fileID: 0}
+  ingredients:
+  - {fileID: 11400000, guid: 59a8c316c962747c15396169a05fc34a, type: 2}
+  - {fileID: 11400000, guid: 73d7182edfc942d9899a2687f7baba4a, type: 2}
+  - {fileID: 11400000, guid: 73f6d65c558224649bf5eaf9984f0644, type: 2}
+  - {fileID: 11400000, guid: d44410ca9de34e58a88cd4419f811a38, type: 2}
+  description: "검은 봉지에 든 것을 김치와 끓인다."

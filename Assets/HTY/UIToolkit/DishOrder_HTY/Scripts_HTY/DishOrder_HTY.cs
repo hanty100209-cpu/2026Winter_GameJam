@@ -28,9 +28,9 @@ namespace HTY.Hud
         const string RatsPrefabName = "RatSpawner_HTY";
         const string VirusPrefabName = "JunVirus";
         const string TransitionPrefabName = "JunDayTransition";
-        const string DayShownClass = "day--shown";
-        const float DayFadeTime = 0.5f; // GameHud_HTY.uss의 .day transition과 같아야 한다
         const float HandDelay = 0.25f; // 여러 재료를 옮길 때 손 사이의 간격
+        const int MaxHands = 4; // 손이 꺼내 가는 재료 수. 나머지는 그동안 제자리에서 사라진다
+        const float VanishTime = 0.4f;
 
         // 음식 한 자리. 사람이 가져가거나 쥐가 다 먹으면 food가 null이 된다.
         class Slot
@@ -89,7 +89,6 @@ namespace HTY.Hud
 
         readonly List<Slot> slots = new List<Slot>();
         FoodBook_HTY book;
-        VisualElement dayScreen;
         List<KTH_Food> taken; // 오늘 사람이 가져가는 재료
         FoodPlacement_HTY placement;
         JunFoodLayout shelfLayout;
@@ -171,7 +170,6 @@ namespace HTY.Hud
         {
             book = hud.GetComponent<FoodBook_HTY>();
             VisualElement root = hud.GetComponent<UIDocument>().rootVisualElement;
-            dayScreen = root.Q("day-screen");
             ending = new EndingView_HTY(root);
             CreateSlots();
             foodManager = KTH_FoodManager.Instance;
@@ -231,6 +229,8 @@ namespace HTY.Hud
                 && dish.Ingredients.Any(i => i != null && foods.Exists(food => IsSame(food, i))));
             if (dishes.Count > 1) dishes.Remove(last);
             KeepNearest(dishes, dish => dish.Ingredients.Count(i => i != null && !open.Exists(food => IsSame(food, i))));
+            // 새로 뚫은 깊은 층의 재료가 든 요리를 먼저 주문한다. 깊은 층일수록 승객이 많이 준다.
+            KeepNearest(dishes, dish => -dish.Ingredients.Max(i => i == null ? 0 : open.Where(food => IsSame(food, i)).Select(food => food.Floor).DefaultIfEmpty(0).Max()));
             KeepNearest(dishes, GetGradeGap);
             int wanted = Rules.menuStart + (Day - 1) / Mathf.Max(1, Rules.menuEvery);
             KeepNearest(dishes, dish => Mathf.Abs(dish.Ingredients.Count(i => i != null) - wanted));
@@ -265,7 +265,7 @@ namespace HTY.Hud
         }
 
         /// <summary>
-        /// 냉장고에서 재료를 가져가고, 다 썩은 재료마다 생존 인간 수를 줄이고 영양을 더 준다.
+        /// 빛나던 재료를 냉장고에서 모두 가져가고, 다 썩은 재료마다 생존 인간 수를 줄이고 영양을 더 준다.
         /// 푸른 곰팡이가 핀 재료가 하나라도 있으면 아무도 죽지 않는다.
         /// </summary>
         void Serve(DishSO_HTY dish)
@@ -275,23 +275,25 @@ namespace HTY.Hud
             int infection = 0, count = 0, mutated = 0;
             float bonus = 0f;
             taken = new List<KTH_Food>();
-            foreach (IngredientSO_HTY ingredient in dish.Ingredients)
+            foreach (IngredientSO_HTY ingredient in dish.Ingredients.Where(i => i != null).Distinct())
             {
-                if (ingredient == null) continue;
                 count++;
-                // 같은 재료가 여러 개면 푸른 곰팡이가 핀 것, 깊은 층에서 다 썩은 것, 많이 감염된 것 순서로 가져간다.
-                KTH_Food food = foods.Where(f => IsSame(f, ingredient)).OrderByDescending(BlueMold_HTY.IsOn)
-                    .ThenByDescending(f => f.IsFullyInfected ? f.Floor + 1 : 0).ThenByDescending(f => f.InfectionRatio).FirstOrDefault();
-                if (food == null) continue;
-                foods.Remove(food);
-                if (BlueMold_HTY.IsOn(food)) isBlue = true;
-                else if (food.IsFullyInfected)
+                List<KTH_Food> same = foods.FindAll(f => IsSame(f, ingredient));
+                // 레시피 북에 없어서 빛나지 않은 재료는 하나만 가져간다.
+                if (!book.IsInfected(ingredient.Id) && same.Count > 1) same.RemoveRange(1, same.Count - 1);
+                bool isMutated = false;
+                foreach (KTH_Food food in same)
                 {
-                    mutated++;
-                    infection += Mathf.RoundToInt(Rules.lostPerFood * food.Zone.lost);
-                    if (food.Row != null) bonus += food.Row.nutrition * food.Zone.reward * Rules.menuBonus;
+                    taken.Add(food);
+                    if (BlueMold_HTY.IsOn(food)) isBlue = true;
+                    else if (food.IsFullyInfected)
+                    {
+                        isMutated = true;
+                        infection += Mathf.RoundToInt(food.Row?.lost ?? 0f);
+                        if (food.Row != null) bonus += food.Row.nutrition * food.Zone.reward * Rules.menuBonus;
+                    }
                 }
-                taken.Add(food);
+                if (isMutated) mutated++; // 재료마다 하나라도 다 썩었으면 메뉴를 모두 썩힌 것으로 친다
             }
             foreach (KTH_Food food in taken) KeepFromRats(food); // 컷신은 이렇게 꺼진 음식을 보고 시작한다
 
@@ -321,12 +323,21 @@ namespace HTY.Hud
         IEnumerator TakeAway(List<KTH_Food> foods)
         {
             var hands = new List<Coroutine>();
-            foreach (KTH_Food food in foods)
+            List<KTH_Food> pulled = KTH_ShadowCutscene.PickPulled(foods, MaxHands);
+            foreach (KTH_Food food in foods.Except(pulled)) Vanish(food);
+            foreach (KTH_Food food in pulled)
             {
                 hands.Add(StartCoroutine(hand.Take(food)));
                 yield return new WaitForSeconds(HandDelay);
             }
             foreach (Coroutine take in hands) yield return take;
+        }
+
+        static void Vanish(KTH_Food food)
+        {
+            var renderer = food.GetComponent<SpriteRenderer>();
+            DOTween.ToAlpha(() => renderer.color, color => renderer.color = color, 0f, VanishTime)
+                .SetTarget(food.transform).SetLink(food.gameObject).OnComplete(() => Destroy(food.gameObject));
         }
 
         // 사람이 가져가는 동안 쥐가 먹어 없애지 못하게 한다. 꺼진 KTH_Food는 쥐가 찾지 않는다.
@@ -371,17 +382,13 @@ namespace HTY.Hud
             yield return transition.Open(Day, virus, Camera.main);
         }
 
-        /// <summary>화면을 덮은 동안 냉장고를 처음 상태로 돌리고 day일차를 시작할 준비를 한다.</summary>
+        /// <summary>화면을 서서히 어둡게 덮은 동안 냉장고를 처음 상태로 돌리고, 날짜를 띄우며 day일차를 연다.</summary>
         IEnumerator ResetFridge(int day)
         {
-            dayScreen.pickingMode = PickingMode.Position; // 덮여 있는 동안 뒤쪽이 눌리지 않게 한다.
-            dayScreen.AddToClassList(DayShownClass);
-            yield return new WaitForSeconds(DayFadeTime);
-
+            yield return transition.Darken();
             RestoreFridge(day);
-            dayScreen.RemoveFromClassList(DayShownClass);
-            yield return new WaitForSeconds(DayFadeTime);
-            dayScreen.pickingMode = PickingMode.Ignore;
+            yield return null;
+            yield return transition.Brighten(day);
         }
 
         void RestoreFridge(int day)

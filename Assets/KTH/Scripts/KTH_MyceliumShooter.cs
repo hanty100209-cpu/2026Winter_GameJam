@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// 마디나 가지를 잡아당겨 균사를 쏘는 입력 처리.
+/// 마디나 줄기를 잡아당겨 균사를 쏘는 입력 처리.
 /// 마우스는 어디로든 자유롭게 움직이고, 화살표 길이만 사거리 안으로 제한된다.
 /// 뿌리를 얻은 뒤에는, 잡은 채로 가만히 누르고 있으면 뿌리가 마우스 쪽으로 자란다. 떼면 멈춘다.
 /// </summary>
@@ -148,11 +148,11 @@ public class KTH_MyceliumShooter : MonoBehaviour
         return holdTime >= rules.holdTime;
     }
 
-    /// <summary>가까운 균사를 먼저 찾고, 없을 때만 보정 거리까지 넓힌다. 처음부터 넓게 찾으면 바로 옆 가지 대신 먼 마디가 잡힌다.</summary>
+    /// <summary>가까운 줄기를 먼저 찾고, 없을 때만 보정 거리까지 넓힌다. 처음부터 넓게 찾으면 바로 옆 가지 대신 먼 마디가 잡힌다.</summary>
     private bool TryFindGrabPoint(Vector2 mouse, out Vector2 grabPoint)
     {
-        return network.TryFindGrabPoint(mouse, settings.GrabRadius, out grabPoint)
-            || (settings.AssistRadius > settings.GrabRadius && network.TryFindGrabPoint(mouse, settings.AssistRadius, out grabPoint));
+        return network.TryFindGrabPoint(mouse, settings.GrabRadius, out grabPoint, true)
+            || (settings.AssistRadius > settings.GrabRadius && network.TryFindGrabPoint(mouse, settings.AssistRadius, out grabPoint, true));
     }
 
     private void UpdateAim(Vector2 mouse)

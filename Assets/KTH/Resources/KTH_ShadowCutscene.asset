@@ -18,6 +18,7 @@ MonoBehaviour:
   overlayShader: {fileID: 4800000, guid: 5220ef450c459464eb80cd9dcc5b6f62, type: 3}
   wallShader: {fileID: 4800000, guid: 27c85bff1cd4e704db6926d9f3afa4b7, type: 3}
   doorShader: {fileID: 4800000, guid: 9d2b62acaefb7a54880e52ce606b5afd, type: 3}
+  galleyBackground: {fileID: 2641051495547273266, guid: ba7e9e00af0cf274fadf0f83ef5544db, type: 3}
   lightColor: {r: 0.93, g: 0.64, b: 0.3, a: 1}
   inkColor: {r: 0.03, g: 0.045, b: 0.06, a: 1}
   edgeLight: 0.05

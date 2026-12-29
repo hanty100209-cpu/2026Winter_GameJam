@@ -38,6 +38,7 @@ public partial class KTH_MyceliumNetwork : MonoBehaviour
     {
         public Vector2 from;
         public Vector2 to;
+        public bool isTwig; // 잔가지. 여기서는 이어 쏠 수 없다
     }
 
     [SerializeField] private KTH_MyceliumCanvas canvas;
@@ -71,7 +72,7 @@ public partial class KTH_MyceliumNetwork : MonoBehaviour
     /// <summary>균사가 벽이나 캔버스 테두리에 부딪쳤을 때 (위치, 벽면의 바깥 방향).</summary>
     public event Action<Vector2, Vector2> WallHit;
 
-    /// <summary>쏜 줄기가 뿌리로만 부술 수 있는 층 칸막이나 껍질에 닿았을 때 (위치).</summary>
+    /// <summary>쏜 줄기가 뿌리로만 부술 수 있는 층 칸막이에 닿았을 때 (위치).</summary>
     public event Action<Vector2> Resisted;
 
     /// <summary>균사를 쐈을 때 (위치).</summary>
@@ -263,8 +264,8 @@ public partial class KTH_MyceliumNetwork : MonoBehaviour
     public bool TryHitWall(Vector2 origin, Vector2 direction, float length, out Vector2 normal) =>
         FindWall(origin, direction, length, out _, out normal);
 
-    /// <summary>주어진 위치에서 가장 가까운 마디를 찾고, 없으면 가지 위의 점을 찾는다.</summary>
-    public bool TryFindGrabPoint(Vector2 position, float radius, out Vector2 grabPoint)
+    /// <summary>주어진 위치에서 가장 가까운 마디를 찾고, 없으면 가지 위의 점을 찾는다. stemOnly면 잔가지는 빼고 줄기만 본다.</summary>
+    public bool TryFindGrabPoint(Vector2 position, float radius, out Vector2 grabPoint, bool stemOnly = false)
     {
         grabPoint = position;
         bool found = false;
@@ -285,6 +286,7 @@ public partial class KTH_MyceliumNetwork : MonoBehaviour
         IndexSegments();
         ForEachSegment(position - Vector2.one * radius, position + Vector2.one * radius, segment =>
         {
+            if (stemOnly && segment.isTwig) return;
             Vector2 line = segment.to - segment.from;
             float t = Mathf.Clamp01(Vector2.Dot(position - segment.from, line) / Mathf.Max(line.sqrMagnitude, 1e-6f));
             Vector2 closest = segment.from + line * t;
@@ -498,7 +500,6 @@ public partial class KTH_MyceliumNetwork : MonoBehaviour
             touching = food;
             tip.lastFood = food;
             if (food == tip.food) continue;
-            if (food.Shell > 0f && IsShotStem(tip)) Resisted?.Invoke(hit.point);
             if (tip.isSpore) BlastFood(food, hit.point);
             else InfectFood(food, hit.point);
         }
@@ -631,7 +632,7 @@ public partial class KTH_MyceliumNetwork : MonoBehaviour
 
     private void AddSegment(Vector2 from, Vector2 to, int depth)
     {
-        segments.Add(new Segment { from = from, to = to });
+        segments.Add(new Segment { from = from, to = to, isTwig = depth > 0 });
         DrawSegment(from, to, depth);
     }
 
