@@ -20,7 +20,7 @@ public class JazzMaker {
   // two chords per bar
   const string A = "Cm6 Cm6 Cm6 Cm6 Ab7 Ab7 G7b9 G7b9 Cm6 Cm6 Fm7 Fm7 D7b5 G7b9 Cm6 ";
   const string A1 = A+"G7b9 ", B = "Fm7 Fm7 Bb7 Bb7 EbM EbM EbM EbM AbM AbM D7b5 D7b5 G7b9 G7b9 G7b9 G7b9 ";
-  static readonly string[] Form = (A1+A1+B+A1).Trim().Split(' ');
+  string[] Form = (A1+A1+B+A1).Trim().Split(' ');
   // bar:beat:length
   const string MA = "G4:0.5:.4 C5:1:.4 Eb5:1.5:.8 D5:2.5:.4 C5:3:.6 G4:4:.5 Gb4:6.5:.4 G4:7:.7 C5:8.5:.4 Eb5:9:.4 Gb5:9.5:.8 F5:10.5:.4 Eb5:11:.6 D5:12:.9 B4:13.5:.4 G4:14:.4 Ab4:14.5:.4 B4:15:.7 G4:16.5:.4 C5:17:.4 Eb5:17.5:.8 D5:18.5:.4 C5:19:.6 G4:20:.5 Ab4:22:.4 C5:22.5:.4 F5:23:.7 Ab5:24:.9 Gb5:25:.4 D5:25.5:.4 F5:26:.4 D5:26.5:.4 B4:27:.7 C5:28:.8 G4:30.5:.4 C4:31:.5";
   const string MB = "C5:0:1.4 Ab4:1.5:.5 F5:2:1.4 Eb5:3.5:.5 D5:4:2.3 Bb4:6.5:.4 C5:7:.4 D5:7.5:.5 Eb5:8:1.4 G5:9.5:1.4 F5:11:.5 Eb5:11.5:.5 D5:12:.9 Bb4:13:2 C5:16:1.4 Ab4:17.5:.5 Eb5:18:1.4 D5:19.5:.5 C5:20:.9 Ab5:21.5:1.4 Gb5:23:.9 G5:24:.9 F5:25:.4 D5:25.5:.4 B4:26:.4 Ab4:26.5:.4 G4:27:.8 G4:29:.3 A4:30:.3 B4:31:.3";
@@ -47,12 +47,12 @@ public class JazzMaker {
   // sustained wind: kind 0 clarinet, 1 muted trumpet
   void Wind(double beat,int m,double len,double v,int kind,double pan){
     double t=T(beat), dur=Math.Max(.07,T(beat+len)-t); int n=(int)((dur+.07)*SR); var s=new float[n]; double f=Hz(m), sc=0; int H=kind==0?11:16; var am=new double[H+1];
-    for(int k=1;k<=H;k++){ double q=f*k; if(q>12000)break; if(kind==0) am[k]=(k%2==1?1.0:.12)/Math.Pow(k,1.25); else am[k]=(.25+1.6*Math.Exp(-Math.Pow((q-1700)/900,2)))/Math.Pow(k,.55); sc+=am[k]*am[k]; }
+    for(int k=1;k<=H;k++){ double q=f*k; if(q>12000)break; if(kind==0) am[k]=(k%2==1?1.0:.12)/Math.Pow(k,1.25); else if(kind==2) am[k]=(.3+1.3*Math.Exp(-Math.Pow((q-650)/550,2))+.55*Math.Exp(-Math.Pow((q-2100)/700,2)))/Math.Pow(k,.65); else am[k]=(.25+1.6*Math.Exp(-Math.Pow((q-1700)/900,2)))/Math.Pow(k,.55); sc+=am[k]*am[k]; }
     sc=1/Math.Sqrt(sc); double ph=0, lp=0; double at=kind==0?.022:.014;
     for(int i=0;i<n;i++){ double x=(double)i/SR, vib=Math.Min(1,Math.Max(0,(x-.18)/.2)); double cents=(kind==0?9:16)*vib*Math.Sin(2*Math.PI*5.4*x)-45*Math.Exp(-x/.018);
       ph+=2*Math.PI*f*Math.Pow(2,cents/1200)/SR; double e=Math.Min(1,x/at)*(x>dur?Math.Exp(-(x-dur)/.014):1)*(.8+.2*Math.Exp(-x/.09)); double y=0;
       double br=Math.Min(1,.45+x/.05); for(int k=1;k<=H;k++) if(am[k]>0) y+=am[k]*(k>4?br:1)*Math.Sin(ph*k);
-      lp+=.25*((rnd.NextDouble()*2-1)-lp); s[i]=(float)(e*(y*sc+lp*.03)); }
+      lp+=.25*((rnd.NextDouble()*2-1)-lp); s[i]=(float)(e*(y*sc+lp*(kind==2?.12:.03))); }
     Add(t+Hum(6),s,.17*v,pan,.32); }
   float[] Noise(double dec,double lo,double hi,double at){ int n=(int)((at+dec*6)*SR); var s=new float[n]; double a=1-Math.Exp(-2*Math.PI*hi/SR),b=1-Math.Exp(-2*Math.PI*lo/SR),x=0,x2=0,y=0,y2=0;
     for(int i=0;i<n;i++){ double w=rnd.NextDouble()*2-1; x+=a*(w-x); x2+=a*(x-x2); y+=b*(x2-y); y2+=b*((x2-y)-y2); double t=(double)i/SR; s[i]=(float)((x2-y-y2)*(t<at?t/at:Math.Exp(-(t-at)/dec))); } float pk=1e-9f; foreach(float q in s) pk=Math.Max(pk,Math.Abs(q)); for(int i=0;i<n;i++) s[i]/=pk; return s; }
@@ -63,7 +63,7 @@ public class JazzMaker {
   void Snare(double b,double v){ double t=T(b)+Hum(4); Add(t,Noise(.06,900,7000,.001),.2*v,-.1,.2); Add(t,Struck(190,.05,.02,new[]{1.0,1.6},new[]{1.0,.5},new[]{.05,.03},0),.12*v,-.1,.2); }
   void Snap(double b,double v){ double t=T(b); Add(t-.009,Noise(.004,1400,4000,.001),.12*v,-.25,.5); Add(t,Noise(.022,1300,3600,.001),.3*v,-.25,.55); }
   void Kick(double b,double v){ int n=(int)(.22*SR); var s=new float[n]; double p=0; for(int i=0;i<n;i++){double x=(double)i/SR; p+=2*Math.PI*(50+60*Math.Exp(-x/.02))/SR; s[i]=(float)(Math.Sin(p)*Math.Exp(-x/.07));} Add(T(b),s,.35*v,0,.03); }
-  Ch At(double beat){ int i=((int)Math.Floor(beat/2+1e-6))%64; return C(Form[i]); }
+  Ch At(double beat){ int i=((int)Math.Floor(beat/2+1e-6))%Form.Length; return C(Form[i]); }
   int Low(int pc){ int m=28+((pc+tr-28)%12+12)%12; return m; }
   void WalkBar(double b,double v){ for(int h=0;h<4;h++){ double x=b+h; var c=At(x); int m; var nx=At(b+4); bool two=At(b).r!=At(b+2).r;
       if(h==0||(two&&h==2)) m=Low(c.r);
@@ -115,4 +115,28 @@ public class JazzMaker {
       j.Comp(b+(bar%2==0?1.5:.5),.9,.3); if(bar%2==1) j.Comp(b+2.5,.85,.3);
       bool band=bar>=64||(bar>=48&&bar<64)||(bar>=8&&bar<16); if(band&&bar%2==1){ j.Stab(b+1.5,.42,.3); j.Stab(b+3,.36,.25); } }
     j.Save(path,.66); }
+  // Quirky indie-game tune: staccato tenor sax riff, answered by vibes, over a hopping bass
+  const string IA = "Cm6 Cm6 Cm6 Cm6 F7 F7 Cm6 Cm6 Ab7 Ab7 G7b9 G7b9 Cm6 Ab7 G7b9 G7b9 ", IB = "EbM EbM D7b5 G7b9 Cm7 Cm7 F7 F7 Bb7 Bb7 EbM EbM D7b5 D7b5 G7b9 G7b9 ";
+  const string TA = "C5:0:.3 Eb5:.5:.3 C5:1.5:.3 Gb5:2.5:.3 F5:3:.3 Eb5:3.5:.4 C5:4.5:.3 G4:5:.8 A4:8:.3 C5:8.5:.3 Eb5:9.5:.3 A5:10.5:.3 G5:11:.3 Eb5:11.5:.4 C5:12.5:.9 Eb5:16:.3 Gb5:16.5:.3 Ab5:17.5:.8 Gb5:18.5:.3 Eb5:19:.3 C5:19.5:.4 B4:20.5:.3 D5:21:.3 F5:21.5:.8 D5:22.5:.3 B4:23:.6 C5:24:.3 C5:24.5:.3 G4:25.5:.4 C5:26.5:.3 Eb5:27:.3 Gb5:27.5:.4 F5:28:.3 D5:28.5:.3 B4:29.5:.3 G4:30:.8";
+  const string TV = "G5:6.5:.3 Gb5:7:.3 F5:7.5:.4 Eb5:14:.3 D5:14.5:.3 C5:15:.3 A4:15.5:.4 G5:31:.3 B5:31.5:.3";
+  const string TB = "G5:0:1.8 F5:2:.4 Eb5:2.5:.9 D5:4:.9 C5:5.5:.4 B4:6:1.4 C5:8:.9 Eb5:9:.4 G5:9.5:1.8 F5:12:.9 Eb5:13.5:.4 C5:14:1.3 D5:16:1.4 F5:17.5:.4 Ab5:18:1.4 G5:20:.9 Eb5:21.5:.4 Bb4:22:1.3 C5:24:.4 D5:24.5:.4 Gb5:25.5:.9 Ab5:27:.8 G5:28:.4 Ab5:28.5:.4 G5:29.5:.3 D5:30:.3 B4:30.5:.3 G4:31:.6";
+  void Block(double b,double hz,double v){ Add(T(b)+Hum(3),Struck(hz,.05,.02,new[]{1.0,2.6,4.1},new[]{1.0,.35,.15},new[]{.035,.018,.01},0),.13*v,.35,.35); }
+  public static void Indie(string path){ var j=new JazzMaker(); j.rnd=new Random(12); j.Form=(IA+IA+IB+IA+IA+IB+IA).Trim().Split(' '); j.Init(132,.65,-3,224);
+    Action<double,int,double,double> sax=(b,m,l,v)=>j.Wind(b,m,l,v*1.1,2,.08), vib=(b,m,l,v)=>j.Vibes(b,m,l,v), cla=(b,m,l,v)=>j.Wind(b,m,l,v*.8,0,-.2);
+    string parts="AABASBA";
+    for(int p=0;p<7;p++){ double o=p*32; char c=parts[p];
+      if(c=='A'){ j.Tune(TA,o,0,sax); j.Tune(TV,o,0,vib); if(p==1||p>=3) j.Tune(TA,o,-12,(b,m,l,v)=>cla(b,m,l,v*.7)); }
+      else if(c=='B') j.Tune(TB,o,0,p==2?sax:(Action<double,int,double,double>)((b,m,l,v)=>{ j.Vibes(b,m,l,v); j.Wind(b,m-12,l,v*.8,2,-.1); }));
+      else j.Solo(o,o+32,58,80,sax); }
+    for(int bar=0;bar<56;bar++){ double b=bar*4; int p=bar/8, s=bar%8; bool walk=parts[p]!='A', brk=parts[p]=='A'&&s==7;
+      int r=j.Low(j.At(b).r), r2=j.Low(j.At(b+2).r), g=j.Low(j.At(b+4).r), f=r+7;
+      if(walk) j.WalkBar(b,.95);
+      else if(brk){ j.Bass(b,r,.4,1); j.Bass(b+1.5,r,.4,.9); }
+      else { j.Bass(b,r,.5,1); j.Bass(b+1.5,f>43?f-12:f,.4,.8); j.Bass(b+2,r!=r2?r2:r+12,.6,.9); j.Bass(b+3.5,g+(s%2==0?-1:1)<28?g+1:g+(s%2==0?-1:1),.35,.75); }
+      j.Snap(b+1,.6); j.Snap(b+3,.68);
+      if(!brk){ j.Hat(b+.5,.35); j.Hat(b+2.5,.35); for(int h=0;h<4;h++) j.Brush(b+h,h%2==1?1:.6); }
+      if(walk){ j.Ride(b,.5);j.Ride(b+1,.65);j.Ride(b+1.5,.38);j.Ride(b+2,.5);j.Ride(b+3,.65);j.Ride(b+3.5,.38); j.Comp(b+(s%2==0?1.5:.5),.75,.3); if(s%2==1) j.Comp(b+2.5,.75,.3); }
+      else if(!brk){ j.Comp(b+1,.55,.2); j.Comp(b+3,.55,.2); if(s%4==1||s%4==3){ j.Block(b+2.5,1150,.8); j.Block(b+3,900,.8); j.Block(b+3.5,1150,.7);} }
+      else { j.Block(b+2.5,900,.9); j.Block(b+3,1150,.9); j.Snare(b+3.5,.4); } }
+    j.Save(path,.72); }
 }

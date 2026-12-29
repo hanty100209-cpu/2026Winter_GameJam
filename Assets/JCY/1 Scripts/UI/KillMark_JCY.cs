@@ -35,12 +35,14 @@ namespace JCY
         private const int RingSegments = 40;
         private const float SparkDrag = 3.5f, SparkGravity = 900f;
 
-        // 첫 숫자의 왼쪽 끝에서 해골 가운데까지. "남은 승객"의 "승객" 바로 아래, 숫자 오른쪽이다
-        private static readonly Vector2 SkullOffset = new Vector2(146f, 0f);
+        // 자리. 해골은 "남은 승객"의 "객" 바로 아래에 온다. 숫자가 길어 겹치면 숫자 바로 오른쪽으로 비켜난다
+        private const float SkullOffset = 144f;  // 첫 숫자의 왼쪽 끝에서 해골 가운데까지
+        private const float NumberGap = 30f;     // 숫자의 오른쪽 끝에서 해골 가운데까지의 최소 거리
 
         // 굴러가는 숫자의 색
-        private const float RedTime = 0.4f;      // 이만큼 붉게 있다가
-        private const float WhitenTime = 1.5f;   // 이만큼에 걸쳐 원래 색으로 돌아온다
+        private const float RedTime = 0.3f;      // 이만큼 붉게 있다가
+        private const float WhitenTime = 1.3f;   // 이만큼에 걸쳐 원래 색으로 돌아온다
+        private const float DingTime = 0.35f;    // 멈추는 순간 붉게 번쩍였다가 하얘질 때까지
         private const float TickInterval = 0.04f;
 
         private static readonly Color Red = new Color32(0xff, 0x3b, 0x3b, 0xff);
@@ -49,6 +51,7 @@ namespace JCY
         private readonly List<Spark> sparks = new List<Spark>();
         private Text number;
         private Image skull, flash;
+        private bool hasLight;                   // HUD의 CRT 빛으로 그리는지
         private NumberWheel_JCY wheel;
         private Vector2 skullHome;
         private float progress;                  // 숫자가 굴러간 정도 (0~1)
@@ -116,7 +119,8 @@ namespace JCY
             float digitWidth = number.cachedTextGeneratorForLayout.GetPreferredWidth("0", number.GetGenerationSettings(Vector2.zero)) / number.pixelsPerUnit;
             Vector2 leftCenter = rect.anchoredPosition + new Vector2(rect.rect.xMin, rect.rect.center.y);
             wheel.Begin(from, to, digitWidth, leftCenter);
-            skullHome = leftCenter + SkullOffset;
+            float numberWidth = digitWidth * from.ToString().Length;
+            skullHome = leftCenter + new Vector2(Mathf.Max(SkullOffset, numberWidth + NumberGap), 0f);
         }
 
         private void Update()
@@ -136,7 +140,7 @@ namespace JCY
             {
                 stopped = true;
                 stopTime = time;
-                MyceliumSound_JCY.Play(ClickSound_JCY.Snap, 0.9f, 0.6f);
+                MyceliumSound_JCY.Play(ClickSound_JCY.Ding, 0.7f);
             }
 
             MoveSparks(delta);
@@ -222,17 +226,23 @@ namespace JCY
             foreach (Image image in new[] { skull, flash })
             {
                 image.rectTransform.anchoredPosition = skullHome;
-                image.rectTransform.localScale = Vector3.one * scale;
+                image.rectTransform.sizeDelta = Vector2.one * (SkullSize * scale); // localScale을 바꾸면 CRT 빛의 두께가 어긋난다
                 image.rectTransform.localRotation = rotation;
             }
-            skull.color = new Color(1f, 1f, 1f, alpha);
+            skull.color = WithAlpha(hasLight ? Red : Color.white, alpha); // CRT 빛은 그림의 모양만 쓰므로 색을 넣어 준다
             float bright = slammed ? 1f - Mathf.Clamp01(since / FlashTime) : 1f;
             flash.color = new Color(1f, 1f, 1f, bright * alpha);
         }
 
         private void ShowNumber()
         {
-            Color color = Color.Lerp(Red, number.color, Mathf.SmoothStep(0f, 1f, (time - RedTime) / WhitenTime));
+            float white = Mathf.SmoothStep(0f, 1f, (time - RedTime) / WhitenTime);
+            if (stopped)
+            {
+                float flash = Mathf.Clamp01((time - stopTime) / DingTime);
+                white = flash * flash;
+            }
+            Color color = Color.Lerp(Red, number.color, white);
             int step = Mathf.CeilToInt(wheel.Show(progress, color));
             if (step >= lastStep || Time.unscaledTime < nextTickTime) return;
             // 숫자가 한 칸 넘어갈 때마다 딸깍거리고, 느려질수록 소리가 높아진다.
@@ -314,8 +324,17 @@ namespace JCY
             var image = CreateChild(objectName).AddComponent<Image>();
             image.sprite = Resources.Load<Sprite>(SpritePath + spriteName);
             image.raycastTarget = false;
-            image.rectTransform.sizeDelta = Vector2.one * SkullSize;
+            hasLight = CopyLight(number, image);
             return image;
+        }
+
+        /// <summary>from이 CRT 빛(JunCrtLight)으로 그려지면 to도 똑같이 빛나게 한다. 빛나게 했으면 true.</summary>
+        public static bool CopyLight(Graphic from, Graphic to)
+        {
+            if (!from.TryGetComponent(out JunCrtLight _)) return false;
+            to.material = from.material;
+            to.gameObject.AddComponent<JunCrtLight>();
+            return true;
         }
 
         private GameObject CreateChild(string objectName)
