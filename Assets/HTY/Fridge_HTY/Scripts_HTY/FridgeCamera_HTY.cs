@@ -36,6 +36,9 @@ namespace HTY.Fridge
             startPosition = transform.position;
         }
 
+        /// <summary>켜 두면 끌거나 휠을 굴려도 시점이 움직이지 않는다. 하루의 첫 균사를 잇기 전까지 켜 둔다.</summary>
+        public bool IsLocked { get; set; }
+
         /// <summary>처음 시점의 높이를 바꾸고 바로 그곳을 본다.</summary>
         public void SetStartHeight(float height)
         {
@@ -84,8 +87,12 @@ namespace HTY.Fridge
 
         void MoveView()
         {
-            Drag();
-            Zoom();
+            if (IsLocked) dragging = false;
+            else
+            {
+                Drag();
+                Zoom();
+            }
             if (dragging) returnProgress = 1f;
             if (returnProgress >= 1f) return;
 

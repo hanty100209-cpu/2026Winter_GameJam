@@ -180,6 +180,24 @@ public class KTH_AugmentPanel : MonoBehaviour
         reveal.PlayBackwards();
     }
 
+    /// <summary>창 가운데의 캐릭터.</summary>
+    public RectTransform Character => views.Find(view => view.Node.unlockedAtStart).Icon;
+
+    /// <summary>다음 날로 넘어가는 연출을 시작하기 전에 남은 연출과 설명창을 정리한다.</summary>
+    public void PrepareLeave()
+    {
+        unlockEffect.FinishNow();
+        FinishGrowth();
+        upgradePop.Finish();
+        Deselect();
+    }
+
+    /// <summary>캐릭터를 화면 가운데로 데려온다. amount가 1이면 한가운데다.</summary>
+    public void CenterCharacter(float amount) => panZoom.SetFocus(Vector2.zero, 1f, amount);
+
+    /// <summary>되감지 않고 바로 닫는다. 화면이 가려져 있을 때 쓴다.</summary>
+    public void CloseNow() => gameObject.SetActive(false);
+
     public void Toggle()
     {
         if (gameObject.activeSelf && !isClosing) Close();
@@ -804,7 +822,8 @@ public class KTH_AugmentPanel : MonoBehaviour
         {
             if (IsVisible(view.Node)) AddBounds(view.Node, ref min, ref max);
         }
-        panZoom.Fit(min, max);
+        Vector2 half = Vector2.Max(max, -min); // 캐릭터가 늘 한가운데에 오도록 사방을 같은 폭으로 잡는다
+        panZoom.Fit(-half, half);
     }
 
     private static void AddBounds(KTH_AugmentNode node, ref Vector2 min, ref Vector2 max)

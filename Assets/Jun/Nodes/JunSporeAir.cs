@@ -64,7 +64,7 @@ public class JunSporeAir : MaskableGraphic
     protected override void OnDestroy()
     {
         base.OnDestroy();
-        Destroy(backdropMaterial);
+        if (backdropMaterial != null) Destroy(backdropMaterial); // UI는 편집 중에도 불리는데, 그때는 만든 복사본이 없다
     }
 
     private void Update()
