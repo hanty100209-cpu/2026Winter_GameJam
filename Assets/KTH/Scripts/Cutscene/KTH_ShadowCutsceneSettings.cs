@@ -15,6 +15,14 @@ public class KTH_ShadowCutsceneSettings : ScriptableObject
     public Shader wallShader;
     public Shader doorShader;
 
+    [Header("음식")]
+    [Tooltip("그림자가 실제로 집어 가는 음식 수. 가져가는 음식이 더 많으면 나머지는 그동안 그늘 속에서 사라진다")]
+    [Min(1)] public int maxPulls = 4;
+
+    [Header("배경")]
+    [Tooltip("냉장고 연출에만 붙이는 주방 메시. 조명과 타이틀은 제외한다.")]
+    public GameObject galleyBackground;
+
     [Header("빛")]
     [Tooltip("문틈으로 들어오는 빛")]
     public Color lightColor = new Color(0.93f, 0.64f, 0.30f);

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 702ea1263c5f5e94e934cfa971fa5c6e, type: 3}
+  m_Name: Ingredient_IceTray
+  m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.IngredientSO_HTY
+  id: IceTray
+  displayName: "얼음틀"
+  image: {fileID: 21300000, guid: 94711ab9dae40fc4491a43a5edaabfe8, type: 3}
+  stars: 4
+  description: "칸마다 물이 얼어 있다."
+  rotEffect: 
+  rotMistake: 
+  nutrition: 0
+  moisture: 0
+  infection: 0
+  maxAnalysis: 10
+  speedPerAnalysis: 10

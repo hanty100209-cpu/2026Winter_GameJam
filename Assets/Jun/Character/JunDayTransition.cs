@@ -28,6 +28,8 @@ public class JunDayTransition : MonoBehaviour
     [SerializeField, Min(0.01f)] private float moveTime = 0.55f;
     [Tooltip("검은 화면이 걷히는 시간")]
     [SerializeField, Min(0.01f)] private float openTime = 0.5f;
+    [Tooltip("오늘을 다시 시작할 때 화면이 서서히 어두워지는 시간")]
+    [SerializeField, Min(0.01f)] private float darkenTime = 0.8f;
     [Tooltip("날짜가 떠 있는 시간")]
     [SerializeField, Min(0f)] private float titleTime = 1f;
     [SerializeField, Min(0.01f)] private float titleFadeTime = 0.35f;
@@ -95,13 +97,37 @@ public class JunDayTransition : MonoBehaviour
             SetAlpha(still, alpha * Mathf.Clamp01(2f - t * 3f));
         });
 
-        title.text = $"-Day {day}-";
-        yield return Run(openTime, t =>
+        yield return Reveal(day, openTime, t =>
         {
             GetPlace(virus, view, out Vector2 position, out float size);
             Place(wiggle, position, size);
-            SetAlpha(black, 1f - t);
             SetAlpha(wiggle, Mathf.Clamp01((1f - t) * 4f)); // 다 밝아질 때 냉장고 속 캐릭터가 이어받는다
+        });
+    }
+
+    /// <summary>캐릭터 없이 화면 전체를 서서히 어둡게 한다. 끝나면 화면은 완전히 검다.</summary>
+    public IEnumerator Darken()
+    {
+        iris.SetFloat(RadiusId, 0f);
+        SetAlpha(black, 0f);
+        SetAlpha(still, 0f);
+        SetAlpha(wiggle, 0f);
+        SetAlpha(title, 0f);
+        canvas.enabled = true;
+        yield return Run(darkenTime, t => SetAlpha(black, Mathf.SmoothStep(0f, 1f, t)));
+    }
+
+    /// <summary>Darken으로 어두워진 화면에 날짜를 띄우며 서서히 밝힌다.</summary>
+    public IEnumerator Brighten(int day) => Reveal(day, darkenTime, _ => { });
+
+    // 날짜를 띄우며 검은 화면을 걷고, 잠시 뒤 날짜도 지운다.
+    private IEnumerator Reveal(int day, float duration, System.Action<float> step)
+    {
+        title.text = $"-Day {day}-";
+        yield return Run(duration, t =>
+        {
+            step(t);
+            SetAlpha(black, 1f - t);
             SetAlpha(title, Mathf.Clamp01(t * 3f));
             title.rectTransform.localScale = Vector3.one * DOVirtual.EasedValue(1.35f, 1f, t, Ease.OutCubic);
         });

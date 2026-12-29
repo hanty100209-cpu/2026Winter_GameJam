@@ -83,3 +83,36 @@ public class KTH_ShadowFoodPull
         renderer.SetPropertyBlock(block);
     }
 }
+
+/// <summary>집어 가는 모습 없이 그늘 속 제자리에서 사라지는 음식.</summary>
+public class KTH_ShadowFoodVanish
+{
+    public const float FadeTime = 0.4f;
+
+    private readonly SpriteRenderer renderer;
+    private readonly Color color;
+    private readonly float start;
+
+    public KTH_ShadowFoodVanish(KTH_Food food, float start)
+    {
+        this.start = start;
+        renderer = food.GetComponent<SpriteRenderer>();
+        color = renderer.color;
+    }
+
+    public void Evaluate(float t)
+    {
+        if (renderer == null) return;
+        float fade = 1f - KTH_ShadowEase.Smooth(t, start, start + FadeTime);
+        renderer.color = new Color(color.r, color.g, color.b, color.a * fade);
+        renderer.enabled = fade > 0f;
+    }
+
+    /// <summary>색을 되돌린다. visible이 false면 음식은 보이지 않는 채로 남는다.</summary>
+    public void Restore(bool visible)
+    {
+        if (renderer == null) return;
+        renderer.color = color;
+        renderer.enabled = visible;
+    }
+}

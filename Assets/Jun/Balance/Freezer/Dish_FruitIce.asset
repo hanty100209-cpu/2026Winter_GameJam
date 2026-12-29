@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8da6c97cc9f73b43b2fe5a4a2d18a97, type: 3}
+  m_Name: Dish_FruitIce
+  m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.DishSO_HTY
+  id: FruitIce
+  displayName: "수박 화채"
+  image: {fileID: 0}
+  ingredients:
+  - {fileID: 11400000, guid: 222d54fe8894fe2ebc1f48df300f3e1e, type: 2}
+  - {fileID: 11400000, guid: dbfbc6b27607ab845dcae687cff5f59e, type: 2}
+  - {fileID: 11400000, guid: 7e2f8cbedc2044d4ab51c67b2859b6ab, type: 2}
+  - {fileID: 11400000, guid: c9c7473ae9b14454a87e90c446a49a95, type: 2}
+  description: "얼음과 하드를 수박에 띄운다."

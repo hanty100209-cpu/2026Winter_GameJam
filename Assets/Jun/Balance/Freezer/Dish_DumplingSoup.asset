@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8da6c97cc9f73b43b2fe5a4a2d18a97, type: 3}
+  m_Name: Dish_DumplingSoup
+  m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.DishSO_HTY
+  id: DumplingSoup
+  displayName: "만둣국"
+  image: {fileID: 0}
+  ingredients:
+  - {fileID: 11400000, guid: 493f04e49ed97955330a9dcc5fbf051c, type: 2}
+  - {fileID: 11400000, guid: 55f2464c9a8e7def8a1e2104db5f5b86, type: 2}
+  - {fileID: 11400000, guid: 8ded0faac1704a745825c6136a3a520a, type: 2}
+  - {fileID: 11400000, guid: 98a8bf4f8c5842cfa734079ca52f0486, type: 2}
+  description: "고기 국물에 만두를 넣어 끓인다."

@@ -14,6 +14,7 @@ public class JunDay : MonoBehaviour
 
     private KTH_MyceliumNetwork network;
     private KTH_FoodManager foods;
+    private JunWither wither;
     private Phase phase = Phase.Ready;
     private bool isEndless;
     private float chainTime, quietTime, lastRatio;
@@ -30,7 +31,7 @@ public class JunDay : MonoBehaviour
     /// <summary>균사와 감염이 움직이는 동안.</summary>
     public bool IsRunning => phase == Phase.Play || phase == Phase.Chain;
     /// <summary>쏠 수 있는 동안.</summary>
-    public bool CanShoot => phase == Phase.Play;
+    public bool CanShoot => phase == Phase.Play && !IsShootingBlocked;
     /// <summary>하루가 끝났는지.</summary>
     public bool IsOver => phase == Phase.Over;
     /// <summary>수분이 떨어진 뒤의 마지막 순간.</summary>
@@ -54,10 +55,14 @@ public class JunDay : MonoBehaviour
     /// <summary>켜 두면 수분이 마르지 않고 하루도 끝나지 않는다. 튜토리얼이 쓴다.</summary>
     public bool IsHeld { get; set; }
 
+    /// <summary>켜 두면 균사를 쏠 수 없다. 당기던 것도 취소된다. 튜토리얼의 마지막 말에서 쓴다.</summary>
+    public bool IsShootingBlocked { get; set; }
+
     private void Awake()
     {
         network = GetComponent<KTH_MyceliumNetwork>();
         foods = KTH_FoodManager.Instance;
+        wither = gameObject.AddComponent<JunWither>();
         isEndless = FindFirstObjectByType<DishOrder_HTY>() == null;
     }
 
@@ -75,6 +80,7 @@ public class JunDay : MonoBehaviour
         Elapsed = Earned = 0f;
         Rotten = 0;
         SetChainBoost(0f, 0f);
+        wither.Clear();
         KTH_CurrencyManager.Instance.Set(KTH_Currency.Moisture, StartMoisture);
     }
 
@@ -104,7 +110,9 @@ public class JunDay : MonoBehaviour
             phase = Phase.Play;
             return;
         }
-        if (currency.IsEmpty(KTH_Currency.Moisture) || IsAllRotten()) StartChain();
+        bool isDry = currency.IsEmpty(KTH_Currency.Moisture);
+        if (isDry) wither.Play(); // 음식을 다 썩혀서 끝난 날은 죽은 것이 아니다
+        if (isDry || IsAllRotten()) StartChain();
     }
 
     private bool IsAllRotten()

@@ -102,7 +102,6 @@ MonoBehaviour:
   rootText: "\uB9C8\uC6B0\uC2A4\uB97C \uAFB9 \uB204\uB974\uBA74 \uBD80\uC11C\uC9C8 \uAC83 \uAC19\uB2E4.."
   showTime: 2.4
   fadeTime: 0.3
-  restTime: 3
   height: 64
   margin: 40
 --- !u!1 &7300000000000000006
