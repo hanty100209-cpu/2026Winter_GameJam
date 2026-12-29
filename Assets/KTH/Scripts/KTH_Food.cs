@@ -149,6 +149,28 @@ public class KTH_Food : MonoBehaviour
         if (spotCount == 1) onFirstInfected.Invoke();
     }
 
+    /// <summary>이미 닿은 자리들을 한꺼번에 넓혀, 감염된 면적이 바로 ratio(0~1)가 되게 한다. 이미 그만큼 썩었으면 그대로다.</summary>
+    public void InfectTo(float ratio)
+    {
+        if (IsFullyInfected || !IsInfected) return;
+        int left = Mathf.CeilToInt(Mathf.Clamp01(ratio) * sampleCount) - (sampleCount - healthyPoints.Count);
+        if (left <= 0) return;
+
+        // 표본점마다 감염 부위가 얼마나 더 커져야 닿는지 재서, 모자란 수만큼 덮일 때까지 넓힌다.
+        var gaps = new List<float>(healthyPoints.Count);
+        foreach (Vector2 point in healthyPoints)
+        {
+            float gap = float.MaxValue;
+            for (int i = 0; i < spotCount; i++) gap = Mathf.Min(gap, Vector2.Distance(spots[i], point) - spots[i].z);
+            gaps.Add(gap);
+        }
+        gaps.Sort();
+        float growth = Mathf.Max(0f, gaps[left - 1]) + 0.001f;
+        for (int i = 0; i < spotCount; i++) spots[i].z += growth;
+        UpdateInfectionRatio();
+        ApplyToRenderer();
+    }
+
     /// <summary>껍질을 깎는다. 껍질이 없거나 이번에 깨졌으면 true.</summary>
     public bool Crack(float amount)
     {

@@ -22,7 +22,7 @@ namespace HTY.Hud
         [SerializeField] Font font;
 
         [Tooltip("남은 승객이 줄 때 숫자가 차르륵 내려가는 시간(초). 0이면 바로 바뀐다")]
-        [SerializeField, Min(0f)] float survivorsRollTime = 1f;
+        [SerializeField, Min(0f)] float survivorsRollTime = 1.9f;
 
         // 씬을 다시 불러와도 계속 쓴다. HUD가 꺼질 때 없애면 글자를 그리던 중에 오류가 난다.
         static FontAsset osFont;
@@ -121,11 +121,13 @@ namespace HTY.Hud
         void RollSurvivors()
         {
             if (shownSurvivors == survivors) return;
+            if (KTH_ShadowCutscene.IsPlaying) return; // 컷신에 가려진 동안에는 기다린다
             if (rollTo != survivors)
             {
                 rollFrom = shownSurvivors;
                 rollTo = survivors;
                 rollElapsed = 0f;
+                if (rollTo < rollFrom) bar.KillMark.Play(rollFrom, rollTo);
             }
             rollElapsed += Time.unscaledDeltaTime;
             if (survivors > shownSurvivors || rollElapsed >= survivorsRollTime)
@@ -138,6 +140,8 @@ namespace HTY.Hud
                 shownSurvivors = rollTo + Mathf.CeilToInt((rollFrom - rollTo) * left * left);
             }
             bar.SetSurvivors(shownSurvivors);
+            if (rollTo >= rollFrom) return;
+            bar.KillMark.Roll(rollElapsed / survivorsRollTime);
         }
 
         /// <summary>글꼴을 넣지 않았으면 PC에 설치된 한글 글꼴을 쓴다.</summary>

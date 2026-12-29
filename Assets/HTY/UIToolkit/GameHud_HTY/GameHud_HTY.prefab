@@ -625,7 +625,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HTY.Hud.GameHud_HTY
   bar: {fileID: 6578901458761754714}
   font: {fileID: 0}
-  survivorsRollTime: 1
+  survivorsRollTime: 1.9
 --- !u!114 &8844368978483706234
 MonoBehaviour:
   m_ObjectHideFlags: 0
