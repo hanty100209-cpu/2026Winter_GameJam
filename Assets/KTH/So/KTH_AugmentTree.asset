@@ -93,7 +93,7 @@ MonoBehaviour:
     - jun_speed
     - jun_length
     displayName: "\ubfcc\ub9ac"
-    description: "\uADE0\uC0AC\ub97c \uafb9 \ub204\ub974\uba74 \ubfcc\ub9ac\uac00 \uc790\ub77c \ubcbd\uc744 \ub6ab\uc2b5\ub2c8\ub2e4!"
+    description: "\uade0\uc0ac\ub97c \ub2f9\uae34 \ucc44 \uafb9 \ub204\ub974\uba74 \ubfcc\ub9ac\uac00 \uc790\ub77c \ubcbd\uc744 \ub6ab\uc2b5\ub2c8\ub2e4!"
     icon: {fileID: 21300000, guid: 658d1d4afb16b0a4fd5cdbf8dd15cff3, type: 3}
     price: 13
     size: 128

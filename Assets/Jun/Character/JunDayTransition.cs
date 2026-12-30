@@ -123,7 +123,10 @@ public class JunDayTransition : MonoBehaviour
     // 날짜를 띄우며 검은 화면을 걷고, 잠시 뒤 날짜도 지운다.
     private IEnumerator Reveal(int day, float duration, System.Action<float> step)
     {
-        title.text = $"-Day {day}-";
+        // 마지막 날이 정해져 있으면 "-Day 2/40-"처럼 기한도 작게 보여 준다.
+        int lastDay = JunBalance.Current.day.lastDay;
+        string limit = lastDay > 0 ? $"<size={title.fontSize / 2}>/{lastDay}</size>" : "";
+        title.text = $"-Day {day}{limit}-";
         yield return Run(duration, t =>
         {
             step(t);
