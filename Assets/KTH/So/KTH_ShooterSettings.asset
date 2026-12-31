@@ -16,7 +16,10 @@ MonoBehaviour:
   maxLength: 3.5
   minLength: 0.25
   pullScale: 1.8
-  grabRadius: 0.4
+  grabRadius: 0.55
+  assistRadius: 1.2
+  assistScreen: 0.06
+  lateGrabTime: 0.4
   arrowColor: {r: 0.95, g: 0.93, b: 0.85, a: 1}
   rangeColor: {r: 0.95, g: 0.93, b: 0.85, a: 0.3}
   arrowWidth: 0.05

@@ -387,6 +387,15 @@ public class JunSpores : MonoBehaviour
         });
     }
 
+    /// <summary>뿌리+: 뿌리를 내린 자리에서 충격파가 퍼진다.</summary>
+    public void Blast(Vector2 center, float radius, int threads) => Explode(center, radius, threads);
+
+    /// <summary>포자 바람: 둘레에 포자를 count개 흩뿌린다.</summary>
+    public void Sprinkle(Vector2 center, int count, float spread)
+    {
+        for (int i = 0; i < count; i++) Release(center + Random.insideUnitCircle * spread, 1, 0.1f);
+    }
+
     /// <summary>둘레의 음식을 감염시키고 사방으로 균사를 터뜨린다. 벽 너머에는 닿지 않고, 단단한 껍질은 깎기만 한다.</summary>
     private void Explode(Vector2 center, float radius, int threads)
     {

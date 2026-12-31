@@ -15,7 +15,7 @@ using UnityEngine.Serialization;
 /// </summary>
 public class MouseLight : MonoBehaviour
 {
-    private const int LayerCount = 2;  // 한 번으로는 두 배까지만 밝아지는 화면 형식이 있어서 두 번 겹친다
+    private const int LayerCount = 3;  // 한 번으로는 두 배까지만 밝아지는 화면 형식이 있어서 여러 번 겹친다. 세 번이면 여덟 배까지 된다
     private const float FadeSpeed = 8f; // UI에 들어가고 나올 때 1초에 바뀌는 정도
     private const string ShaderName = "KTH_MouseLight";
     private static readonly int ColorId = Shader.PropertyToID("_Color");
@@ -25,11 +25,11 @@ public class MouseLight : MonoBehaviour
 
     [SerializeField] private Color color = new Color(1f, 0.886f, 0.6f);
     [Tooltip("빛의 지름. 화면 세로를 1로 본 크기라서 1이면 화면 높이를 꽉 채운다.")]
-    [SerializeField, Range(0.05f, 1.5f)] private float screenRadius = 0.15f;
+    [SerializeField, Range(0.05f, 1.5f)] private float screenRadius = 0.42f;
 
-    [Tooltip("밝기. 0이면 빛이 없고, 1이면 원래 화면보다 두 배, 3이면 네 배 밝다.")]
+    [Tooltip("밝기. 0이면 빛이 없고, 1이면 원래 화면보다 두 배, 3이면 네 배, 6이면 일곱 배 밝다.")]
     [FormerlySerializedAs("maxIntensity")]
-    [SerializeField, Range(0f, 3f)] private float intensity = 1.5f;
+    [SerializeField, Range(0f, 6f)] private float intensity = 4f;
 
     private Camera view;
     private FridgeCamera_HTY fridgeCamera;

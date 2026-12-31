@@ -17,11 +17,13 @@ namespace HTY.Juice
     {
         const string PrefabName = "JuiceFx_HTY";
         const float TouchInterval = 0.25f; // 같은 음식에 연달아 닿을 때 반응하는 간격
-        const float WallInterval = 0.05f;
+        const float RootSparkInterval = 0.07f;
 
         [Header("색")]
         [SerializeField] Color hyphaColor = new Color(1f, 0.97f, 0.86f);
         [SerializeField] Color moldColor = new Color(0.74f, 0.95f, 0.46f);
+        [Tooltip("강공(뿌리)의 불꽃")]
+        [SerializeField] Color sparkColor = new Color(1f, 0.62f, 0.22f);
 
         [Header("세기")]
         [Tooltip("선의 두께")]
@@ -43,8 +45,7 @@ namespace HTY.Juice
         // 자라는 줄기 끝을 앞서가는 뾰족한 머리. 꼬리가 늦게 따라와서 빠를수록 길어진다.
         class Head
         {
-            public Vector2 position, tail;
-            public float untilSpark;
+            public Vector2 tail;
             public bool alive;
         }
 
@@ -65,8 +66,8 @@ namespace HTY.Juice
         Camera view;
         IList tips;
         FieldInfo tipPosition, tipHeading, tipDepth;
-        float nextWallTime;
-        float nextChargeTime;
+        float nextChargeTime, nextRootSparkTime;
+        readonly List<KTH_MyceliumNetwork.RootTip> rootTips = new List<KTH_MyceliumNetwork.RootTip>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void AttachToEveryScene()
@@ -118,7 +119,7 @@ namespace HTY.Juice
             FindTips();
             network.Shot += OnShot;
             network.FoodTouched += OnFoodTouched;
-            network.WallHit += OnWallHit;
+            network.RootStarted += OnRootStarted;
             if (network.TryGetComponent(out spores))
             {
                 spores.SporeExploded += OnSporeExploded;
@@ -136,7 +137,7 @@ namespace HTY.Juice
             {
                 network.Shot -= OnShot;
                 network.FoodTouched -= OnFoodTouched;
-                network.WallHit -= OnWallHit;
+                network.RootStarted -= OnRootStarted;
             }
             if (spores != null)
             {
@@ -161,29 +162,56 @@ namespace HTY.Juice
 
         void LateUpdate()
         {
-            if (aim.HasArrow) Charge();
+            if (aim.HasArrow && aim.Charge > 0f) Charge();
             DrawHeads(Mathf.Min(Time.deltaTime, 0.05f));
+            if (network.IsRooting) SparkRoots();
         }
 
         // ---------- 균사 ----------
 
-        // 당기는 동안 가는 선이 시작점으로 빨려 든다. 많이 당길수록 잦다.
+        // 불꽃은 강공(뿌리)에서만 튄다. 평소에 쏜 균사는 뾰족한 머리만 보인다.
+
+        // 강공을 모으는 동안 선이 시작점으로 빨려 든다. 모일수록 잦고 굵고 붉어진다.
         void Charge()
         {
             if (Time.time < nextChargeTime || amount <= 0f) return;
-            nextChargeTime = Time.time + 0.09f / (amount * (0.6f + aim.Length * 0.4f));
+            float charge = aim.Charge;
+            nextChargeTime = Time.time + Mathf.Lerp(0.05f, 0.012f, charge) / amount;
             Vector2 direction = Random.insideUnitCircle.normalized;
-            float distance = Random.Range(0.45f, 0.75f) * reach;
-            fx.AddStreak(aim.Origin + direction * distance, -direction, distance * 0.85f, 0.03f * thickness, 0.2f, hyphaColor);
+            float distance = Random.Range(0.8f, 1.5f) * reach;
+            fx.AddStreak(aim.Origin + direction * distance, -direction, distance * 0.85f, Mathf.Lerp(0.03f, 0.075f, charge) * thickness, 0.2f, Color.Lerp(hyphaColor, sparkColor, charge));
         }
 
         void OnShot(Vector2 position)
         {
             Vector2 direction = tips != null && tips.Count > 0 ? ToDirection((float)tipHeading.GetValue(tips[tips.Count - 1])) : Vector2.up;
-            // 앞으로 길게 한 줄이 꿰뚫고, 뒤로는 짧은 선이 갈라져 튄다.
-            fx.AddStreak(position, direction, 3f * reach, 0.1f * thickness, 0.32f, hyphaColor);
-            for (int i = -1; i <= 1; i += 2) fx.AddStreak(position, Rotate(direction, i * 14f), 1.7f * reach, 0.055f * thickness, 0.26f, hyphaColor);
-            Fan(position, -direction, 55f, 6, 0.9f, hyphaColor);
+            fx.AddStreak(position, direction, 3f * reach, 0.1f * thickness, 0.32f, hyphaColor); // 앞으로 길게 한 줄만 꿰뚫는다
+        }
+
+        // 강공이 나가는 순간. 앞으로 굵은 줄기가 꿰뚫고 사방으로 불꽃이 튄다.
+        void OnRootStarted(Vector2 position, Vector2 direction)
+        {
+            for (int i = -2; i <= 2; i++)
+                fx.AddStreak(position, Rotate(direction, i * 11f), (4f - Mathf.Abs(i) * 0.8f) * reach, (0.18f - Mathf.Abs(i) * 0.04f) * thickness, 0.4f, i % 2 == 0 ? sparkColor : hyphaColor);
+            Fan(position, -direction, 80f, 12, 1.6f, sparkColor);
+            Fan(position, direction, 45f, 8, 1.8f, sparkColor);
+        }
+
+        // 뿌리가 자라는 끝에서 불꽃이 튄다. 벽을 파고 있으면 뒤로 크게 튄다.
+        void SparkRoots()
+        {
+            if (Time.time < nextRootSparkTime) return;
+            nextRootSparkTime = Time.time + RootSparkInterval;
+            network.GetRootTips(rootTips);
+            int most = 5; // 가닥이 많아도 화면을 덮지 않게 한다
+            for (int i = 0; i < rootTips.Count && most > 0; i++)
+            {
+                KTH_MyceliumNetwork.RootTip tip = rootTips[Random.Range(0, rootTips.Count)];
+                if (!IsOnScreen(tip.position)) continue;
+                most--;
+                if (tip.isPressing) Fan(tip.position, -tip.direction, 65f, 4, 1.1f, sparkColor);
+                else Fan(tip.position, -tip.direction, 40f, 2, 0.6f, sparkColor);
+            }
         }
 
         void DrawHeads(float deltaTime)
@@ -196,35 +224,14 @@ namespace HTY.Juice
                 var position = (Vector2)tipPosition.GetValue(tip);
                 if (!heads.TryGetValue(tip, out Head head)) heads[tip] = head = new Head { tail = position };
                 head.alive = true;
-                head.position = position;
                 head.tail = Vector2.Lerp(head.tail, position, 1f - Mathf.Exp(-5.5f * deltaTime));
                 Vector2 direction = ToDirection((float)tipHeading.GetValue(tip));
                 fx.Draw(head.tail, position + direction * 0.22f, 0.075f * thickness, 0.8f, hyphaColor);
-
-                // 지나간 자리 양옆으로 가는 선이 갈라져 나간다.
-                head.untilSpark -= deltaTime * amount;
-                if (head.untilSpark > 0f) continue;
-                head.untilSpark = 0.1f;
-                float side = Random.value < 0.5f ? -1f : 1f;
-                fx.AddStreak(position, Rotate(-direction, side * Random.Range(18f, 40f)), Random.Range(0.35f, 0.7f) * reach, 0.03f * thickness, 0.24f, hyphaColor);
             }
 
             finished.Clear();
             foreach (KeyValuePair<object, Head> pair in heads) if (!pair.Value.alive) finished.Add(pair.Key);
-            foreach (object tip in finished)
-            {
-                Head head = heads[tip];
-                heads.Remove(tip);
-                Vector2 direction = (head.position - head.tail).normalized;
-                if (direction != Vector2.zero) Fan(head.position, direction, 50f, 4, 0.6f, hyphaColor);
-            }
-        }
-
-        void OnWallHit(Vector2 position, Vector2 normal)
-        {
-            if (Time.time < nextWallTime || !IsOnScreen(position)) return;
-            nextWallTime = Time.time + WallInterval;
-            Fan(position, normal, 70f, 6, 0.8f, hyphaColor);
+            foreach (object tip in finished) heads.Remove(tip);
         }
 
         void OnSporeExploded(Vector2 position) => Burst(position, 0.15f, 12);

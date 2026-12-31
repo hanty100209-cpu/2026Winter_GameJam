@@ -35,5 +35,6 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 03fbdab2fe0bf754e96d418880a64716, type: 3}
   - {fileID: 8300000, guid: 23f3459ff4b2d6146965b7e440ad943c, type: 3}
   - {fileID: 8300000, guid: 943d07d1da7d12844902084e6e06eb7a, type: 3}
+  crySound: {fileID: 8300000, guid: 32aa3f3834a6a5148b4c6ec0ffb63a5b, type: 3}
   fallSound: {fileID: 8300000, guid: 107184981e0a676dfefc7fedd1ef8a31, type: 3}
   lightSound: {fileID: 8300000, guid: 9f3fb480a367d474e908db32fbeaa042, type: 3}

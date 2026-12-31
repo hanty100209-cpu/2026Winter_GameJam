@@ -14923,8 +14923,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MouseLight
   color: {r: 1, g: 0.886, b: 0.6, a: 1}
-  screenRadius: 0.15
-  intensity: 3
+  screenRadius: 0.42
+  intensity: 4
 --- !u!1 &1510000001
 GameObject:
   m_ObjectHideFlags: 0
@@ -15230,11 +15230,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::KTH_FridgeLighting
   shelves: {fileID: 1273676326}
   shelfColor: {r: 1, g: 0.98, b: 0.94, a: 1}
-  shelfIntensity: 16
+  shelfIntensity: 26
   shelfRange: 16
   shelfOffset: {x: 17, y: 4, z: -4}
   shelfTilt: 20
-  beamIntensity: 2600
+  beamIntensity: 3600
   beamRange: 60
   beamWidth: 17
   beamSlope: 53

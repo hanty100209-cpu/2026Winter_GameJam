@@ -19,7 +19,17 @@ public class JunChain : MonoBehaviour
     public event Action<Vector2, int> Bumped;
 
     /// <summary>지금 이어지고 있는 연쇄. 끊겼으면 0.</summary>
-    public int Count => Time.time - lastTime < network.Stats.Get(KTH_MyceliumStat.ComboTime, Rules.time) ? count : 0;
+    public int Count => Time.time - lastTime < Window ? count : 0;
+
+    /// <summary>다음 연쇄까지 기다려 주는 시간 (초). 연쇄가 쌓일수록 짧아져서, 저절로 썩는 것만으로는 끝없이 이어지지 않는다.</summary>
+    private float Window
+    {
+        get
+        {
+            float time = network.Stats.Get(KTH_MyceliumStat.ComboTime, Rules.time);
+            return Mathf.Max(Mathf.Min(time, Rules.timeMin), time / (1f + Rules.tighten * count));
+        }
+    }
 
     /// <summary>연쇄가 이어지는 동안 줄기가 빨라지는 배수.</summary>
     public float Speed

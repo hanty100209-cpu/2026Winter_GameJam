@@ -12,11 +12,13 @@ public class KTH_ShooterSettings : ScriptableObject
     [Tooltip("당긴 거리 대비 화살표 길이 배율")]
     [SerializeField, Min(0.1f)] private float pullScale = 1.8f;
     [Tooltip("마디나 가지를 잡을 수 있는 거리")]
-    [SerializeField, Min(0.01f)] private float grabRadius = 0.4f;
+    [SerializeField, Min(0.01f)] private float grabRadius = 0.55f;
     [Tooltip("조준 보정. 잡을 수 있는 거리 안에 아무것도 없으면 이 거리까지 넓혀 가장 가까운 균사를 잡아 준다. 위의 거리보다 작으면 보정하지 않는다")]
-    [SerializeField, Min(0f)] private float assistRadius = 0.7f;
+    [SerializeField, Min(0f)] private float assistRadius = 1.2f;
+    [Tooltip("시점이 멀 때의 조준 보정. 화면 세로를 1로 본 거리이고, 위의 보정 거리와 견줘 더 넓은 쪽을 쓴다")]
+    [SerializeField, Range(0f, 0.2f)] private float assistScreen = 0.06f;
     [Tooltip("균사에 닿기 전에 조금 일찍 눌렀어도, 누른 채로 이 시간(초) 안에 닿으면 잡는다")]
-    [SerializeField, Min(0f)] private float lateGrabTime = 0.2f;
+    [SerializeField, Min(0f)] private float lateGrabTime = 0.4f;
 
     [Header("화살표")]
     [SerializeField] private Color arrowColor = new Color(0.95f, 0.93f, 0.85f);
@@ -30,6 +32,7 @@ public class KTH_ShooterSettings : ScriptableObject
     public float PullScale => pullScale;
     public float GrabRadius => grabRadius;
     public float AssistRadius => assistRadius;
+    public float AssistScreen => assistScreen;
     public float LateGrabTime => lateGrabTime;
     public Color ArrowColor => arrowColor;
     public Color RangeColor => rangeColor;

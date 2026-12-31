@@ -49,7 +49,9 @@ public enum KTH_MyceliumStat
     [InspectorName("시작 수분")] StartMoisture = 47,
     [InspectorName("천천히 번지는 속도 (배율)")] CreepSpeed = 48,
     [InspectorName("연쇄 폭발: 버섯과 포자가 서로 터뜨림 (0보다 크면 가능)")] ChainBlast = 49,
-    [InspectorName("뿌리가 벽을 파는 힘")] RootPower = 50
+    [InspectorName("뿌리가 벽을 파는 힘")] RootPower = 50,
+    [InspectorName("뿌리+: 뿌리를 내릴 때 충격파 (0보다 크면 가능)")] RootBlast = 51,
+    [InspectorName("잔가지에서도 잇기 (0보다 크면 가능)")] TwigGrab = 52
 }
 
 /// <summary>

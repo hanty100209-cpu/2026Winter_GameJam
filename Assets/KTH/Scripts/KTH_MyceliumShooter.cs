@@ -18,6 +18,7 @@ public class KTH_MyceliumShooter : MonoBehaviour
     [SerializeField, HideInInspector] private Shader lineShader;
 
     private const int CircleSegments = 48;
+    private const float GrabGrowth = 1.5f; // 잡을 것이 없을 때 찾는 거리를 한 번에 넓히는 배수
 
     private LineRenderer shaft;
     private LineRenderer head;
@@ -41,6 +42,8 @@ public class KTH_MyceliumShooter : MonoBehaviour
     public Vector2 Origin => origin;
     public Vector2 Direction => direction;
     public float Length => length;
+    /// <summary>강공(뿌리)이 모인 정도 (0~1). 화살표를 당긴 채 멈춰 있는 동안 차오르고, 1이 되면 뿌리가 나간다.</summary>
+    public float Charge => HasArrow && network.HasRoot ? Mathf.Clamp01(holdTime / Mathf.Max(0.01f, JunBalance.Current.root.holdTime)) : 0f;
 
     private void Reset()
     {
@@ -147,11 +150,29 @@ public class KTH_MyceliumShooter : MonoBehaviour
         return holdTime >= rules.holdTime;
     }
 
-    /// <summary>가까운 줄기를 먼저 찾고, 없을 때만 보정 거리까지 넓힌다. 처음부터 넓게 찾으면 바로 옆 가지 대신 먼 마디가 잡힌다.</summary>
+    /// <summary>
+    /// 가까운 줄기를 먼저 찾고, 없을 때만 보정 거리까지 조금씩 넓힌다. 처음부터 넓게 찾으면 바로 옆 가지 대신 먼 마디가 잡힌다.
+    /// '잔가지 잇기'가 있으면 같은 거리에 줄기가 없을 때 잔가지도 잡는다.
+    /// </summary>
     private bool TryFindGrabPoint(Vector2 mouse, out Vector2 grabPoint)
     {
-        return network.TryFindGrabPoint(mouse, settings.GrabRadius, out grabPoint, true)
-            || (settings.AssistRadius > settings.GrabRadius && network.TryFindGrabPoint(mouse, settings.AssistRadius, out grabPoint, true));
+        bool canGrabTwig = network.Stats.Has(KTH_MyceliumStat.TwigGrab);
+        float farthest = Mathf.Max(settings.GrabRadius, settings.AssistRadius, settings.AssistScreen * GetViewHeight());
+        for (float radius = settings.GrabRadius; ; radius = Mathf.Min(radius * GrabGrowth, farthest))
+        {
+            if (network.TryFindGrabPoint(mouse, radius, out grabPoint, true)) return true;
+            if (canGrabTwig && network.TryFindGrabPoint(mouse, radius, out grabPoint)) return true;
+            if (radius >= farthest) return false;
+        }
+    }
+
+    /// <summary>균사가 있는 평면에서 화면에 담기는 높이 (유닛).</summary>
+    private float GetViewHeight()
+    {
+        if (targetCamera == null) return 0f;
+        if (targetCamera.orthographic) return targetCamera.orthographicSize * 2f;
+        float distance = Mathf.Abs(network.transform.position.z - targetCamera.transform.position.z);
+        return 2f * distance * Mathf.Tan(targetCamera.fieldOfView * 0.5f * Mathf.Deg2Rad);
     }
 
     private void UpdateAim(Vector2 mouse)

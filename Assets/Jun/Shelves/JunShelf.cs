@@ -13,6 +13,11 @@ public sealed class JunShelf : MonoBehaviour
     public string Id => id;
     public bool Damaged { get; private set; }
 
+    /// <summary>뿌리가 파는 동안 가끔 (위치, 칸이 닳은 정도 0~1).</summary>
+    public static event Action<Vector2, float> Dug;
+    /// <summary>한 칸이 뚫렸을 때 (선반, 위치, 이 선반에 처음 난 구멍인지).</summary>
+    public static event Action<JunShelf, Vector2, bool> Opened;
+
     // Bulkhead.asset의 중앙을 포함한 31개 독립 패널. 간이 선반은 폭에 따라 나눈다.
     const int FloorPanels = 31;
     const string Format = "T1:";
@@ -133,6 +138,7 @@ public sealed class JunShelf : MonoBehaviour
         }
         hurt[tile] += amount;
         bool opened = hurt[tile] >= Hp;
+        bool isFirst = opened && !IsOpened;
         byte next = opened ? (byte)Broken : (byte)Mathf.Clamp(Mathf.FloorToInt(hurt[tile] / Hp * Broken), 1, Broken - 1);
         Damaged = true;
         if (opened || next - wear[tile] >= 4 || wear[tile] == 0)
@@ -143,6 +149,8 @@ public sealed class JunShelf : MonoBehaviour
         if (!opened && Time.time < nextChips) return;
         nextChips = Time.time + .25f;
         marks.Scatter(world, opened);
+        if (opened) Opened?.Invoke(this, world, isFirst);
+        else Dug?.Invoke(world, GetWorn(tile));
     }
 
     float Edge(int index) => offset.x - size.x * .5f + index * step;

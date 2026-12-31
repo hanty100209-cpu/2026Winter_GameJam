@@ -18,7 +18,7 @@ MonoBehaviour:
     drain: 1
     drainGrowth: 0.04
     drainAccel: .016
-    survivors: 4000
+    survivors: 10000
     lastDay: 40
     sureNodeDays: 9
     menuStart: 2
@@ -65,7 +65,7 @@ MonoBehaviour:
     blastRatio: 0.5
   root:
     holdTime: 0.45
-    holdSlip: 8
+    holdSlip: 16
     cost: 3
     count: 2
     every: 0.4

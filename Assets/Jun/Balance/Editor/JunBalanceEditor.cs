@@ -14,7 +14,8 @@ public class JunBalanceEditor : Editor
         (nameof(JunBalance.infect), "감염"),
         (nameof(JunBalance.spore), "포자"),
         (nameof(JunBalance.mushroom), "버섯"),
-        (nameof(JunBalance.chain), "연쇄")
+        (nameof(JunBalance.chain), "연쇄"),
+        (nameof(JunBalance.events), "이벤트")
     };
 
     private static readonly string[] ZoneFields = { "name", "floorHp", "shelfHp", "reward", "grow", "infect" };

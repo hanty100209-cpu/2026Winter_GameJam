@@ -55,6 +55,12 @@ public class JunDay : MonoBehaviour
     /// <summary>켜 두면 수분이 마르지 않고 하루도 끝나지 않는다. 튜토리얼이 쓴다.</summary>
     public bool IsHeld { get; set; }
 
+    /// <summary>켜 두면 하루가 다 끝나지 않고 마지막 순간에 머문다. 전체 감염 이벤트가 보이는 동안 쓴다.</summary>
+    public bool IsEventPlaying { get; set; }
+
+    /// <summary>냉장고의 음식을 모두 썩혀서 하루가 끝날 때.</summary>
+    public event System.Action AllRotten;
+
     /// <summary>켜 두면 균사를 쏠 수 없다. 당기던 것도 취소된다. 튜토리얼의 마지막 말에서 쓴다.</summary>
     public bool IsShootingBlocked { get; set; }
 
@@ -77,6 +83,7 @@ public class JunDay : MonoBehaviour
     public void Prepare()
     {
         phase = Phase.Ready;
+        IsEventPlaying = false;
         Elapsed = Earned = 0f;
         Rotten = 0;
         SetChainBoost(0f, 0f);
@@ -112,7 +119,9 @@ public class JunDay : MonoBehaviour
         }
         bool isDry = currency.IsEmpty(KTH_Currency.Moisture);
         if (isDry) wither.Play(); // 음식을 다 썩혀서 끝난 날은 죽은 것이 아니다
-        if (isDry || IsAllRotten()) StartChain();
+        bool isAllRotten = IsAllRotten();
+        if (isDry || isAllRotten) StartChain();
+        if (isAllRotten) AllRotten?.Invoke();
     }
 
     private bool IsAllRotten()
@@ -142,6 +151,7 @@ public class JunDay : MonoBehaviour
         bool isBusy = network.IsGrowing || network.Spores.IsBusy || ratio - lastRatio > 0.04f * Time.deltaTime;
         lastRatio = ratio;
         quietTime = isBusy ? 0f : quietTime + Time.deltaTime;
+        if (IsEventPlaying) return;
         if (quietTime < Rules.chainQuiet && chainTime < Rules.chainMax) return;
         phase = Phase.Over;
         SetChainBoost(0f, 0f);

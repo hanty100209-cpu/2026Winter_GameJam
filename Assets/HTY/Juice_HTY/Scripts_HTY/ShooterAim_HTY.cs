@@ -12,5 +12,7 @@ namespace HTY.Juice
         public Vector2 Origin => shooter.Origin;
         public Vector2 Direction => shooter.Direction;
         public float Length => shooter.Length;
+        /// <summary>강공(뿌리)이 모인 정도 (0~1).</summary>
+        public float Charge => shooter.Charge;
     }
 }

@@ -33,6 +33,13 @@ public partial class KTH_MyceliumNetwork
         public readonly List<Vector2> trail = new List<Vector2>(); // 마디를 남긴 자리
     }
 
+    /// <summary>뿌리 가닥 끝의 모습. 불꽃을 그릴 때 쓴다.</summary>
+    public struct RootTip
+    {
+        public Vector2 position, direction;
+        public bool isPressing; // 벽이나 껍질을 파고 있는지
+    }
+
     private const float MaxWallDepth = 1.6f;
     private const float RootTurnStart = 0.4f; // 마우스가 이보다 가까우면 방향을 바꾸지 않는다
     private const int RootSpotAttempts = 14;
@@ -48,6 +55,18 @@ public partial class KTH_MyceliumNetwork
     /// <summary>지금 뿌리를 누르고 있은 시간 (초).</summary>
     public float RootTime => root != null ? root.time : 0f;
 
+    /// <summary>뿌리를 뻗기 시작했을 때 (시작한 위치, 방향).</summary>
+    public event System.Action<Vector2, Vector2> RootStarted;
+
+    /// <summary>지금 자라는 뿌리 가닥의 끝을 found에 담는다.</summary>
+    public void GetRootTips(List<RootTip> found)
+    {
+        found.Clear();
+        if (root == null) return;
+        foreach (Strand strand in root.strands)
+            found.Add(new RootTip { position = strand.position, direction = strand.IsPressing ? strand.pressDirection : ToDirection(strand.heading), isPressing = strand.IsPressing });
+    }
+
     /// <summary>origin에서 aim 쪽으로 뿌리를 뻗기 시작한다.</summary>
     public void StartRoot(Vector2 origin, Vector2 aim)
     {
@@ -61,6 +80,8 @@ public partial class KTH_MyceliumNetwork
             angle = toAim.magnitude < 0.3f ? -Mathf.PI * 0.5f : Mathf.Atan2(toAim.y, toAim.x)
         };
         root.trail.Add(origin);
+        RootStarted?.Invoke(origin, ToDirection(root.angle));
+        if (Stats.Has(KTH_MyceliumStat.RootBlast)) Spores.Blast(origin, Rules.blastRadius, Rules.blastThreads);
     }
 
     public void AimRoot(Vector2 aim)

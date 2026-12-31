@@ -40,6 +40,9 @@ public class KTH_FoodFloors : ScriptableObject
 
     public int Count => floors.Count;
 
+    /// <summary>이 층에서 가장 낮은 곳의 높이.</summary>
+    public float BottomOf(int floor) => floors[Mathf.Clamp(floor, 0, floors.Count - 1)].bottom;
+
     /// <summary>음식이 놓일 층. 맨 위가 0이고, 어느 층에도 없는 음식은 -1.</summary>
     public int FloorOfFood(string foodId) => floors.FindIndex(floor => floor.Has(foodId));
 

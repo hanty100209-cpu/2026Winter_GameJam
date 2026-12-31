@@ -245,11 +245,11 @@ public partial class KTH_MyceliumNetwork : MonoBehaviour
         FoodTouched?.Invoke(food, point);
     }
 
-    /// <summary>폭발로 감염시킨다. '대감염'이 있으면 닿자마자 많이 썩는다.</summary>
+    /// <summary>폭발로 감염시킨다. '대감염'이 있으면 닿을 때마다 그만큼 더 썩으므로, 이미 썩어 가던 음식에도 듣는다.</summary>
     public void BlastFood(KTH_Food food, Vector2 point)
     {
         InfectFood(food, point);
-        if (Stats.Has(KTH_MyceliumStat.BlastInfect)) food.InfectTo(JunBalance.Current.infect.blastRatio);
+        if (Stats.Has(KTH_MyceliumStat.BlastInfect)) food.InfectTo(food.InfectionRatio + JunBalance.Current.infect.blastRatio);
     }
 
     /// <summary>from에서 to로 가는 길이 벽에 막히는지 검사한다. end는 막힌 곳이나 to이다.</summary>
@@ -343,6 +343,35 @@ public partial class KTH_MyceliumNetwork : MonoBehaviour
         }
         point = nearest;
         return best < float.MaxValue;
+    }
+
+    /// <summary>min과 max로 정한 네모에서 균사가 뻗어 있는 비율 (0~1). 네모를 cell 크기의 칸으로 나누어 잰다.</summary>
+    public float GetCoverage(Vector2 min, Vector2 max, int cell)
+    {
+        IndexSegments();
+        Vector2Int first = ToCell(min), last = ToCell(max);
+        int filled = 0, total = 0;
+        for (int y = first.y; y <= last.y; y += cell)
+        {
+            for (int x = first.x; x <= last.x; x += cell)
+            {
+                total++;
+                if (HasSegment(x, y, cell)) filled++;
+            }
+        }
+        return total > 0 ? (float)filled / total : 0f;
+    }
+
+    private bool HasSegment(int left, int bottom, int size)
+    {
+        for (int y = bottom; y < bottom + size; y++)
+        {
+            for (int x = left; x < left + size; x++)
+            {
+                if (segmentCells.TryGetValue(new Vector2Int(x, y), out List<int> found) && found.Count > 0) return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>둥근 범위 안의 균사를 갉아먹어 없앤다. 없어진 곳에서는 이어 쏠 수 없다. 시작 마디 둘레는 지워지지 않는다.</summary>
