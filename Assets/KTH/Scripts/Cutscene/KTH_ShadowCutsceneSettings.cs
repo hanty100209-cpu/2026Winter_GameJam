@@ -42,7 +42,7 @@ public class KTH_ShadowCutsceneSettings : ScriptableObject
     public AudioClip shadowSound;
     public AudioClip[] stepSounds;
     public AudioClip[] pullSounds;
-    [Tooltip("곰팡이를 먹은 사람이 쓰러지기 시작할 때 내는 \"엑\" 소리. 쓰러지는 사람마다 한 번씩 난다")]
+    [Tooltip("곰팡이를 먹은 사람이 쓰러지기 시작할 때 내는 \"엑\" 소리. 몇 명이 쓰러지든 한 번만 난다")]
     public AudioClip crySound;
     [Tooltip("사람이 쓰러져 바닥에 닿는 소리. 쓰러지는 사람마다 한 번씩 난다")]
     public AudioClip fallSound;

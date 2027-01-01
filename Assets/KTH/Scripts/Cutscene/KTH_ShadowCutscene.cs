@@ -586,7 +586,7 @@ public class KTH_ShadowCutscene : MonoBehaviour
         sounds.Sort((a, b) => a.time.CompareTo(b.time));
     }
 
-    // 쓰러지는 사람마다 "엑" 하고 앓는 소리를 낸 뒤, 바닥에 닿을 때 쿵 소리를 낸다.
+    // 맨 먼저 쓰러지는 사람만 "엑" 하고 앓는 소리를 내고, 바닥에 닿는 쿵 소리는 사람마다 낸다.
     private void ScheduleFalls()
     {
         const float Lead = 0.04f;   // 소리가 커지는 데 걸리는 만큼 먼저 낸다
@@ -596,13 +596,13 @@ public class KTH_ShadowCutscene : MonoBehaviour
         var lands = new List<float> { KTH_ShadowTimeline.FallTime };
         for (int i = 0; i < Line.falls - 1; i++) lands.Add(KTH_ShadowOthers.LandTime(i));
         lands.Sort();
+        Schedule(Line.fallStart + lands[0] - CryLead, settings.crySound, 1f); // 같은 목소리가 겹치면 어색해서 몇 명이든 한 번만 낸다
 
         float volume = 1f / Mathf.Sqrt(Line.falls); // 여럿이 겹쳐도 소리가 찢어지지 않게 한다
         float time = float.NegativeInfinity;
         foreach (float land in lands)
         {
             time = Mathf.Max(land, time + MinGap);
-            Schedule(Line.fallStart + time - CryLead, settings.crySound, volume);
             Schedule(Line.fallStart + time - Lead, settings.fallSound, volume);
         }
     }
